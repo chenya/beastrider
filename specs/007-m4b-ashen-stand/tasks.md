@@ -202,9 +202,9 @@ charges.
 - [X] T044 [P] Review docs: `//!` module docs on `rust/src/magic.rs` and `potion.rs`, and updated on `hero.rs`, `enemy.rs`, `run.rs`, `tuning.rs` (pointing at `specs/007-m4b-ashen-stand/contracts/tuning-data.md`); `///` on every public item and everything exposed to Godot, including the new signals; `// SAFETY:` in `rust/src/lib.rs` unchanged; `##` docs on every new script and exported property
 - [X] T045 Run the Constitution compliance review required by Governance: check the finished work against Principles I–VIII (v1.3.3) and the Code Style section, using the table in `specs/007-m4b-ashen-stand/plan.md` as the checklist; record any departure (for example scenes built by the agent) in that file's Complexity Tracking
 - [X] T046 After a build, a Play and the export, run `git status`: `rust/target/`, `godot/.godot/` and `godot/export/` absent; `magic.rs` and `potion.rs` present; the new `.gd` files with their `.uid` files, `godot/world/potion.tscn`, `godot/main.tscn`, `godot/project.godot` and `godot/data/tuning.json` present to be committed
-- [ ] T047 (owner) Run the full quickstart.md, scenarios 1–27, in one sitting on the target machine; scenario 26 re-checks M4a
+- [X] T047 (owner) Run the full quickstart.md, scenarios 1–27, in one sitting on the target machine; scenario 26 re-checks M4a
 - [X] T048 Commit the M4b implementation on branch `feat/m4b-ashen-stand` in small logical commits that each pass the gate on their own staged tree (for example: input actions; the game code; the go or no-go record and docs), staging by explicit path and reviewing `git diff --staged` before each, as the owner's git rules require. Ask the owner before committing; then `git status` must be clean (depends on T034–T047)
-- [ ] T049 After the merge, update the status line in `docs/project-brief.md` and the live brief (M4b done, with the go or no-go outcome, and what comes next) on the next branch, as was done after M4a
+- [X] T049 After the merge, update the status line in `docs/project-brief.md` and the live brief (M4b done, with the go or no-go outcome, and what comes next) on the next branch, as was done after M4a
 
 ---
 
