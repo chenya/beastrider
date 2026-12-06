@@ -13,9 +13,10 @@ acceptance checks and out-of-scope list as given by the owner in the `/speckit-s
 > **Note on technology names.** A few requirements below name parts of the stack: the look is
 > presentation (GDScript and shaders), the rules side (Rust) changes only where a visual needs a
 > gameplay value it cannot already read or to load and check the look's tunable values, which live
-> in the same tuning data and reload with F5. These are constraints from the constitution (the Rust/GDScript split,
-> Principles IV, V and VI) and from the owner's acceptance checks 7, 9 and 10, not choices made by
-> this spec. Every *how* (node types, shaders, light types, data layout) is left to the plan.
+> in the same tuning data and reload with F5. These are constraints from the constitution (the
+> Rust/GDScript split, Principles IV, V and VI) and from the owner's acceptance checks 7, 9 and
+> 10, not choices made by this spec. Every *how* (node types, shaders, light types, data layout)
+> is left to the plan.
 
 ## Clarifications
 
@@ -25,6 +26,15 @@ acceptance checks and out-of-scope list as given by the owner in the `/speckit-s
   changes only where a visual needs a gameplay value. Where do the look values live? → A: In a new
   section of the same tuning data file, loaded and checked by the existing loader on the rules
   side. Check 10 is read as also allowing that loader change; no rule changes.
+- Q: Should the hero's rim light differ in colour from the enemies', or should every fighter share
+  one warm rim? → A: The hero's rim is a paler, cooler bone colour; every enemy's rim is warm
+  ember. Both colours are tuned values.
+- Q: Should every enemy keep its health bar visible all the time, or show it only once hurt? → A:
+  An enemy's bar appears only once it has taken damage (from a blow or the spell) and stays until
+  it dies; untouched enemies are pure silhouettes.
+- Q: What happens to the three pillars from M1? → A: They are removed and the two torches replace
+  them as the depth-sorting props: each stands just inside the lane's back edge, so a fighter at
+  the very back passes behind it and one further forward passes in front.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -58,13 +68,14 @@ another mid-fight. Look at the sky, the landform layers, the lane and the screen
 
 ### User Story 2 - Silhouettes that still read (Priority: P1)
 
-Every fighter is a near-black silhouette with a thin warm rim of light on the side facing the
-glow. The hero, grunts and brutes each have a distinct outline built from simple shapes (for
-example a horned helm, a hunched back, a massive frame), so each is known by shape and size
-alone. An enemy's wind-up is telegraphed by its rim light flaring, not by a colour change. The hit
-flash, the impact freeze, the shake, the knocked-down shape, the hero's fall and the spell flash
-all still read clearly against the dark scene. Potions are the brightest things in the lane:
-small glowing red and blue shapes whose blink is easy to see.
+Every fighter is a near-black silhouette with a thin rim of light on the side facing the glow: pale
+bone on the hero, warm ember on every enemy, so the hero stands out in any crowd. The hero, grunts
+and brutes each have a distinct outline built from simple shapes (for example a horned helm, a
+hunched back, a massive frame), so each is known by shape and size alone. An enemy's wind-up is
+telegraphed by its rim light flaring, not by a colour change. The hit flash, the impact freeze, the
+shake, the knocked-down shape, the hero's fall and the spell flash all still read clearly against
+the dark scene. Potions are the brightest things in the lane: small glowing red and blue shapes
+whose blink is easy to see.
 
 **Why this priority**: The fight must stay as readable as it was in M4b. A dark look that hides
 who is who, or hides a wind-up, would change how the game plays.
@@ -90,7 +101,8 @@ blinks.
 
 ### User Story 3 - Torchlight (Priority: P2)
 
-Two torches or braziers stand at the lane's back edge. Their flames flicker gently, casting warm,
+Two torches or braziers stand near the lane's back edge, in place of the three pillars from M1,
+which are gone. Their flames flicker gently, casting warm,
 moving light on the ground around them and on fighters who walk near them.
 
 **Why this priority**: Firelight is part of the brief's target feel and gives the dark lane life,
@@ -101,12 +113,13 @@ Watch the light on the ground and on the fighters.
 
 **Acceptance Scenarios**:
 
-1. **Given** the scene, **Then** two torches or braziers stand at the lane's back edge, and their
-   light flickers gently, never strobing.
+1. **Given** the scene, **Then** two torches or braziers stand near the lane's back edge, no
+   pillars remain, and the torches' light flickers gently, never strobing.
 2. **Given** a fighter walking toward a torch, **When** it comes near, **Then** the fighter and
    the ground around it are lit warmly by the flame; **When** it walks away, the light on it fades.
-3. **Given** a fighter in front of or behind a torch, **Then** they sort by depth as fighters and
-   pillars always have.
+3. **Given** a fighter at the very back of the lane walking past a torch, **Then** it passes
+   behind the torch; **given** one further forward, **Then** it passes in front, as fighters did
+   with the pillars.
 
 ---
 
@@ -114,7 +127,8 @@ Watch the light on the ground and on the fighters.
 
 The HUD (health bar, magic meter, score, kills), the wave banners, the Game Over screen, the
 enemies' health bars, the hit flash and the spell flash use the same palette as the scene: bone,
-ember, blood red and black. The debug overlay may stay as it is.
+ember, blood red and black. An enemy's health bar appears only once it has been hurt, so untouched
+enemies stay pure silhouettes. The debug overlay may stay as it is.
 
 **Why this priority**: Bright default-styled text over a dark painted scene breaks the mood, but
 the HUD already works, so it comes after the scene and the fighters.
@@ -126,9 +140,11 @@ both screens.
 
 1. **Given** a run, **Then** the health bar, the magic meter, the score, the kills and the
    enemies' health bars use only the palette's colours and stay easy to read against the scene.
-2. **Given** a wave starts or the hero falls, **Then** the wave banner and the Game Over screen
+2. **Given** an enemy nobody has hurt, **Then** it shows no health bar; **When** a blow or the
+   spell damages it, **Then** its bar appears and stays until it dies.
+3. **Given** a wave starts or the hero falls, **Then** the wave banner and the Game Over screen
    use the palette and stay easy to read.
-3. **Given** a release build, **Then** the scene, fighters, torches, HUD and screens look the same
+4. **Given** a release build, **Then** the scene, fighters, torches, HUD and screens look the same
    as in a debug build.
 
 ---
@@ -159,8 +175,8 @@ values; press R.
 ### User Story 6 - Tune the look live (Priority: P2)
 
 The owner changes the sky colours, the glow, the vignette strength, the rim light's strength and
-colour, and the torches' brightness and flicker in the tuning data, presses F5, and sees each
-change without restarting.
+colours (the hero's and the enemies'), and the torches' brightness and flicker in the tuning data,
+presses F5, and sees each change without restarting.
 
 **Why this priority**: Finding the mood takes many small adjustments; editing numbers and pressing
 F5 is how every earlier milestone was tuned.
@@ -221,8 +237,8 @@ Quality Gate and `git status`.
 - **Hit-stun invulnerability blink**: the hero's blink after a hit stays visible against the dark
   scene.
 - **The spell flash**: it floods the whole screen, scene and vignette included, then fades back.
-- **The pillars from M1**: they stay where they are, as depth-sorting props, restyled to fit the
-  scene (for example standing stones or ruined columns in silhouette).
+- **The pillars from M1** (clarified): they are removed; the torches take over as the props
+  fighters walk in front of and behind. The torches do not block movement, as the pillars did not.
 - **The training dummy (F6)**: it gets a simple silhouette of its own, keeping its M4b size.
 - **The debug overlay and F2 outlines**: they stay readable over the dark scene; their own style
   may stay as it is.
@@ -243,9 +259,11 @@ Quality Gate and `git status`.
 - **FR-004**: A soft vignette MUST darken the screen edges. The scene MUST fill the whole screen
   at every moment of the screen shake.
 - **FR-005**: The hero, grunts, brutes and the training dummy MUST each be a near-black silhouette
-  with a thin warm rim of light on the side facing the glow, each kind with a distinct outline
-  built from simple shapes. Each silhouette's body MUST cover its M4b hurtbox; ornaments MAY reach
-  beyond it by at most about a fifth of the box's width.
+  with a thin rim of light on the side facing the glow, each kind with a distinct outline built from
+  simple shapes. The hero's rim MUST be a paler, cooler bone colour and every enemy's a warm ember
+  colour (the dummy's as an enemy's), so the hero is told apart by colour as well as shape. Each
+  silhouette's body MUST cover its M4b hurtbox; ornaments MAY reach beyond it by at most about a
+  fifth of the box's width.
 - **FR-006**: An enemy's wind-up MUST be shown by its rim light flaring for the whole wind-up,
   clearly brighter than the resting rim, instead of the M4b colour change.
 - **FR-007**: The hit flash, the impact freeze, the screen shake, the hero's invulnerability
@@ -253,23 +271,26 @@ Quality Gate and `git status`.
   stay clearly visible against the dark scene.
 - **FR-008**: Potions MUST be the brightest objects in the lane outside of effects (hit flash,
   spell flash, flames), red for health and blue for magic, with their blink clearly visible.
-- **FR-009**: Two torches or braziers MUST stand at the lane's back edge. Their flames MUST flicker
-  gently and cast warm light on the ground and on fighters within reach, which fades with
-  distance. Fighters MUST sort by depth against the torches as they do against pillars.
+- **FR-009**: Two torches or braziers MUST replace the three M1 pillars, which MUST be removed.
+  Each torch MUST stand just inside the lane's back edge, so a fighter at the very back passes
+  behind it and one further forward passes in front, and MUST NOT block movement. Their flames
+  MUST flicker gently and cast warm light on the ground and on fighters within reach, which fades
+  with distance.
 - **FR-010**: The HUD (health bar, magic meter, score, kills), the enemies' health bars, the wave
   banners, the Game Over screen, the hit flash and the spell flash MUST use the palette of bone,
   ember, blood red and black, and stay easy to read. The HUD MUST stay still during the shake, as
-  before.
+  before. An enemy's health bar MUST stay hidden until the enemy first takes damage (from a blow or
+  the spell), then stay shown until it dies.
 - **FR-011**: Play MUST be unchanged: every hitbox, hurtbox and pickup box MUST keep its M4b size
   and position, the M4b tuning values MUST produce the same fight, and R MUST still restart in
   under two seconds.
-- **FR-012**: The sky colours, the glow, the vignette strength, the rim light's strength and
-  colour, and the torches' brightness and flicker MUST be read from the tuning data, checked like
-  the existing values, and F5 MUST apply them live with the M2a reload rules (all or nothing). A bad
-  value MUST be rejected with a message naming the field, keeping the previous values
-  (clarified): the look values form their own section of the same tuning data file and are
-  loaded and checked by the rules side's existing loader, so one F5 accepts or rejects gameplay
-  and look values together.
+- **FR-012**: The sky colours, the glow, the vignette strength, the rim light's strength, the hero's
+  rim colour and the enemies' rim colour, and the torches' brightness and flicker MUST be read from
+  the tuning data, checked like the existing values, and F5 MUST apply them live with the M2a reload
+  rules (all or nothing). A bad value MUST be rejected with a message naming the field, keeping the
+  previous values (clarified): the look values form their own section of the same tuning data file
+  and are loaded and checked by the rules side's existing loader, so one F5 accepts or rejects
+  gameplay and look values together.
 - **FR-013**: Every new visual MUST be made from shapes, gradients, lights and shaders in the
   project. Any outside asset (a texture, a font) MUST be listed with its source and licence in an
   assets log in the repository; if none is used, the log MUST say so.
@@ -284,11 +305,13 @@ Quality Gate and `git status`.
 
 ### Key Entities
 
-- **Scene**: the sky with its glow, two or three landform layers, the lane, the pillars and the
-  vignette. Fixed in place; nothing in it takes part in play.
+- **Scene**: the sky with its glow, two or three landform layers, the lane and the vignette. Fixed
+  in place; nothing in it takes part in play.
 - **Silhouette**: how each fighter kind is drawn: a distinct dark outline over its unchanged
-  hurtbox, with a rim light that flares during a wind-up.
-- **Torch**: a light source at the lane's back edge with a flickering flame and a reach.
+  hurtbox, with a rim light (bone on the hero, ember on enemies) that flares during an enemy's
+  wind-up.
+- **Torch**: a light source just inside the lane's back edge, with a flickering flame and a reach;
+  fighters sort by depth against it.
 - **Palette**: bone, ember, blood red and black, shared by the HUD, the screens and the flashes.
 - **Look tuning**: the new values in FR-012.
 - **Assets log**: a file in the repository listing every outside asset with its source and
@@ -338,15 +361,17 @@ Quality Gate and `git status`.
 - **Check 10 and the tuning loader** (clarified): adding the look section to the rules side's
   tuning loader is the one rules-side change besides any gameplay value a visual needs; it adds
   values and checks but changes no rule.
-- **Torch positions are composition, not tuning**: two fixed spots at the lane's back edge, chosen
-  in the plan. Only their brightness and flicker are tuned (check 7).
+- **Torch positions are composition, not tuning**: two fixed spots just inside the lane's back edge,
+  chosen in the plan. Only their brightness and flicker are tuned (check 7).
 - **Values not named in check 7** (the landform shapes and tones, the silhouette outlines, the
   palette's exact colours for the HUD, the reach of the torch light) are named constants in the
   presentation code, as the M4b flash and blink timings were.
-- **The pillars stay** in their M1 positions as depth-sorting props, restyled to fit the scene.
+- **The pillars go** (clarified): the torches replace them as depth-sorting props, so M1's sorting
+  check is now seen against the torches.
 - **The hit flash** stays a bright flash; "restyled to the palette" means its colour moves toward
   bone rather than pure white, as long as it reads as clearly as before.
-- **Enemy health bars stay**, restyled to the palette.
+- **Enemy health bars stay**, restyled to the palette, shown only once the enemy is hurt
+  (clarified).
 - **The debug overlay** keeps its current style; it is a tool, not part of the mood.
 - **Out of scope** (owner's list): animating any character (M5b), a scrolling stage, parallax
   movement, weather or particles beyond the torches, sound, new gameplay and jump.
