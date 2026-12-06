@@ -13,7 +13,7 @@ checks and out-of-scope list as given by the owner in the `/speckit-specify` req
 > **Note on technology names.** A few requirements below name parts of the stack: animation is
 > presentation (built in the Godot editor, driven by GDScript), and the rules side (Rust) keeps
 > every gameplay timing and changes only to expose a value the animation needs to read, or to
-> load and check the two tuned animation values (clarified). These are
+> load and check the three tuned animation values (clarified). These are
 > constraints from the constitution (the Rust/GDScript split, Principle VI's cutout animation) and
 > from the owner's acceptance checks 8, 9 and 10, not choices made by this spec. Every *how*
 > (node layout, bones or plain pieces, how poses are blended) is left to the plan.
@@ -30,6 +30,10 @@ checks and out-of-scope list as given by the owner in the `/speckit-specify` req
 - Q: Should any animation values be tunable with F5, or all fixed in presentation code? → A: A
   small `animation` section of the tuning data: stride length (how far the hero travels per
   step) and breathing rate, checked on load and applied with F5; everything else stays fixed.
+- Q: (raised while planning) The planning notes asked for a tuned walk reference speed and blend
+  time in the look section; which set does the plan use? → A: Both merged into the `animation`
+  section: stride length (in place of a reference speed, to the same effect), breathing rate and
+  the blend time between standing and walking; the other animation timings stay fixed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -248,11 +252,13 @@ Quality Gate and `git status`.
 - **FR-016**: M5a's look, M4b's potions, meter and spell, M4a's waves, brute, turns and score,
   M3's fight and M2's debug tools MUST keep working as before.
 
-- **FR-017**: The stride length and the breathing rate MUST be read from a small animation
-  section of the tuning data (clarified), checked like the existing values, and applied live by
-  F5 with the M2a reload rules (all or nothing): a bad value (zero, negative or missing) MUST be
-  rejected with a message naming the field, keeping the previous values. All other animation
-  timings (the fall, any smoothing between moves, the recoil) stay fixed in presentation code.
+- **FR-017**: The stride length, the breathing rate and the blend time between standing and
+  walking MUST be read from a small animation section of the tuning data (clarified), checked like
+  the existing values, and applied live by F5 with the M2a reload rules (all or nothing): a bad
+  value (missing, a stride length or breathing rate of zero or less, or a negative blend time)
+  MUST be rejected with a message naming the field, keeping the previous values. All other
+  animation timings (the fall, the recoil) stay fixed in presentation code, and moves into a
+  swing, stagger, cast or fall are never smoothed (FR-003).
 
 ### Key Entities
 
@@ -260,8 +266,8 @@ Quality Gate and `git status`.
   arms, two legs, a great axe and the cape, each a near-black piece with its own rim, posed together.
 - **Hero move**: one of idle, walk, wind-up, strike, recovery, hit-stun, cast and death; each is
   shown by a pose or motion and follows the hero's state on the rules side.
-- **Animation tuning**: the stride length and the breathing rate (FR-017), in their own section
-  of the tuning data.
+- **Animation tuning**: the stride length, the breathing rate and the blend time between
+  standing and walking (FR-017), in their own section of the tuning data.
 - **Phase progress**: how far the hero is through its current timed state (a swing phase, the
   hit-stun, the cast), read from the rules side to pose the body.
 
@@ -290,8 +296,8 @@ Quality Gate and `git status`.
   says none was used).
 - **SC-009**: `cargo fmt --check`, `cargo build` and `cargo clippy` produce 0 warnings, the editor
   shows 0 GDScript errors or warnings, and `git status` is clean after committing.
-- **SC-010**: Changing the stride length or the breathing rate and pressing F5 changes the walk
-  or the breathing on the next frame; each bad value is rejected with a message naming it.
+- **SC-010**: Changing the stride length, the breathing rate or the blend time and pressing F5
+  changes the walk, the breathing or the change between them on the next frame; each bad value is rejected with a message naming it.
 
 ## Assumptions
 
@@ -311,12 +317,12 @@ Quality Gate and `git status`.
 - **Values the rules side does not yet expose** (the hero's facing, attack phase and progress
   through it, hit-stun, movement) may be added as read-only values, as check 9 allows. No rule or
   timing changes.
-- **Animation values** (clarified): the stride length and the breathing rate are tuned, in a
-  small section of the tuning data loaded and checked by the rules side's existing loader, as
-  M5a's look values were; this is the one loader change besides any read-only value. The other
-  animation timings (the fall, smoothing between moves, the recoil) are presentation constants,
-  as M4b's flash and blink timings were. The walk pace is the hero's speed divided by the stride
-  length, so the tuned speeds still set how fast it moves.
+- **Animation values** (clarified): the stride length, the breathing rate and the blend time
+  between standing and walking are tuned, in a small section of the tuning data loaded and
+  checked by the rules side's existing loader, as M5a's look values were; this is the one loader
+  change besides any read-only value. The other animation timings (the fall, the recoil) are
+  presentation constants, as M4b's flash and blink timings were. The walk pace is the hero's speed
+  divided by the stride length, so the tuned speeds still set how fast it moves.
 - **Death and Game Over**: the hero falls with the same timing as M4b's tip-over (or close to it)
   and lies still; Game Over appears when it does in M4b.
 - **Target hardware is the Intel UHD 630**, with the Compatibility renderer and V-Sync on.

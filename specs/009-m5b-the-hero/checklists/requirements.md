@@ -38,7 +38,8 @@
 - Clarified 2026-12-06 (owner: A, A, B): FR-001, the hero is rebuilt from separate pieces with
   the cape kept; FR-001, the weapon is a two-handed great axe; FR-017, the stride length and the
   breathing rate are tuned in a small animation section, checked by the existing loader on the
-  rules side.
+  rules side. While planning (owner's choice), the blend time between standing and walking joined
+  that section, and FR-017 was amended to match.
 - SC-001, SC-003, SC-004 and SC-005 are the owner's judgement by playing, as acceptance checks
   1–5 are player-visible; each states what must be judged and how many samples. SC-002 gives a
   pixel limit for foot sliding.
