@@ -52,14 +52,14 @@ Node names `Body`, `Rim` and `Shape` must not change: Rust reads `Body`; `HitFla
 
 | Script | Change |
 | --- | --- |
-| `world/silhouette.gd` | Copies every `Polygon2D` under `Shape` at any depth into `Rim`; each frame, after `_pose(delta)` (a new virtual, empty by default), sets each copy's global transform to its piece's plus the rim offset in world space. Scaling, colour and flare as in M5a. |
+| `world/silhouette.gd` | Copies every `Polygon2D` under `Shape` at any depth into `Rim`; each physics step calls `_pose(delta)` (a new virtual, empty by default), right after the fighter's own step; each frame sets each copy's global transform to its piece's plus the rim offset in world space. Scaling, colour and flare as in M5a. (Posing moved to the physics step while implementing; see research.) |
 | `world/hero_body.gd` | `_pose(delta)` calls `HeroAnimator.pose(hero, delta)`; `_extra_scale()` returns `(facing_x, 1)`; the death tween is removed (the `death` clip replaces it); blink unchanged. |
 | `world/hero_animator.gd` | New. `class_name HeroAnimator extends AnimationPlayer`. `pose(hero: Hero, delta: float)` picks the clip from the hero's state (data-model table), cuts or blends into it, then seeks (scrubbed) or advances (loops, death). Holds nothing but the AnimationPlayer's own playback. Advances nothing while `HitStop.is_frozen()`. |
 | `world/enemy_body.gd`, `world/hit_flash.gd` | Unchanged. |
 
 ## Guarantees
 
-- Every frame, the pose shown is the one for the hero's state read that frame: a state change
-  shows on its first frame (no delay), cutting into scrubbed clips and `death`.
-- The rim copies are moved after the pose, in the same frame.
+- Every physics step, the pose is the one for the hero's state after that step: a state change
+  shows on the first frame drawn after it (no delay), cutting into scrubbed clips and `death`.
+- The rim copies are moved after the pose, every drawn frame.
 - Nothing in the animation writes to the hero, the tuning or any rules-side object.

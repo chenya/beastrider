@@ -41,7 +41,7 @@ FREE ──attack──▶ ATTACKING(WIND_UP → ACTIVE → RECOVERY) ──end�
 
 | Field | Unit | Rule | Starting value |
 | --- | --- | --- | --- |
-| `stride_length` | px per step | > 0 | 46 (measured from the authored walk; see research R10) |
+| `stride_length` | px per step | > 0 | 48 (measured from the authored walk at T021; see research) |
 | `breath_rate` | breaths per second | > 0 | 0.4 |
 | `blend_time` | seconds | ≥ 0 | 0.08 |
 
@@ -53,7 +53,7 @@ together. Details in [contracts/tuning-data.md](contracts/tuning-data.md).
 | Clip | Shown when | Driven by | Length | Loops | Starts | Ends |
 | --- | --- | --- | --- | --- | --- | --- |
 | `idle` | `FREE`, `velocity` zero | `breath_rate` | 1.0 s (one breath) | yes | rest pose | rest pose |
-| `walk` | `FREE`, `velocity` not zero | `|velocity|` / `stride_length` | 1.0 s (two steps) | yes | rest-like contact | same |
+| `walk` | `FREE`, `velocity` not zero | `max(|vx|, |vy|)` / `stride_length` (research, found while implementing) | 1.0 s (two steps) | yes | rest-like contact | same |
 | `wind_up` | `ATTACKING`, `WIND_UP` | scrubbed | 1.0 s | no | rest pose | axe drawn back |
 | `strike` | `ATTACKING`, `ACTIVE` | scrubbed | 1.0 s | no | axe drawn back | follow-through; widest arc at 0.25 |
 | `recovery` | `ATTACKING`, `RECOVERY` | scrubbed | 1.0 s | no | follow-through | rest pose |

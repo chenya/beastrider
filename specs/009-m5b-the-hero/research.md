@@ -232,3 +232,48 @@ an ordinary scene with its `Animation` resources, which the owner then adjusts b
 editor's Animation panel, if the owner hands those tasks over at the start of
 `/speckit-implement`. Recorded in the plan's Complexity Tracking, since the constitution says
 scenes and animation are built in the editor.
+
+## Found while implementing
+
+Recorded at T039, from building and checking on the UHD 630.
+
+- **The pose follows the physics step, not the drawn frame (R6 revised).** With the animator in
+  `_process`, a drawn frame does not always hold exactly one physics step, so the walk advanced
+  4–48% off the hero's movement on some frames and a planted foot slid up to 4 px. The hero is now
+  posed in the body's `_physics_process`, right after the Rust hero's own step (parents step
+  first), as the owner's planning notes had it; the rims still follow the pieces in `_process`.
+  The planted foot then slides at most 0.3 px in every direction.
+- **The stride follows the larger of the along-the-lane and up-or-down speeds (R6, R10
+  revised).** Driving it by the full speed made a planted foot slide about 7 px per step on a
+  diagonal, which covers only 212 of its 247 px/s along the lane. `max(|vx|, |vy|)` is exact
+  along the lane and on every diagonal (the tuned diagonal is faster across than up) and still
+  follows the speed walking straight up or down.
+- **`stride_length` is 48, measured from the clip**: the walk swings each leg ±35° from the hip
+  over a 42 px leg, so a planted foot travels 2 × 42 × sin 35° ≈ 48.2 px per step. The
+  provisional 46 was replaced at T021.
+- **`show_behind_parent` was not needed (R2).** Every piece is the same near-black and every rim
+  draws behind every piece, so the order of the pieces among themselves never shows; the back
+  leg, cape and back arm simply come first in the tree. The pieces that are pivots too (legs,
+  arms, forearms) are `Polygon2D`s placed at their joint; the hips, torso, head and axe are
+  `Node2D` pivots.
+- **The cast ends with a slam.** It holds the axe overhead until 0.88 of the cast, then brings it
+  down to the rest pose at the impact, so it ends in the pose `idle` starts with (no jump when
+  the hero is free again). The data model's "axe overhead, held" describes the cast up to the
+  slam.
+- **The back hand on the haft** is placed by the clip builder: each key's back arm is solved so
+  its hand reaches a point on the haft (two segments, elbow down); where it cannot reach (the
+  rest pose), the arm points straight at it. All black against the torso, the gap does not show.
+- **Rim copies are built, not duplicated**: a new `Polygon2D` with the piece's outline and
+  offset, so a piece that has child pieces (an upper arm with its forearm) is not copied twice.
+- **The body still covers its box at rest**: the torso's 3° lean pulled its back edge 1.8 px
+  inside the hurtbox, so the back pauldron was widened by 2 px.
+- **Enemies are compared by rule, not pixels**: spawns are random and the torch flicker moves
+  with time, so the M5a capture is a picture to compare by eye; the exact check is that every
+  enemy and dummy rim copy sits where M5a's rule put it, on every frame of a 40 s fight (standing,
+  winding up, knocked down, dying): 0.000 px off.
+- **Two M5a check scripts tested M5a's internals** (the rim as one offset container, the hero's
+  pieces as direct children of `Shape`); the same guarantees are restated for the new structure in
+  a check script, and M5a's flare-brightness check passes once the hero's axe is kept out of the
+  sampled area.
+- **Frame rate**: 58–61 fps every second after the first with ten enemies, both torches, F2, the
+  panel and a cast, as in M5a; the occasional 25–48 ms frame predates M5b.
