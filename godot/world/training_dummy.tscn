@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/hit_flash.gd" id="1_egeym"]
+[ext_resource type="Script" path="res://world/silhouette.gd" id="1_egeym"]
 [ext_resource type="Shader" path="res://world/flash.gdshader" id="2_xkklp"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7q48u"]
@@ -9,8 +9,29 @@ shader = ExtResource("2_xkklp")
 
 [node name="TrainingDummy" type="TrainingDummy" unique_id=595331486]
 
-[node name="Body" type="Polygon2D" parent="." unique_id=1294754288]
-material = SubResource("ShaderMaterial_7q48u")
-color = Color(0.56078434, 0.7019608, 0.22352941, 1)
+[node name="Body" type="Polygon2D" parent="." unique_id=934379677]
+self_modulate = Color(1, 1, 1, 0)
 polygon = PackedVector2Array(-28, -120, 28, -120, 28, 0, -28, 0)
 script = ExtResource("1_egeym")
+authored_size = Vector2(56, 120)
+
+[node name="Rim" type="Node2D" parent="Body" unique_id=1859441594]
+
+[node name="Shape" type="Node2D" parent="Body" unique_id=573150133]
+material = SubResource("ShaderMaterial_7q48u")
+
+[node name="Base" type="Polygon2D" parent="Body/Shape" unique_id=339286391]
+use_parent_material = true
+polygon = PackedVector2Array(-20, 0, 20, 0, 14, -8, -14, -8)
+
+[node name="Post" type="Polygon2D" parent="Body/Shape" unique_id=1366863799]
+use_parent_material = true
+polygon = PackedVector2Array(-6, 0, 6, 0, 6, -104, -6, -104)
+
+[node name="Crossbar" type="Polygon2D" parent="Body/Shape" unique_id=245580764]
+use_parent_material = true
+polygon = PackedVector2Array(-28, -96, 28, -96, 28, -86, -28, -86)
+
+[node name="Sack" type="Polygon2D" parent="Body/Shape" unique_id=1253025589]
+use_parent_material = true
+polygon = PackedVector2Array(-12, -102, 12, -102, 10, -116, 0, -122, -10, -116)

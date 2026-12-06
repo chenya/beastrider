@@ -1,25 +1,34 @@
 class_name HitFlash
 extends Polygon2D
-## Flashes a fighter's body white when the fighter is hit.
+## Flashes a fighter's body when the fighter is hit.
 ##
 ## Attached to the fighter's [code]Body[/code], not to the fighter itself: a script on a Rust
 ## fighter would replace the Rust class's own [code]ready[/code]. Works for every fighter class
-## (hero, grunt, training dummy), since each has a [code]was_hit[/code] signal. Presentation only:
-## it reacts to the parent's [code]was_hit[/code] and reads the flash length from the
-## [code]Tuning[/code] autoload each time. A flash length of 0 turns the flash off. The hero's and
-## the grunt's body scripts extend this one.
+## (hero, grunt, brute, training dummy), since each has a [code]was_hit[/code] signal.
+## Presentation only: it reacts to the parent's [code]was_hit[/code] and reads the flash length
+## from the [code]Tuning[/code] autoload each time. It drives the flash shader on the body's
+## [code]Shape[/code] node, whose pieces share that material. A flash length of 0 turns the flash
+## off. [Silhouette] extends this.
+##
+## The body itself stays a [Polygon2D] whose polygon is the fighter's M4b box, made invisible with
+## [member CanvasItem.self_modulate]: the hero's Rust [code]ready[/code] reads that polygon's width
+## for how far it may walk to the screen edge and where its swing starts, a rule M5a must not
+## change. Only the children are seen.
 
-## Name of the shader parameter in [code]flash.gdshader[/code] that blends towards white.
+## Name of the shader parameter in [code]flash.gdshader[/code] that blends towards bone.
 const FLASH_PARAMETER := &"flash_amount"
 ## Name of the signal every fighter emits when a blow lands on it.
 const WAS_HIT_SIGNAL := &"was_hit"
+## Name of the child holding the body's dark pieces and the flash material.
+const SHAPE_NODE := ^"Shape"
 
 var _flash_tween: Tween
-
-@onready var _material: ShaderMaterial = material
+var _material: ShaderMaterial
 
 
 func _ready() -> void:
+	var shape: CanvasItem = get_node(SHAPE_NODE)
+	_material = shape.material
 	Signal(get_parent(), WAS_HIT_SIGNAL).connect(_on_was_hit)
 
 
