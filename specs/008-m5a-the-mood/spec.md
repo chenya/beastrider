@@ -363,9 +363,10 @@ Quality Gate and `git status`.
   values and checks but changes no rule.
 - **Torch positions are composition, not tuning**: two fixed spots just inside the lane's back edge,
   chosen in the plan. Only their brightness and flicker are tuned (check 7).
-- **Values not named in check 7** (the landform shapes and tones, the silhouette outlines, the
-  palette's exact colours for the HUD, the reach of the torch light) are named constants in the
-  presentation code, as the M4b flash and blink timings were.
+- **Values beyond check 7** (from the owner's planning input): the landform tones, the ambient
+  dusk colour and the potion glow are tuned too. The landform and silhouette outlines, the torch
+  positions and reach, and the HUD palette's exact colours stay named constants or one shared
+  resource in the presentation code, as the M4b flash and blink timings were.
 - **The pillars go** (clarified): the torches replace them as depth-sorting props, so M1's sorting
   check is now seen against the torches.
 - **The hit flash** stays a bright flash; "restyled to the palette" means its colour moves toward
