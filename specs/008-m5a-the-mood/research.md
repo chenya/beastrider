@@ -37,7 +37,8 @@ Project limits reported: `rendering/limits/opengl/max_lights_per_object = 8`,
 - **Decision**: `PointLight2D` lights `Polygon2D` on this renderer, as the owner's design assumes.
   Use one `CanvasModulate` for the dusk ambient on the world layer and two `PointLight2D` torches
   with shadows off and no occluders. Choose per piece whether it is shaded:
-  - **Shaded** (darkened by the ambient, warmed by torches): the ground and each fighter's rim.
+  - **Shaded** (darkened by the ambient, warmed by torches): the ground and each fighter's rim at
+    rest (a flared rim is unshaded, R7).
     The rim is where torchlight shows on a fighter, since a near-black body cannot visibly
     brighten (US3).
   - **Unshaded**: each fighter's black shape (so the hit flash reaches full brightness, FR-007),
@@ -122,10 +123,17 @@ does not move.
     the glow's screen position), so the rim shows on the side facing it;
   - colours the rim `hero_rim_color` on the hero and `enemy_rim_color` on enemies and the dummy,
     or `windup_rim_color` and `windup_rim_width` while an enemy winds up (FR-006);
-  - scales the whole body from its authored size to the fighter's live `hurtbox()` size, so the
-    body keeps covering the hurtbox even after an F5 retune (FR-005).
+  - scales the whole body from its authored size to the fighter's tuned box size, read from a new
+    read-only `body_size()` on `Hero`, `Enemy` and `TrainingDummy`, so the body keeps covering the
+    hurtbox even after an F5 retune (FR-005). Not `hurtbox()`: an `Enemy`'s is empty while it
+    enters or dies (`rust/src/enemy.rs`), which would shrink the body to nothing while it walks in
+    and cut its death fade. `body_size()` returns the kind's tuned size in every state; it is the
+    one rules-side addition outside tuning, allowed by FR-014 because the visual cannot otherwise
+    read that size.
   The `Shape` node carries the flash material and its pieces use the parent's material, so one
-  `flash_amount` drives them all. The shape is unshaded and near-black; the rim is shaded (R2).
+  `flash_amount` drives them all. The shape is unshaded and near-black. The rim is shaded at rest
+  (R2), so torches warm it, and unshaded while flared, so the wind-up telegraph is full strength
+  however dark the ambient or far the torches (FR-006).
 - **Rationale**: The owner's design ("no shader needed"), plus the scaling so FR-005 holds under
   retuning. Copying the pieces at ready means each outline is authored once.
 - **Alternatives considered**: a rim shader sampling neighbouring pixels (needs a texture or a
@@ -160,8 +168,14 @@ does not move.
 
 - **Decision**:
   - Potions: the flask stays as `potion_body.gd` draws it, now with an unshaded material, plus a
-    `Glow` child: a larger, soft-edged translucent copy with an additive, unshaded material, its
-    size `potion_glow_scale` × the flask and its alpha `potion_glow_alpha`. The blink hides both.
+    `Glow` child: a `Sprite2D` whose texture is a radial `GradientTexture2D` (white at the centre
+    to transparent at the edge, generated in the project, so not an outside asset), with an
+    additive, unshaded material, `modulate` the kind's colour at alpha `potion_glow_alpha`, and a
+    diameter of `potion_glow_scale` × the flask's width. A plain `Polygon2D` outline has no inner
+    vertex, so it cannot fade from its centre. The blink hides both.
+  - "Brightest" (owner's answer A to analysis finding C1): no fighter body, ground or landform is
+    brighter than a potion, beside a torch included; effects, flames and rim outlines are
+    excluded, since a torch-lit bone rim reaches near-white (R2).
   - Enemy health bars: unshaded, drawn in palette colours, and visible only while the enemy is
     alive and `health() < max_health()`, which is true exactly once it has taken damage, since
     nothing heals an enemy (spec clarification). No new state.

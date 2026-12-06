@@ -27,8 +27,14 @@ field, like the other value groups.
 Gains one `#[func]` per `look` field (contract). No new signal: `tuning_reloaded` already tells
 the look to re-apply.
 
-No other rules-side type changes. `Hero`, `Enemy`, `TrainingDummy`, `Potion`, `Run`,
-`WaveDirector` and the combat rules are untouched.
+### `body_size()` on `Hero`, `Enemy` and `TrainingDummy`
+
+A read-only `#[func] body_size() -> Vector2`: the tuned `hurtbox_width` × `hurtbox_height` of the
+fighter's kind in every mode (`Entering` and `Dying` included), `Vector2.ZERO` without tuning. For
+drawing only; no rule reads it.
+
+No other rules-side type changes. `Potion`, `Run`, `WaveDirector` and the combat rules are
+untouched, and no rule in `Hero`, `Enemy` or `TrainingDummy` changes.
 
 ## Presentation side
 
@@ -37,9 +43,11 @@ No other rules-side type changes. `Hero`, `Enemy`, `TrainingDummy`, `Potion`, `R
 | Part | Shaded | Colour | Changes when |
 | --- | --- | --- | --- |
 | `Shape` pieces | no | near-black (`SHAPE_COLOR`) | `flash_amount` on a hit, blending to bone |
-| `Rim` (copy of the pieces) | yes (ambient, torches) | hero: `hero_rim_color`; others: `enemy_rim_color` | an enemy's wind-up: `windup_rim_color`, `windup_rim_width` |
+| `Rim` (copy of the pieces) | yes at rest (ambient, torches); no while flared | hero: `hero_rim_color`; others: `enemy_rim_color` | an enemy's wind-up: `windup_rim_color`, `windup_rim_width` |
 
-Each frame: `scale = hurtbox().size / AUTHORED_SIZE` (times the knocked-down scale while down);
+Each frame: `scale = body_size() / authored_size` (times the knocked-down scale while down);
+`body_size()` is never empty while there are values, unlike an entering or dying enemy's
+`hurtbox()`;
 `Rim.position = direction_to_glow × rim width`, where the direction runs from the body's centre
 to the glow's screen position (`glow_x`, `glow_y`).
 
@@ -65,7 +73,8 @@ The only state is its own clock and noise seed (presentation timers).
 
 ### Potion
 
-Flask and glow, unshaded; glow size `potion_glow_scale × flask`, alpha `potion_glow_alpha`;
+Flask and glow, unshaded; the glow a `Sprite2D` with a radial gradient texture made in the project,
+diameter `potion_glow_scale × flask width`, alpha `potion_glow_alpha`;
 `visible = not is_blinking() or blink phase on`, as M4b.
 
 ### Scene (sky, landforms, ground, ambient, vignette)

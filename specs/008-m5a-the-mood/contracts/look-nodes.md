@@ -1,7 +1,14 @@
 # Contract: the look's nodes, scripts and what they read
 
 What GDScript may call on the rules side, the scene structure the look relies on, and which
-script reads which value. No rules-side class gains a method or signal except `TuningStore`.
+script reads which value. No rules-side class gains a method or signal except `TuningStore`, and
+one read-only `body_size()` on `Hero`, `Enemy` and `TrainingDummy` (FR-014: a visual needs the box
+size while an enemy's hurtbox is empty).
+
+## `body_size()` on `Hero`, `Enemy` and `TrainingDummy`
+
+`body_size() -> Vector2`: the fighter kind's tuned `hurtbox_width` × `hurtbox_height`, in every
+mode, entering and dying included; `Vector2.ZERO` while there is no tuning. For drawing only.
 
 ## `TuningStore` (the `Tuning` autoload): new read-only functions
 
@@ -53,13 +60,14 @@ Main (Node2D)
 ```
 
 `grunt.tscn`, `brute.tscn` and `training_dummy.tscn` get the same `Body` / `Rim` / `Shape`
-structure; `potion.tscn` gains a `Glow` child under `Body`.
+structure; `potion.tscn` gains a `Glow` (`Sprite2D`, radial `GradientTexture2D`) child under
+`Body`.
 
 ## Scripts
 
 | Script | Kind | Reads | Does |
 | --- | --- | --- | --- |
-| `world/silhouette.gd` (`class_name Silhouette`, extends `HitFlash`) | new | owner's `hurtbox()`; `Tuning` rim values, `glow_x`, `glow_y` | builds `Rim` from `Shape` at ready; each frame scales the body to the hurtbox, offsets and colours the rim |
+| `world/silhouette.gd` (`class_name Silhouette`, extends `HitFlash`) | new | owner's `body_size()`; `Tuning` rim values, `glow_x`, `glow_y` | builds `Rim` from `Shape` at ready; each frame scales the body to the hurtbox, offsets and colours the rim |
 | `world/hit_flash.gd` (`HitFlash`, now extends `Node2D`) | changed | `was_hit`, `flash_time()` | drives `flash_amount` on the `Shape` material |
 | `world/hero_body.gd` | changed | `is_invulnerable()`, `died` | as M4b, on the whole body; bone rim |
 | `world/enemy_body.gd` | changed | `is_winding_up()`, `is_knocked_down()`, `died` | wind-up flares the rim (no colour change); knocked-down scale and death fade as M4b |
@@ -68,7 +76,7 @@ structure; `potion.tscn` gains a `Glow` child under `Body`.
 | `world/ground.gd` | new (replaces `lane_band.gd`) | `lane_top()`, `lane_bottom()`, `tuning_reloaded` | builds the ground polygon with vertex colours, `EDGE_MARGIN` past every edge |
 | `world/look_applier.gd` | new | sky, glow, landform, ambient, vignette values; `tuning_reloaded` | sets shader uniforms, polygon colours and the ambient |
 | `world/sky.gdshader`, `ui/vignette.gdshader` | new | uniforms only | the sky ramp and glow; the edge darkening |
-| `world/potion_body.gd` | changed | `pickup_box()`, `is_blinking()`, `kind`, `potion_glow_*` | flask and glow, unshaded; blink hides both |
+| `world/potion_body.gd` | changed | `pickup_box()`, `is_blinking()`, `kind`, `potion_glow_*` | flask and glow (additive), unshaded; blink hides both |
 | `world/enemy_health_bar.gd` | changed | `is_alive()`, `health()`, `max_health()`, `palette.tres` | visible only while alive and hurt; palette colours |
 | `ui/palette.tres` | new | — | the HUD palette, in one place |
 | `ui/health_bar.gd`, `ui/magic_meter.gd`, `ui/spell_flash.gd` | changed | `palette.tres` | palette colours instead of their own constants |

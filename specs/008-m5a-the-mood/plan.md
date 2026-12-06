@@ -27,7 +27,9 @@ Give Ashen Stand its dark, mythic look without changing how it plays. The approa
 - **Tuning**: a `look` section in `tuning.json`, parsed and checked by the Rust loader (colours as
   `"#rrggbb"`), re-applied on F5 ([R12](research.md),
   [contracts/tuning-data.md](contracts/tuning-data.md)).
-- **No rule changes**: the only Rust change is the tuning loader and store.
+- **No rule changes**: Rust changes only in the tuning loader and store, plus one read-only
+  `body_size()` per fighter class so silhouettes keep their size while an enemy's hurtbox is empty
+  (entering, dying) ([R7](research.md)).
 
 ## Technical Context
 
@@ -56,9 +58,10 @@ and a cast (apart from the intended freezes); restart in under 2 s.
 shaders (sky, vignette, flash); no gameplay value or box changes; GDScript holds no game state;
 no textures or fonts from outside; nothing from the spec's out-of-scope list.
 
-**Scale/Scope**: Rust: `tuning.rs` (`Rgb`, `LookTuning`, checks, tests) and `tuning_store.rs` (24
-getters). Godot: 1 new scene (`torch.tscn`); `main.tscn` and 4 scenes changed (grunt, brute,
-dummy, potion); 2 new shaders (`sky`, `vignette`) and `flash` changed; 4 new scripts
+**Scale/Scope**: Rust: `tuning.rs` (`Rgb`, `LookTuning`, checks, tests), `tuning_store.rs` (24
+getters), and `body_size()` with a test in `hero.rs`, `enemy.rs` and `training_dummy.rs`.
+Godot: 1 new scene (`torch.tscn`); `main.tscn` and 4 scenes changed (grunt, brute, dummy,
+potion); 2 new shaders (`sky`, `vignette`) and `flash` changed; 4 new scripts
 (`silhouette.gd`, `torch.gd`, `ground.gd`, `look_applier.gd`); 1 new theme (`palette.tres`); 8
 scripts changed; 1 script removed (`lane_band.gd`); 1 new doc (`docs/assets-log.md`).
 
@@ -77,7 +80,7 @@ scripts changed; 1 script removed (`lane_band.gd`); 1 new doc (`docs/assets-log.
 | **VII. Co-op Ready, Local Only** | ✅ | ✅ | Silhouettes read each fighter's own hurtbox and state; nothing assumes one hero beyond the hero scene's bone rim, which a second hero scene would share. No networking. |
 | **VIII. Always Debuggable** | ✅ | ✅ | F1–F9 unchanged and kept readable (F2 outlines and markers unshaded over the dark scene); absent from release builds; R still restarts in under 2 s. |
 | **Tech: engine and API level** | ✅ | ✅ | 4.7.2, API level 4.6, unchanged; all features built in (R1). |
-| **Tech: Rust/GDScript split** | ✅ | ✅ | Rust: loading and checking the `look` values (owner's clarification A). GDScript and shaders: everything drawn. No rule moves either way; look scripts derive everything from Rust state each frame. |
+| **Tech: Rust/GDScript split** | ✅ | ✅ | Rust: loading and checking the `look` values (owner's clarification A), and a read-only `body_size()` per fighter class for drawing (FR-014). GDScript and shaders: everything drawn. No rule moves either way; look scripts derive everything from Rust state each frame. |
 | **Tech: types over strings** | ✅ | ✅ | Colours are parsed into a typed `Rgb` on load, so a bad string is rejected there; each value has its own typed getter. No mode is a string or a bool flag. |
 | **Tech: dependencies** | ✅ | ✅ | gdext only. |
 | **Tech: one tuning-data format** | ✅ | ✅ | The same JSON file and loader; one new reader for colour strings. |
@@ -141,8 +144,8 @@ docs/assets-log.md       # new
 ```
 
 **Structure Decision**: The existing Godot project plus Rust GDExtension layout, unchanged. The
-look lives in `godot/world` and `godot/ui` beside what it draws; the only Rust change is in the
-tuning modules.
+look lives in `godot/world` and `godot/ui` beside what it draws; the Rust changes are the tuning
+modules and one read-only getter per fighter class.
 
 ## Complexity Tracking
 

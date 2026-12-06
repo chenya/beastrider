@@ -269,8 +269,10 @@ Quality Gate and `git status`.
 - **FR-007**: The hit flash, the impact freeze, the screen shake, the hero's invulnerability
   blink, the knocked-down shape, the hero's fall and the spell flash MUST keep their M4b timing and
   stay clearly visible against the dark scene.
-- **FR-008**: Potions MUST be the brightest objects in the lane outside of effects (hit flash,
-  spell flash, flames), red for health and blue for magic, with their blink clearly visible.
+- **FR-008**: Potions MUST be the brightest filled shapes in the lane: no fighter body, ground or
+  landform may be brighter than a potion, beside a torch included. Effects (hit flash, spell flash),
+  the torch flames and rim outlines are excluded. Potions are red for health and blue for magic,
+  with their blink clearly visible.
 - **FR-009**: Two torches or braziers MUST replace the three M1 pillars, which MUST be removed.
   Each torch MUST stand just inside the lane's back edge, so a fighter at the very back passes
   behind it and one further forward passes in front, and MUST NOT block movement. Their flames
@@ -328,8 +330,9 @@ Quality Gate and `git status`.
   at random, by outline alone, and gets all 10 right.
 - **SC-003**: Over 20 enemy attacks, the owner sees every wind-up coming, and every hit flash,
   shake and spell flash reads as clearly as in M4b.
-- **SC-004**: In 10 screenshots with potions on the ground, no object in the lane outside of
-  effects is brighter than a potion, and every potion's blink is visible.
+- **SC-004**: In 10 screenshots with potions on the ground, some of them beside a torch, no fighter
+  body, ground or landform in the lane is brighter than a potion (effects, flames and rim outlines
+  excluded), and every potion's blink is visible.
 - **SC-005**: A fighter standing by a torch is visibly warmer than the same fighter far from it,
   and the flicker never strobes.
 - **SC-006**: With F2 on, every box matches its M4b size and position to the pixel, and a run with
