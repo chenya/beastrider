@@ -75,6 +75,10 @@ canvas.
 - **Alternatives considered**: landforms on the world layer with an unshaded material (works, but
   they would then sort with the world and need z-index care).
 
+- **Found while implementing**: the vignette is measured in screen UV rather than corrected for
+  the aspect ratio, so its darkening follows the screen's shape and reaches the middle of the long
+  edges as well as the corners; a round, aspect-corrected one left the top and bottom edges bright.
+
 ## R4. The screen shake and the edges (probe)
 
 Measured: with a `Camera2D` offset of 20 px (the shake's mechanism, `screen_shake.gd`), a box on a
@@ -114,7 +118,8 @@ does not move.
 
 ## R7. Silhouettes: pieces drawn twice, scaled to the live hurtbox
 
-- **Decision**: each fighter's `Body` becomes a `Node2D` with the shared script `silhouette.gd`
+- **Decision**: each fighter's `Body` keeps its M4b box as an invisible `Polygon2D` (see
+  "Found while implementing" below) and gets the shared script `silhouette.gd`
   (`class_name Silhouette`), holding a `Shape` node of `Polygon2D` pieces authored in the scene at
   the M4b box size (hero: horned helm, cape edge, shoulders; grunt: hunched back, long arms, a
   crude blade; brute: massive shoulders, small head, a heavy maul; dummy: a post and crossbar).
@@ -138,6 +143,19 @@ does not move.
   retuning. Copying the pieces at ready means each outline is authored once.
 - **Alternatives considered**: a rim shader sampling neighbouring pixels (needs a texture or a
   `SubViewport` per fighter); a separately authored rim polygon (twice the shapes to keep in step).
+
+- **Found while implementing**:
+  - The hero's Rust `ready()` reads its `Body` polygon's width for how far it may walk to the
+    screen edge and where its swing starts (M1). A `Node2D` body broke that check, and changing
+    the Rust side would change a rule's source. So every `Body` stays a `Polygon2D` whose polygon
+    is the M4b box, drawn invisible (`self_modulate` alpha 0); `HitFlash` extends `Polygon2D` as
+    before. Only `Rim` and `Shape` are seen. The hero's half width stays exactly 24.
+  - Facing is not exposed to scripts, and exposing it would be a further Rust change, so the
+    outlines are close to symmetric (the brute's maul on one side). M5b's animation can add
+    facing.
+  - New `class_name` scripts need the editor's class cache refreshed
+    (`godot --headless --import`) before headless scene builds can attach scripts that extend
+    them.
 
 ## R8. The hit flash and the other fighter effects
 
@@ -163,6 +181,11 @@ does not move.
   (feet at the lane top) draws behind the torch and one further forward in front (spec
   clarification). The torches have no collision, as the pillars had none.
 - **Alternatives considered**: random energy per frame (strobes); sine waves (visibly periodic).
+
+- **Found while implementing**: the flash tween has already run one frame's step when the first
+  hit frame is drawn, so the brightest frame seen is about 80% of full bone (luminance about 0.72,
+  as M4b's white flash was about 80% white). Pinned at full strength, the shape reads 0.90; under
+  the dusk ambient a shaded flash could not pass about 0.38. T022 checks for at least 0.6.
 
 ## R10. Potions, health bars and the debug drawing
 
@@ -209,6 +232,10 @@ does not move.
 - **Values that stay constants** (named, in the presentation scripts): the landform and silhouette
   outlines, the ground's two colours, the torch positions and reach, `EDGE_MARGIN`, and the HUD
   palette's exact colours (in `palette.tres`).
+
+- **Found while implementing**: the M4b potion colours were too dim to outshine the torch-lit
+  ground (luminance up to about 0.39 at a torch's foot), so they are brighter: health
+  `(1.0, 0.32, 0.26)`, magic `(0.35, 0.6, 1.0)`.
 
 ## R13. Verification
 

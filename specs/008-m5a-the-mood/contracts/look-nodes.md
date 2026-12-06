@@ -46,7 +46,7 @@ Main (Node2D)
 ├── World (Node2D, Y-sorted)                     Pillar1–3 removed
 │   ├── TorchLeft, TorchRight (torch.tscn)
 │   └── Hero (Hero)
-│       └── Body (Node2D, hero_body.gd extends Silhouette)
+│       └── Body (Polygon2D: the invisible M4b box; hero_body.gd extends Silhouette)
 │           ├── Rim (Node2D, filled at ready)
 │           └── Shape (Node2D, flash material) └── pieces (Polygon2D, use_parent_material)
 ├── Ambient (CanvasModulate)
@@ -68,7 +68,7 @@ structure; `potion.tscn` gains a `Glow` (`Sprite2D`, radial `GradientTexture2D`)
 | Script | Kind | Reads | Does |
 | --- | --- | --- | --- |
 | `world/silhouette.gd` (`class_name Silhouette`, extends `HitFlash`) | new | owner's `body_size()`; `Tuning` rim values, `glow_x`, `glow_y` | builds `Rim` from `Shape` at ready; each frame scales the body to the hurtbox, offsets and colours the rim |
-| `world/hit_flash.gd` (`HitFlash`, now extends `Node2D`) | changed | `was_hit`, `flash_time()` | drives `flash_amount` on the `Shape` material |
+| `world/hit_flash.gd` (`HitFlash`, extends `Polygon2D`) | changed | `was_hit`, `flash_time()` | drives `flash_amount` on the `Shape` material |
 | `world/hero_body.gd` | changed | `is_invulnerable()`, `died` | as M4b, on the whole body; bone rim |
 | `world/enemy_body.gd` | changed | `is_winding_up()`, `is_knocked_down()`, `died` | wind-up flares the rim (no colour change); knocked-down scale and death fade as M4b |
 | `world/flash.gdshader` | changed | `flash_amount`, `flash_color` | `render_mode unshaded`; blends toward bone |
