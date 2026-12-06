@@ -34,10 +34,11 @@
 - The spec names the Godot editor, GDScript and the rules side (Rust) only where the constitution
   (Principle VI, the Rust/GDScript split) or the owner's checks 8, 9 and 10 require it, as in the
   M5a spec; the note at the top of the spec says so.
-- No clarification markers were needed; informed defaults are recorded under Assumptions. The
-  ones most worth confirming with `/speckit-clarify`: the hero's silhouette is rebuilt into
-  separate pieces (M5a's hero has no arms or weapon), the weapon's kind, and that no new tuning
-  values are added for animation.
+- No clarification markers were needed; informed defaults are recorded under Assumptions.
+- Clarified 2026-12-06 (owner: A, A, B): FR-001, the hero is rebuilt from separate pieces with
+  the cape kept; FR-001, the weapon is a two-handed great axe; FR-017, the stride length and the
+  breathing rate are tuned in a small animation section, checked by the existing loader on the
+  rules side.
 - SC-001, SC-003, SC-004 and SC-005 are the owner's judgement by playing, as acceptance checks
   1–5 are player-visible; each states what must be judged and how many samples. SC-002 gives a
   pixel limit for foot sliding.

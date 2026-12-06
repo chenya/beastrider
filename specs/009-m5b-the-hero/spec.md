@@ -12,10 +12,24 @@ checks and out-of-scope list as given by the owner in the `/speckit-specify` req
 
 > **Note on technology names.** A few requirements below name parts of the stack: animation is
 > presentation (built in the Godot editor, driven by GDScript), and the rules side (Rust) keeps
-> every gameplay timing and changes only to expose a value the animation needs to read. These are
+> every gameplay timing and changes only to expose a value the animation needs to read, or to
+> load and check the two tuned animation values (clarified). These are
 > constraints from the constitution (the Rust/GDScript split, Principle VI's cutout animation) and
 > from the owner's acceptance checks 8, 9 and 10, not choices made by this spec. Every *how*
 > (node layout, bones or plain pieces, how poses are blended) is left to the plan.
+
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: M5a's hero has no arms or weapon; how should it be rebuilt for animation? → A: From
+  separate pieces: head with horned helm, torso with pauldrons, two arms, two legs and a weapon,
+  with the cape kept as a piece that follows the torso.
+- Q: What weapon should the hero carry? → A: A two-handed great axe: a long haft with a broad,
+  crescent-edged head.
+- Q: Should any animation values be tunable with F5, or all fixed in presentation code? → A: A
+  small `animation` section of the tuning data: stride length (how far the hero travels per
+  step) and breathing rate, checked on load and applied with F5; everything else stays fixed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -185,8 +199,10 @@ Quality Gate and `git status`.
 
 ### Functional Requirements
 
-- **FR-001**: The hero MUST be drawn as a cutout: separate original silhouette pieces (at least
-  head and horned helm, torso, two arms, two legs and a weapon) that move against each other. It
+- **FR-001**: The hero MUST be drawn as a cutout: separate original silhouette pieces that move
+  against each other (clarified): a head with the horned helm, a torso with the pauldrons, two
+  arms, two legs, a weapon (a two-handed great axe with a long haft and a broad, crescent-edged
+  head, clarified), and the cape, which follows the torso. It
   MUST keep M5a's look: near-black pieces, the pale bone rim and a distinct outline, so it is
   still told apart from grunts and brutes at a glance.
 - **FR-002**: The hero MUST have a distinct, readable pose or motion for each of: idle
@@ -195,9 +211,10 @@ Quality Gate and `git status`.
   same frame as the state it shows. Moving from one to another MUST NOT show a broken pose (pieces
   apart, a limb flipping through the body) or a jarring jump; any smoothing MUST be short enough
   that the new move is visibly under way on its first frame.
-- **FR-004**: The walk MUST play at a pace set by the hero's actual speed in every direction, so
-  a foot on the ground does not visibly slide over it at the tuned speeds, including the slower
-  walk up and down the lane. Standing still, or held against a lane limit, MUST show the idle
+- **FR-004**: The walk MUST play at a pace set by the hero's actual speed in every direction
+  divided by the tuned stride length (how far the hero travels per step), so a foot on the ground
+  does not visibly slide over it at the tuned speeds, including the slower walk up and down the
+  lane. Standing still, or held against a lane limit, MUST show the idle
   breathing, not a walk.
 - **FR-005**: The attack MUST map wind-up, strike and recovery onto the hero's actual wind-up,
   active and recovery phases, with each part lasting exactly its tuned time, so changing those
@@ -222,7 +239,7 @@ Quality Gate and `git status`.
 - **FR-012**: The animation MUST be built in the Godot editor and driven by presentation code.
   The rules side MAY change only to expose a value the animation needs to read (such as the
   hero's facing, attack phase and its progress, hit-stun, or movement) and MUST NOT change any
-  rule or timing.
+  rule or timing, except to load and check the animation values (FR-017).
 - **FR-013**: The hero's pieces MUST be original shapes made in the project. Any outside asset
   MUST be listed with its source and licence in the assets log.
 - **FR-014**: Grunts, brutes and the training dummy MUST stay as they are in M5a.
@@ -231,12 +248,20 @@ Quality Gate and `git status`.
 - **FR-016**: M5a's look, M4b's potions, meter and spell, M4a's waves, brute, turns and score,
   M3's fight and M2's debug tools MUST keep working as before.
 
+- **FR-017**: The stride length and the breathing rate MUST be read from a small animation
+  section of the tuning data (clarified), checked like the existing values, and applied live by
+  F5 with the M2a reload rules (all or nothing): a bad value (zero, negative or missing) MUST be
+  rejected with a message naming the field, keeping the previous values. All other animation
+  timings (the fall, any smoothing between moves, the recoil) stay fixed in presentation code.
+
 ### Key Entities
 
-- **Hero body**: the hero's cutout: head and horned helm, torso, two arms, two legs and a weapon,
-  each a near-black piece with its own rim, posed together.
+- **Hero body**: the hero's cutout: a head with the horned helm, a torso with the pauldrons, two
+  arms, two legs, a great axe and the cape, each a near-black piece with its own rim, posed together.
 - **Hero move**: one of idle, walk, wind-up, strike, recovery, hit-stun, cast and death; each is
   shown by a pose or motion and follows the hero's state on the rules side.
+- **Animation tuning**: the stride length and the breathing rate (FR-017), in their own section
+  of the tuning data.
 - **Phase progress**: how far the hero is through its current timed state (a swing phase, the
   hit-stun, the cast), read from the rules side to pose the body.
 
@@ -265,16 +290,19 @@ Quality Gate and `git status`.
   says none was used).
 - **SC-009**: `cargo fmt --check`, `cargo build` and `cargo clippy` produce 0 warnings, the editor
   shows 0 GDScript errors or warnings, and `git status` is clean after committing.
+- **SC-010**: Changing the stride length or the breathing rate and pressing F5 changes the walk
+  or the breathing on the next frame; each bad value is rejected with a message naming it.
 
 ## Assumptions
 
-- **The hero's silhouette is rebuilt.** M5a's hero is a cape, one leg piece, pauldrons and a
-  horned helm, with no arms or weapon. The owner's description names head and helm, torso, two
-  arms, two legs and a weapon, so the hero is rebuilt from those pieces, keeping M5a's horned helm,
-  near-black body and bone rim so it still reads as the same hero. The cape MAY stay as an extra
-  piece that follows the torso.
-- **The weapon** is a large, original two-handed blade or axe sized to the attack box's reach;
-  the exact shape is left to the plan and the owner's eye. Like the M5a ornaments, it may reach
+- **The hero's silhouette is rebuilt** (clarified). M5a's hero is a cape, one leg piece,
+  pauldrons and a horned helm, with no arms or weapon. It is rebuilt from a head with the horned
+  helm, a torso with the pauldrons, two arms, two legs and a weapon, keeping the cape as a piece
+  that follows the torso, and M5a's near-black body and bone rim, so it still reads as the same
+  hero.
+- **The weapon** (clarified) is an original two-handed great axe, a long haft with a broad,
+  crescent-edged head, held in both hands and sized to the attack box's reach; the exact outline
+  is left to the plan and the owner's eye. Like the M5a ornaments, it may reach
   beyond the hurtbox; it never changes a box.
 - **The hit flash** has been bone-coloured since M5a; "the white hit flash" in the owner's check 5
   means that flash.
@@ -283,10 +311,12 @@ Quality Gate and `git status`.
 - **Values the rules side does not yet expose** (the hero's facing, attack phase and progress
   through it, hit-stun, movement) may be added as read-only values, as check 9 allows. No rule or
   timing changes.
-- **Animation timings that are not gameplay** (the breathing rate, how long the fall takes, any
-  smoothing between moves) are presentation constants, as M4b's flash and blink timings and M5a's
-  shapes were; the walk pace is derived from the tuned speeds rather than tuned separately. No
-  tuning data is added unless the plan finds a value the owner needs to adjust.
+- **Animation values** (clarified): the stride length and the breathing rate are tuned, in a
+  small section of the tuning data loaded and checked by the rules side's existing loader, as
+  M5a's look values were; this is the one loader change besides any read-only value. The other
+  animation timings (the fall, smoothing between moves, the recoil) are presentation constants,
+  as M4b's flash and blink timings were. The walk pace is the hero's speed divided by the stride
+  length, so the tuned speeds still set how fast it moves.
 - **Death and Game Over**: the hero falls with the same timing as M4b's tip-over (or close to it)
   and lies still; Game Over appears when it does in M4b.
 - **Target hardware is the Intel UHD 630**, with the Compatibility renderer and V-Sync on.
@@ -297,4 +327,4 @@ Quality Gate and `git status`.
 - **Acceptance check mapping**: 1 → US1–US3 / FR-002, FR-003 / SC-001; 2 → US2 sc. 2–3 / FR-004 /
   SC-002; 3 → US1 / FR-005 / SC-003; 4 → US3 sc. 3 / FR-006, FR-007 / SC-004; 5 → US4 sc. 3–4 /
   FR-009 / SC-005; 6 → US4 sc. 1–2 / FR-011 / SC-006; 7 → US5 sc. 1 / SC-007; 8 → FR-007; 9 →
-  FR-012; 10 → FR-013 / SC-008; 11 → US5 sc. 3 / SC-009.
+  FR-012, FR-017 / SC-010; 10 → FR-013 / SC-008; 11 → US5 sc. 3 / SC-009.
