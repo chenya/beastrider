@@ -1,22 +1,21 @@
 extends Silhouette
-## The hero's body: a silhouette with a pale bone rim, so the hero stands out in any crowd; it
-## flashes when hit, blinks while the hero cannot be hit, and tips over when the hero falls.
+## The hero's body: a cutout silhouette with a pale bone rim, so the hero stands out in any crowd;
+## posed every physics step by its [HeroAnimator] (the fall included), turned to the hero's facing,
+## flashed when hit, and blinking while the hero cannot be hit.
 ##
 ## Attached to the hero's [code]Body[/code], never to the hero itself (a script there would replace
-## the Rust class's own [code]ready[/code]). Presentation only: it reads
-## [method Hero.is_invulnerable] each frame and reacts to [signal Hero.died]. The blink and the fall
-## act on the whole body, rim included.
+## the Rust class's own [code]ready[/code]). Presentation only: it reads [method Hero.facing_x] and
+## [method Hero.is_invulnerable] each frame, hands the hero to the animator, and reacts to
+## [signal Hero.died]. The blink acts on the whole body, rim included.
 
 ## Seconds between blinks while the hero cannot be hit.
 const BLINK_SECONDS := 0.08
-## How far the body turns when the hero falls, in radians (lying down, feet towards the left).
-const FALL_ANGLE := -PI / 2.0
-## Seconds the fall takes.
-const FALL_SECONDS := 0.3
 
 var _hero: Hero
 var _blink_time := 0.0
 var _fallen := false
+
+@onready var _animator: HeroAnimator = $HeroAnimator
 
 
 func _ready() -> void:
@@ -35,12 +34,19 @@ func _process(delta: float) -> void:
 	visible = int(_blink_time / BLINK_SECONDS) % 2 == 0
 
 
+func _pose(delta: float) -> void:
+	_animator.pose(_hero, delta)
+
+
 func _rim_color() -> Color:
 	return Tuning.hero_rim_color()
 
 
+func _extra_scale() -> Vector2:
+	return Vector2(_hero.facing_x(), 1.0)
+
+
+## The fall itself is the animator's [code]death[/code] clip; here the blink stops for good.
 func _on_died() -> void:
 	_fallen = true
 	visible = true
-	var fall := create_tween()
-	fall.tween_property(self, "rotation", FALL_ANGLE, FALL_SECONDS)

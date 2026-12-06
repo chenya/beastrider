@@ -164,5 +164,10 @@
     "vignette_softness": 0.45,
     "potion_glow_alpha": 0.45,
     "potion_glow_scale": 2.2
+  },
+  "animation": {
+    "stride_length": 48,
+    "breath_rate": 0.4,
+    "blend_time": 0.08
   }
 }

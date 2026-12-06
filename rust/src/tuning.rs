@@ -7,7 +7,8 @@
 //! [`TuningStore`](crate::tuning_store::TuningStore). The file format is described in
 //! `specs/006-m4a-waves-and-brute/contracts/tuning-data.md`, with the drop chances and the
 //! `potions` and `magic` sections added in `specs/007-m4b-ashen-stand/contracts/tuning-data.md`
-//! and the `look` section in `specs/008-m5a-the-mood/contracts/tuning-data.md`.
+//! the `look` section in `specs/008-m5a-the-mood/contracts/tuning-data.md`, and the `animation`
+//! section in `specs/009-m5b-the-hero/contracts/tuning-data.md`.
 //!
 //! The hero and every enemy kind use the same key names, each in its own section with a nested
 //! `attack` object, and one reader handles them all, so their values cannot drift apart. The wave
@@ -51,6 +52,14 @@ const POTIONS_SECTION: &str = "potions";
 const MAGIC_SECTION: &str = "magic";
 /// Section holding the look's values: sky, landforms, light, rims, vignette and potion glow.
 const LOOK_SECTION: &str = "look";
+/// Section holding the hero's animation values: stride, breathing and blend.
+const ANIMATION_SECTION: &str = "animation";
+/// `animation.stride_length`.
+const STRIDE_LENGTH_KEY: &str = "stride_length";
+/// `animation.breath_rate`.
+const BREATH_RATE_KEY: &str = "breath_rate";
+/// `animation.blend_time`.
+const BLEND_TIME_KEY: &str = "blend_time";
 
 /// Key of the attack object nested in each fighter's section.
 const ATTACK_KEY: &str = "attack";
@@ -419,6 +428,19 @@ pub struct RawTuning {
     pub magic: RawMagic,
     /// The `look` section.
     pub look: RawLook,
+    /// The `animation` section.
+    pub animation: RawAnimation,
+}
+
+/// The `animation` section, as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RawAnimation {
+    /// `animation.stride_length`, in pixels per step.
+    pub stride_length: f64,
+    /// `animation.breath_rate`, in breaths per second.
+    pub breath_rate: f64,
+    /// `animation.blend_time`, in seconds.
+    pub blend_time: f64,
 }
 
 /// Declares a small `Copy` group of checked `f32` tuning values with one accessor per value.
@@ -440,6 +462,20 @@ macro_rules! value_group {
             )*
         }
     };
+}
+
+value_group! {
+    /// The hero's animation values (`animation` section): presentation only, never read by a
+    /// rule.
+    AnimationTuning {
+        /// How far the hero travels per step, in pixels; always above 0. The walk plays at the
+        /// hero's speed divided by this, in steps per second.
+        stride_length,
+        /// How many slow breaths the standing hero takes per second; always above 0.
+        breath_rate,
+        /// Seconds the pose takes to settle from walking into standing; 0 cuts.
+        blend_time,
+    }
 }
 
 value_group! {
@@ -900,6 +936,7 @@ pub struct TuningValues {
     potions: PotionTuning,
     magic: MagicTuning,
     look: LookTuning,
+    animation: AnimationTuning,
 }
 
 impl TuningValues {
@@ -969,6 +1006,11 @@ impl TuningValues {
     /// The look's values: sky, landforms, light, rims, vignette and potion glow.
     pub fn look(&self) -> LookTuning {
         self.look
+    }
+
+    /// The hero's animation values: stride, breathing and blend.
+    pub fn animation(&self) -> AnimationTuning {
+        self.animation
     }
 }
 
@@ -1216,6 +1258,19 @@ pub fn validate(
     let potions = potions(&raw.potions)?;
     let magic = magic(&raw.magic)?;
     let look = look(&raw.look)?;
+    let animation = AnimationTuning {
+        stride_length: positive(
+            raw.animation.stride_length,
+            ANIMATION_SECTION,
+            STRIDE_LENGTH_KEY,
+        )?,
+        breath_rate: positive(
+            raw.animation.breath_rate,
+            ANIMATION_SECTION,
+            BREATH_RATE_KEY,
+        )?,
+        blend_time: non_negative(raw.animation.blend_time, ANIMATION_SECTION, BLEND_TIME_KEY)?,
+    };
     let values = TuningValues {
         hero,
         invulnerability_time,
@@ -1231,6 +1286,7 @@ pub fn validate(
         potions,
         magic,
         look,
+        animation,
     };
     Ok((values, waves))
 }
@@ -1560,6 +1616,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
     let potions = object_field(&root, POTIONS_SECTION, POTIONS_SECTION)?;
     let magic = object_field(&root, MAGIC_SECTION, MAGIC_SECTION)?;
     let look = object_field(&root, LOOK_SECTION, LOOK_SECTION)?;
+    let animation = object_field(&root, ANIMATION_SECTION, ANIMATION_SECTION)?;
     Ok(RawTuning {
         hero: read_fighter(&hero, HERO_SECTION)?,
         invulnerability_time: number_in(&hero, HERO_SECTION, INVULNERABILITY_TIME_KEY)?,
@@ -1602,6 +1659,11 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
             knockdown_push_time: number_in(&magic, MAGIC_SECTION, KNOCKDOWN_PUSH_TIME_KEY)?,
         },
         look: read_look(&look)?,
+        animation: RawAnimation {
+            stride_length: number_in(&animation, ANIMATION_SECTION, STRIDE_LENGTH_KEY)?,
+            breath_rate: number_in(&animation, ANIMATION_SECTION, BREATH_RATE_KEY)?,
+            blend_time: number_in(&animation, ANIMATION_SECTION, BLEND_TIME_KEY)?,
+        },
     })
 }
 
@@ -1936,6 +1998,11 @@ mod tests {
                 knockdown_push_time: 0.2,
             },
             look: raw_look(),
+            animation: RawAnimation {
+                stride_length: 52.0,
+                breath_rate: 0.3,
+                blend_time: 0.05,
+            },
         }
     }
 
@@ -2802,6 +2869,47 @@ mod tests {
             let mut wrong = raw();
             wrong.look.potion_glow_scale = bad;
             assert_eq!(rejected(wrong).field(), "look.potion_glow_scale", "{bad}");
+        }
+    }
+
+    #[test]
+    fn validate_accepts_the_animation_and_keeps_its_values() {
+        let (values, _) = accepted(&raw());
+        let animation = values.animation();
+        assert_eq!(animation.stride_length(), 52.0);
+        assert_eq!(animation.breath_rate(), 0.3);
+        assert_eq!(animation.blend_time(), 0.05);
+    }
+
+    #[test]
+    fn validate_animation_stride_and_breath_must_be_above_zero() {
+        let fields: [(&str, Setter); 2] = [
+            ("animation.stride_length", |r, v| {
+                r.animation.stride_length = v
+            }),
+            ("animation.breath_rate", |r, v| r.animation.breath_rate = v),
+        ];
+        for (path, set) in fields {
+            let mut ok = raw();
+            set(&mut ok, 0.01);
+            assert!(validate(&ok, SCREEN).is_ok(), "{path} = 0.01 should pass");
+            for bad in [0.0, -1.0, f64::NAN] {
+                let mut wrong = raw();
+                set(&mut wrong, bad);
+                assert_eq!(rejected(wrong).field(), path, "{path} = {bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_animation_blend_time_may_be_zero_but_not_negative() {
+        let mut ok = raw();
+        ok.animation.blend_time = 0.0;
+        assert!(validate(&ok, SCREEN).is_ok());
+        for bad in [-0.01, f64::INFINITY, f64::NAN] {
+            let mut wrong = raw();
+            wrong.animation.blend_time = bad;
+            assert_eq!(rejected(wrong).field(), "animation.blend_time", "{bad}");
         }
     }
 }

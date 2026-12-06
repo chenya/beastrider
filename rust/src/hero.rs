@@ -76,6 +76,9 @@ pub struct Hero {
     /// one frame, and the panic press right after a hit falls inside the impact freeze, so
     /// without this the emergency cast would be lost.
     magic_pressed: bool,
+    /// The hero's own walk in its last step, in px/s after the lane clamp; zero when it did not
+    /// walk. For drawing the stride; knockback is not included.
+    velocity: Vector2,
     base: Base<Node2D>,
 }
 
@@ -86,12 +89,107 @@ enum HeroMode {
     /// Swinging; the hero neither moves nor turns.
     Attacking(Swing),
     /// Stunned by a blow: no moving or attacking until the countdown runs out.
-    HitStun(Countdown),
+    HitStun(Stun),
     /// Casting the spell: play is frozen for everyone else, the hero neither moves nor turns, and
     /// no blow can land on it; at the end of the cast the impact resolves (research R4).
     Casting(Cast),
     /// Fallen. Stays so until the restart reloads the scene.
     Dead,
+}
+
+/// What the hero is doing, for drawing: [`HeroMode`] without its timers. Exported to GDScript as
+/// an integer, which `hero_animator.gd` mirrors in an enum with the same values.
+#[derive(GodotConvert, Debug, Clone, Copy, PartialEq, Eq)]
+#[godot(via = i64)]
+pub enum HeroState {
+    /// Walking or standing.
+    Free = 0,
+    /// Swinging.
+    Attacking = 1,
+    /// Stunned by a blow.
+    HitStun = 2,
+    /// Casting the spell.
+    Casting = 3,
+    /// Fallen.
+    Dead = 4,
+}
+
+/// The part of the hero's swing, for drawing. Exported to GDScript as an integer, mirrored in
+/// `hero_animator.gd`.
+#[derive(GodotConvert, Debug, Clone, Copy, PartialEq, Eq)]
+#[godot(via = i64)]
+pub enum HeroAttackPhase {
+    /// Before the blow can land.
+    WindUp = 0,
+    /// The blow can land.
+    Active = 1,
+    /// After the blow.
+    Recovery = 2,
+}
+
+impl From<AttackPhase> for HeroAttackPhase {
+    fn from(phase: AttackPhase) -> Self {
+        match phase {
+            AttackPhase::WindUp => Self::WindUp,
+            AttackPhase::Active => Self::Active,
+            AttackPhase::Recovery => Self::Recovery,
+        }
+    }
+}
+
+/// The drawn state for `mode`.
+fn hero_state(mode: &HeroMode) -> HeroState {
+    match mode {
+        HeroMode::Free => HeroState::Free,
+        HeroMode::Attacking(_) => HeroState::Attacking,
+        HeroMode::HitStun(_) => HeroState::HitStun,
+        HeroMode::Casting(_) => HeroState::Casting,
+        HeroMode::Dead => HeroState::Dead,
+    }
+}
+
+/// How far through its timed part `mode` is, from 0 to 1: the swing's current phase, the stun or
+/// the cast; 0 when free or fallen.
+fn mode_progress(mode: &HeroMode) -> f32 {
+    match mode {
+        HeroMode::Attacking(swing) => swing.timer.progress(),
+        HeroMode::HitStun(stun) => stun.progress(),
+        HeroMode::Casting(cast) if cast.length > 0.0 => {
+            (1.0 - cast.timer.remaining() / cast.length).clamp(0.0, 1.0)
+        }
+        HeroMode::Casting(_) | HeroMode::Free | HeroMode::Dead => 0.0,
+    }
+}
+
+/// One stun under way.
+struct Stun {
+    /// Time left.
+    timer: Countdown,
+    /// The stun's whole length, for its progress.
+    length: f32,
+    /// Whether the blow came from behind the hero, so it is drawn lurching forwards.
+    from_behind: bool,
+}
+
+impl Stun {
+    /// A stun of `length` seconds from a blow pushing the hero along `push_direction` (−1 or 1)
+    /// while it faces `facing`: a push the way it faces means the blow came from behind.
+    fn new(length: f32, push_direction: f32, facing: Facing) -> Self {
+        Self {
+            timer: Countdown::new(length),
+            length,
+            from_behind: push_direction * facing.sign() > 0.0,
+        }
+    }
+
+    /// From 0 at the blow to 1 when the stun ends; 1 for a stun of length 0.
+    fn progress(&self) -> f32 {
+        if self.length > 0.0 {
+            (1.0 - self.timer.remaining() / self.length).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
 }
 
 /// One swing under way.
@@ -200,6 +298,7 @@ impl INode2D for Hero {
             hits_landed: 0,
             magic: None,
             magic_pressed: false,
+            velocity: Vector2::ZERO,
             base,
         }
     }
@@ -241,6 +340,7 @@ impl INode2D for Hero {
             playing && Input::singleton().is_action_just_pressed(&setup.actions.attack);
         let magic_pressed = std::mem::take(&mut self.magic_pressed) && playing;
         let delta = delta as f32;
+        self.velocity = Vector2::ZERO;
         let max_health = values.hero().max_health();
         match &mut self.health {
             Some(health) => health.set_max(max_health),
@@ -267,7 +367,7 @@ impl INode2D for Hero {
             }
             HeroMode::Attacking(swing) => self.swing(swing, attack_pressed, &values, delta),
             HeroMode::HitStun(mut stun) => {
-                if stun.tick(delta) {
+                if stun.timer.tick(delta) {
                     HeroMode::Free
                 } else {
                     HeroMode::HitStun(stun)
@@ -474,15 +574,60 @@ impl Hero {
     /// screen flash.
     #[func]
     pub fn cast_progress(&self) -> f32 {
+        if self.is_casting() {
+            mode_progress(&self.mode)
+        } else {
+            0.0
+        }
+    }
+
+    /// What the hero is doing, for drawing its pose.
+    #[func]
+    pub fn state(&self) -> HeroState {
+        hero_state(&self.mode)
+    }
+
+    /// The part of the swing under way, for drawing; `WindUp` when not swinging.
+    #[func]
+    pub fn attack_phase(&self) -> HeroAttackPhase {
         match &self.mode {
-            HeroMode::Casting(cast) if cast.length > 0.0 => {
-                (1.0 - cast.timer.remaining() / cast.length).clamp(0.0, 1.0)
+            HeroMode::Attacking(swing) => swing.timer.phase().into(),
+            HeroMode::Free | HeroMode::HitStun(_) | HeroMode::Casting(_) | HeroMode::Dead => {
+                HeroAttackPhase::WindUp
             }
-            HeroMode::Free
-            | HeroMode::Attacking(_)
-            | HeroMode::HitStun(_)
-            | HeroMode::Casting(_)
-            | HeroMode::Dead => 0.0,
+        }
+    }
+
+    /// 0 to 1 through the current swing phase, the hit-stun or the cast; 0 when free or dead.
+    /// Drives the pose of every timed move, so the drawing never runs ahead of or behind the rules.
+    #[func]
+    pub fn phase_progress(&self) -> f32 {
+        mode_progress(&self.mode)
+    }
+
+    /// The hero's own walk in its last step, in px/s after the lane clamp: zero when standing,
+    /// pressing into a lane limit, swinging, stunned, casting or fallen, and during a knockback
+    /// slide that is not a walk. Sets the pace of the stride.
+    #[func]
+    pub fn velocity(&self) -> Vector2 {
+        self.velocity
+    }
+
+    /// −1 when the hero faces left, 1 when it faces right; flips its drawing.
+    #[func]
+    pub fn facing_x(&self) -> f32 {
+        self.facing.sign()
+    }
+
+    /// Whether the blow that started the current hit-stun came from behind; false when not
+    /// stunned. Picks the stagger drawn.
+    #[func]
+    pub fn is_stunned_from_behind(&self) -> bool {
+        match &self.mode {
+            HeroMode::HitStun(stun) => stun.from_behind,
+            HeroMode::Free | HeroMode::Attacking(_) | HeroMode::Casting(_) | HeroMode::Dead => {
+                false
+            }
         }
     }
 
@@ -660,7 +805,11 @@ impl Hero {
             .emit(hit.direction, hit.knockback.distance);
         match damage {
             Damage::Survived => {
-                self.mode = HeroMode::HitStun(Countdown::new(values.hero().hit_stun_time()));
+                self.mode = HeroMode::HitStun(Stun::new(
+                    values.hero().hit_stun_time(),
+                    hit.direction,
+                    self.facing,
+                ));
                 self.invulnerable = Countdown::new(values.invulnerability_time());
             }
             Damage::Killed => {
@@ -710,6 +859,9 @@ impl Hero {
             limits,
         );
         self.facing = self.facing.after_input(input.x);
+        if delta > 0.0 {
+            self.velocity = Vector2::new(x - position.x, y - position.y) / delta;
+        }
         self.base_mut().set_position(Vector2::new(x, y));
     }
 
@@ -917,8 +1069,103 @@ mod tests {
         };
         assert!(can_cast(&HeroMode::Free));
         assert!(can_cast(&HeroMode::Attacking(swing)));
-        assert!(can_cast(&HeroMode::HitStun(Countdown::new(0.2))));
+        assert!(can_cast(&HeroMode::HitStun(Stun::new(
+            0.2,
+            -1.0,
+            Facing::Right
+        ))));
         assert!(!can_cast(&HeroMode::Casting(cast)));
         assert!(!can_cast(&HeroMode::Dead));
+    }
+
+    fn test_swing() -> Swing {
+        Swing::new(AttackSpec {
+            wind_up: 0.1,
+            active: 0.2,
+            recovery: 0.4,
+            reach: 65.0,
+            height: 55.0,
+            damage: 9.0,
+            knockback: KnockbackSpec {
+                distance: 50.0,
+                time: 0.15,
+            },
+        })
+    }
+
+    #[test]
+    fn a_stun_reports_its_progress() {
+        let mut stun = Stun::new(0.4, -1.0, Facing::Right);
+        assert_eq!(stun.progress(), 0.0);
+        stun.timer.tick(0.1);
+        assert!((stun.progress() - 0.25).abs() < 1e-6);
+        stun.timer.tick(0.3);
+        assert_eq!(stun.progress(), 1.0);
+        assert_eq!(Stun::new(0.0, 1.0, Facing::Right).progress(), 1.0);
+    }
+
+    #[test]
+    fn a_blow_from_behind_pushes_the_hero_the_way_it_faces() {
+        // Facing right, pushed left: struck from the front.
+        assert!(!Stun::new(0.3, -1.0, Facing::Right).from_behind);
+        // Facing right, pushed right: struck from behind.
+        assert!(Stun::new(0.3, 1.0, Facing::Right).from_behind);
+        assert!(!Stun::new(0.3, 1.0, Facing::Left).from_behind);
+        assert!(Stun::new(0.3, -1.0, Facing::Left).from_behind);
+    }
+
+    #[test]
+    fn every_mode_maps_to_its_drawn_state() {
+        let cast = Cast {
+            timer: Countdown::new(0.5),
+            length: 0.5,
+            charges: 1,
+        };
+        assert_eq!(hero_state(&HeroMode::Free), HeroState::Free);
+        assert_eq!(
+            hero_state(&HeroMode::Attacking(test_swing())),
+            HeroState::Attacking
+        );
+        assert_eq!(
+            hero_state(&HeroMode::HitStun(Stun::new(0.3, 1.0, Facing::Left))),
+            HeroState::HitStun
+        );
+        assert_eq!(hero_state(&HeroMode::Casting(cast)), HeroState::Casting);
+        assert_eq!(hero_state(&HeroMode::Dead), HeroState::Dead);
+    }
+
+    #[test]
+    fn every_attack_phase_maps_to_its_drawn_phase() {
+        assert_eq!(
+            HeroAttackPhase::from(AttackPhase::WindUp),
+            HeroAttackPhase::WindUp
+        );
+        assert_eq!(
+            HeroAttackPhase::from(AttackPhase::Active),
+            HeroAttackPhase::Active
+        );
+        assert_eq!(
+            HeroAttackPhase::from(AttackPhase::Recovery),
+            HeroAttackPhase::Recovery
+        );
+    }
+
+    #[test]
+    fn progress_follows_the_swing_the_stun_and_the_cast() {
+        let mut swing = test_swing();
+        swing.timer.advance(0.05);
+        assert!((mode_progress(&HeroMode::Attacking(swing)) - 0.5).abs() < 1e-6);
+        let mut stun = Stun::new(0.4, 1.0, Facing::Right);
+        stun.timer.tick(0.3);
+        assert!((mode_progress(&HeroMode::HitStun(stun)) - 0.75).abs() < 1e-6);
+        let mut cast = Cast {
+            timer: Countdown::new(0.5),
+            length: 0.5,
+            charges: 1,
+        };
+        cast.timer.tick(0.1);
+        assert!((mode_progress(&HeroMode::Casting(cast)) - 0.2).abs() < 1e-6);
+        assert_eq!(mode_progress(&HeroMode::Free), 0.0);
+        assert_eq!(mode_progress(&HeroMode::Dead), 0.0);
     }
 }

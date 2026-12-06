@@ -295,6 +295,27 @@ impl TuningStore {
         self.values.map_or(0.0, |v| v.look().potion_glow_scale())
     }
 
+    /// How far the hero travels per step, in pixels (`animation.stride_length`), or `0.0` without
+    /// values. The walk plays at the hero's speed divided by this.
+    #[func]
+    pub fn stride_length(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.animation().stride_length())
+    }
+
+    /// Slow breaths per second while the hero stands (`animation.breath_rate`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn breath_rate(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.animation().breath_rate())
+    }
+
+    /// Seconds the hero's pose takes to settle from walking into standing
+    /// (`animation.blend_time`), or `0.0` without values.
+    #[func]
+    pub fn blend_time(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.animation().blend_time())
+    }
+
     /// The first warning of the last successful load or reload, or `""` when there is none (every
     /// warning is printed to the output panel). The values are in use either way; a warning only
     /// flags a combination that is probably a slip.
