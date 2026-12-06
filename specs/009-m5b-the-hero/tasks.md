@@ -195,7 +195,7 @@ passes.
 - [X] T041 After a build, a Play and the export, run `git status`: `rust/target/`, `godot/.godot/` and `godot/export/` absent; `godot/world/hero_animator.gd` and its `.uid`, the `poses/` screenshots, and the changed `main.tscn`, `silhouette.gd`, `hero_body.gd`, `tuning.json` and Rust files present to be committed
 - [X] T042 (owner) Run the full quickstart.md, scenarios 1–16, in one sitting on the target machine, and name every move from the `poses/` screenshots (SC-001)
 - [X] T043 Commit the M5b implementation on branch `feat/m5b-the-hero` in small logical commits that each pass the gate on their own staged tree (for example: the Rust getters and `animation` tuning; the per-piece rims and the rig; the clips and the animator; docs and the screenshots), staging by explicit path and reviewing `git diff --staged` before each, as the owner's git rules require. Ask the owner before committing; then `git status` must be clean (quickstart 17) (depends on T036–T042)
-- [ ] T044 After the merge, update the status line in `docs/project-brief.md` and the live brief (M5b done, M6 The stage next) on the next branch, as was done after M5a
+- [X] T044 After the merge, update the status line in `docs/project-brief.md` and the live brief (M5b done, M6 The stage next) on the next branch, as was done after M5a
 
 ---
 
