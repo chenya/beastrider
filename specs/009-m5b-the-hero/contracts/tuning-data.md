@@ -19,7 +19,7 @@ no gameplay value changes. Field paths in messages follow the nesting, for examp
 | --- | --- | --- | --- |
 | `stride_length` | px | > 0 | How far the hero travels per step; the walk plays at speed ÷ `stride_length` steps per second |
 | `breath_rate` | breaths per second | > 0 | How fast the idle breathing loops |
-| `blend_time` | seconds | ≥ 0 | Smoothing between standing and walking only; 0 cuts |
+| `blend_time` | seconds | ≥ 0 | Smoothing from walking to standing only; starting to walk always cuts; 0 cuts both |
 
 ## Rules
 

@@ -63,7 +63,7 @@ together. Details in [contracts/tuning-data.md](contracts/tuning-data.md).
 | `death` | `DEAD` | played once | about 0.3 s | no | any | lying on its back, held |
 
 Scrubbed clips are authored on a 1-second timeline, so a key's time is the fraction of the phase.
-Changes into `idle` or `walk` blend over `blend_time`; every other change cuts.
+A change from `walk` to `idle` blends over `blend_time`; every other change cuts, starting to walk included, so the stride begins at once.
 
 ## Rig
 

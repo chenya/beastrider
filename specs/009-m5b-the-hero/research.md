@@ -140,7 +140,9 @@ moved it on by 0.25; `speed_scale` 2 doubled an `advance`; `pause()` did **not**
 blend of 0.2 s finished blending within 0.3 s of advances, and its first advanced frame still
 showed the old clip; `play()` with no blend then `seek()` showed the new pose at once.
 
-Changes into `idle` or `walk` blend over `animation.blend_time`; changes into any scrubbed clip or
+A change from `walk` to `idle` blends over `animation.blend_time` (analysis finding M1: the
+probe's blend still showed the old clip on its first frame, so starting to walk cuts, and the
+stride begins at once); changes into `walk`, any scrubbed clip or
 `death` cut at once (blend 0), on the frame the state changes, so animation never delays a
 gameplay change (FR-003, FR-006). While `HitStop` is frozen nothing is advanced (the hero's
 progress is frozen too, so scrubbed clips hold by themselves) (FR-010). During the cast freeze the
@@ -196,7 +198,7 @@ like M5a's `look` (owner's clarification B and the merge chosen while planning):
   and the owner fine-tunes it by eye (quickstart 2). The legs are about 40 px long; swinging
   about ±35° gives a step of about 46 px.
 - `breath_rate` (breaths per second, > 0): one `idle` loop is one breath.
-- `blend_time` (seconds, ≥ 0): the smoothing between `idle` and `walk` only.
+- `blend_time` (seconds, ≥ 0): the smoothing from `walk` to `idle` only; starting to walk cuts.
 
 The owner's `walk_reference_speed` is replaced by `stride_length`: both set how fast the walk
 plays for a given speed, but a stride is the value that can be judged against the feet.

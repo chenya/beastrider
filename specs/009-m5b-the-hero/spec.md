@@ -33,7 +33,8 @@ checks and out-of-scope list as given by the owner in the `/speckit-specify` req
 - Q: (raised while planning) The planning notes asked for a tuned walk reference speed and blend
   time in the look section; which set does the plan use? → A: Both merged into the `animation`
   section: stride length (in place of a reference speed, to the same effect), breathing rate and
-  the blend time between standing and walking; the other animation timings stay fixed.
+  the blend time between standing and walking (narrowed while analysing to walking → standing
+  only); the other animation timings stay fixed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -86,8 +87,8 @@ including short taps and long walks; turn back and forth.
    perfectly frozen.
 2. **Given** the hero walks in any direction, **Then** its legs stride and its arms swing, and a
    foot on the ground does not visibly slide along it.
-3. **Given** the hero walks up or down the lane (slower than along it), **Then** its stride
-   slows to match, without sliding.
+3. **Given** the hero walks up or down the lane (slower than along it), **Then** its steps
+   slow to match its speed, so the stride never looks hurried or dragged.
 4. **Given** the hero stops, **Then** it settles back into the breathing pose without a snap;
    **given** it starts walking, **Then** the stride begins at once, since movement starts and
    stops instantly as in M1.
@@ -187,6 +188,8 @@ Quality Gate and `git status`.
   value the tuning allows still shows its part of the swing (perhaps briefly), and a long one
   holds or slows the pose rather than looping it.
 - **Pushed by a blow**: the hero's knockback slide during hit-stun shows the stagger, not a walk.
+  A slide that outlasts the stun (a brute's, by about 3 frames) shows the rest pose the stagger
+  ends in, so there is no visible jump (accepted while analysing).
 - **Pressing into the lane edge**: a hero held against a lane limit does not move, so it does not
   walk on the spot; it breathes.
 - **A blow during the fall or after Game Over**: nothing changes the fallen pose; it stays down.
@@ -252,8 +255,7 @@ Quality Gate and `git status`.
 - **FR-016**: M5a's look, M4b's potions, meter and spell, M4a's waves, brute, turns and score,
   M3's fight and M2's debug tools MUST keep working as before.
 
-- **FR-017**: The stride length, the breathing rate and the blend time between standing and
-  walking MUST be read from a small animation section of the tuning data (clarified), checked like
+- **FR-017**: The stride length, the breathing rate and the blend time when the hero stops walking MUST be read from a small animation section of the tuning data (clarified), checked like
   the existing values, and applied live by F5 with the M2a reload rules (all or nothing): a bad
   value (missing, a stride length or breathing rate of zero or less, or a negative blend time)
   MUST be rejected with a message naming the field, keeping the previous values. All other
@@ -266,8 +268,8 @@ Quality Gate and `git status`.
   arms, two legs, a great axe and the cape, each a near-black piece with its own rim, posed together.
 - **Hero move**: one of idle, walk, wind-up, strike, recovery, hit-stun, cast and death; each is
   shown by a pose or motion and follows the hero's state on the rules side.
-- **Animation tuning**: the stride length, the breathing rate and the blend time between
-  standing and walking (FR-017), in their own section of the tuning data.
+- **Animation tuning**: the stride length, the breathing rate and the blend time when the hero
+  stops walking (FR-017), in their own section of the tuning data.
 - **Phase progress**: how far the hero is through its current timed state (a swing phase, the
   hit-stun, the cast), read from the rules side to pose the body.
 
@@ -277,8 +279,11 @@ Quality Gate and `git status`.
 
 - **SC-001**: Watching the hero idle, walk, swing, get hit, cast and fall, the owner names each
   move from the pose alone, 8 out of 8, and sees no broken or snapping pose over a full run.
-- **SC-002**: Walking at the tuned speeds in all eight directions, a foot on the ground slides by
-  no more than 2 px while it is planted, as judged frame by frame and by eye.
+- **SC-002**: Walking left, right and on the four diagonals at the tuned speeds, a planted foot
+  moves no more than 2 px along the lane relative to the ground (its horizontal position, since
+  walking up or down the lane moves the whole hero up the screen). Walking straight up or down,
+  the walk plays at speed ÷ stride length steps per second, and the owner judges by eye that it
+  never looks hurried or dragged.
 - **SC-003**: Over 20 swings at the dummy, the dummy flashes while the weapon is within a few
   frames of its widest arc every time; after doubling and after halving the attack times with
   F5, the same holds and each part of the swing lasts its new time.
@@ -318,7 +323,8 @@ Quality Gate and `git status`.
   through it, hit-stun, movement) may be added as read-only values, as check 9 allows. No rule or
   timing changes.
 - **Animation values** (clarified): the stride length, the breathing rate and the blend time
-  between standing and walking are tuned, in a small section of the tuning data loaded and
+  when the hero stops walking are tuned (starting to walk always cuts, so the stride begins at
+  once), in a small section of the tuning data loaded and
   checked by the rules side's existing loader, as M5a's look values were; this is the one loader
   change besides any read-only value. The other animation timings (the fall, the recoil) are
   presentation constants, as M4b's flash and blink timings were. The walk pace is the hero's speed
