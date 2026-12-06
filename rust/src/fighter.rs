@@ -194,6 +194,21 @@ impl AttackTimer {
         self.spec
     }
 
+    /// How far through its current part the attack is, from 0 at the part's start towards 1 at
+    /// its end; a part of length 0 reads 1. For drawing: the hero's swing is posed by it.
+    pub fn progress(&self) -> f32 {
+        let length = match self.phase {
+            AttackPhase::WindUp => self.spec.wind_up,
+            AttackPhase::Active => self.spec.active,
+            AttackPhase::Recovery => self.spec.recovery,
+        };
+        if length > 0.0 {
+            (self.elapsed / length).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
+
     /// Moves the attack on by `delta` seconds, through as many parts as that covers. A part of
     /// length 0 is passed through in the same tick.
     pub fn advance(&mut self, delta: f32) -> AttackAdvance {
@@ -587,6 +602,38 @@ mod tests {
         let mut timer = AttackTimer::new(spec(0.0, 0.001, 0.2));
         assert!(timer.advance(TICK).was_active);
         assert_eq!(timer.phase(), AttackPhase::Recovery);
+    }
+
+    #[test]
+    fn progress_runs_from_zero_through_each_phase() {
+        let mut timer = AttackTimer::new(spec(0.2, 0.4, 0.8));
+        assert_eq!(timer.progress(), 0.0);
+        timer.advance(0.1);
+        assert_eq!(timer.phase(), AttackPhase::WindUp);
+        assert!((timer.progress() - 0.5).abs() < 1e-6);
+        timer.advance(0.099);
+        assert_eq!(timer.phase(), AttackPhase::WindUp);
+        assert!(timer.progress() < 1.0);
+    }
+
+    #[test]
+    fn progress_restarts_from_the_time_spent_in_the_next_phase() {
+        let mut timer = AttackTimer::new(spec(0.2, 0.4, 0.8));
+        // 0.3 s: 0.2 s of wind-up, then 0.1 s into the 0.4 s active part.
+        timer.advance(0.3);
+        assert_eq!(timer.phase(), AttackPhase::Active);
+        assert!((timer.progress() - 0.25).abs() < 1e-6);
+        // Another 0.5 s: 0.3 s ends the active part, 0.2 s into the 0.8 s recovery.
+        timer.advance(0.5);
+        assert_eq!(timer.phase(), AttackPhase::Recovery);
+        assert!((timer.progress() - 0.25).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_zero_length_phase_reads_as_finished() {
+        let timer = AttackTimer::new(spec(0.0, 0.1, 0.0));
+        assert_eq!(timer.phase(), AttackPhase::WindUp);
+        assert_eq!(timer.progress(), 1.0);
     }
 
     // --- Knockback and Countdown ---
