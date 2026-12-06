@@ -23,7 +23,7 @@ use crate::hit_stop::HitStopTimer;
 use crate::movement::Speeds;
 use crate::potion::PotionKind;
 use crate::run::RunTracker;
-use crate::training_dummy::to_rect2;
+use crate::training_dummy::{rect_size, to_rect2};
 use crate::tuning::TuningValues;
 use crate::tuning_store::TuningStore;
 
@@ -516,6 +516,16 @@ impl Enemy {
                 .hurtbox_rect()
                 .map_or_else(Rect2::default, |hurt| to_rect2(&hurt)),
         }
+    }
+
+    /// The tuned size of its kind's hurtbox (`hurtbox_width` by `hurtbox_height`), for drawing its
+    /// body. Unlike [`hurtbox`](Self::hurtbox) it is never empty while there is tuning, entering
+    /// and dying included, so the body keeps its size while it walks in and fades out;
+    /// `Vector2.ZERO` without tuning.
+    #[func]
+    pub fn body_size(&self) -> Vector2 {
+        self.hurtbox_rect()
+            .map_or(Vector2::ZERO, |hurt| rect_size(&hurt))
     }
 
     /// The area its blow can land in, in screen pixels, while its attack is active; empty

@@ -4,12 +4,15 @@ extends ColorRect
 ##
 ## Presentation only: while the hero casts, its alpha follows [method Hero.cast_progress]; on
 ## [signal Hero.spell_impact] it holds the peak and fades over [constant FADE_TIME]. The handler
-## calls nothing back on the hero. It never catches the mouse.
+## calls nothing back on the hero. It never catches the mouse. Its colour is the palette's bone
+## ([code]ui/palette.tres[/code]).
 
 ## Alpha at the moment of impact.
 const PEAK_ALPHA := 0.85
 ## Seconds the flash takes to fade after the impact.
 const FADE_TIME := 0.35
+## The theme type holding the palette's colours.
+const PALETTE := &"Palette"
 
 ## The hero whose casts are shown. Set in the editor.
 @export var hero: Hero
@@ -20,6 +23,7 @@ var _fade_left := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	color = get_theme_color(&"bone", PALETTE)
 	modulate.a = 0.0
 	hero.spell_impact.connect(_on_spell_impact)
 

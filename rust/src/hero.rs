@@ -26,7 +26,7 @@ use crate::magic::{MagicMeter, on_screen, spell_damage};
 use crate::movement::{self, Limits, Speeds};
 use crate::potion::{POTIONS_GROUP, Potion, PotionKind, can_collect, potion_useful};
 use crate::run::RunTracker;
-use crate::training_dummy::{TrainingDummy, to_rect2};
+use crate::training_dummy::{TrainingDummy, rect_size, to_rect2};
 use crate::tuning::TuningValues;
 use crate::tuning_store::TuningStore;
 
@@ -565,6 +565,14 @@ impl Hero {
     pub fn hurtbox(&self) -> Rect2 {
         self.hurtbox_rect()
             .map_or_else(Rect2::default, |hurt| to_rect2(&hurt))
+    }
+
+    /// The tuned size of the hero's hurtbox (`hero.hurtbox_width` by `hurtbox_height`), for
+    /// drawing its body; `Vector2.ZERO` while there is no tuning. Never empty otherwise.
+    #[func]
+    pub fn body_size(&self) -> Vector2 {
+        self.hurtbox_rect()
+            .map_or(Vector2::ZERO, |hurt| rect_size(&hurt))
     }
 
     /// The area the swing can land in, in screen pixels, while it is in its active part; an empty

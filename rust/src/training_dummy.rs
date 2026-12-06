@@ -122,6 +122,14 @@ impl TrainingDummy {
         self.hurtbox_rect()
             .map_or_else(Rect2::default, |hurt| to_rect2(&hurt))
     }
+
+    /// The tuned size of its hurtbox (`dummy.hurtbox_width` by `hurtbox_height`), for drawing its
+    /// body; `Vector2.ZERO` while there is no tuning.
+    #[func]
+    pub fn body_size(&self) -> Vector2 {
+        self.hurtbox_rect()
+            .map_or(Vector2::ZERO, |hurt| rect_size(&hurt))
+    }
 }
 
 impl TrainingDummy {
@@ -174,8 +182,22 @@ impl TrainingDummy {
 
 /// Converts a combat box into Godot's `Rect2`, for drawing.
 pub fn to_rect2(rect: &combat::Rect) -> Rect2 {
-    Rect2::new(
-        Vector2::new(rect.left, rect.top),
-        Vector2::new(rect.right - rect.left, rect.bottom - rect.top),
-    )
+    Rect2::new(Vector2::new(rect.left, rect.top), rect_size(rect))
+}
+
+/// A combat box's width and height, for drawing.
+pub fn rect_size(rect: &combat::Rect) -> Vector2 {
+    Vector2::new(rect.right - rect.left, rect.bottom - rect.top)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rect_size_is_the_width_and_height_of_the_box() {
+        let hurt = combat::hurtbox((300.0, 500.0), 44.0, 110.0);
+        assert_eq!(rect_size(&hurt), Vector2::new(44.0, 110.0));
+        assert_eq!(to_rect2(&hurt).size, rect_size(&hurt));
+    }
 }

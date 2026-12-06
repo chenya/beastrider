@@ -2,9 +2,26 @@
 
 [ext_resource type="Script" path="res://world/potion_body.gd" id="1_pbody"]
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_p3jk5"]
+blend_mode = 1
+light_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_jynou"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_modbx"]
+gradient = SubResource("Gradient_jynou")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="Potion" type="Potion" unique_id=1580264117]
 
 [node name="Body" type="Polygon2D" parent="." unique_id=1902377541]
 color = Color(0.85, 0.15, 0.15, 1)
 polygon = PackedVector2Array(-12, 0, 12, 0, 12, -22, 5, -22, 5, -32, -5, -32, -5, -22, -12, -22)
 script = ExtResource("1_pbody")
+
+[node name="Glow" type="Sprite2D" parent="Body" unique_id=425371334]
+material = SubResource("CanvasItemMaterial_p3jk5")
+texture = SubResource("GradientTexture2D_modbx")

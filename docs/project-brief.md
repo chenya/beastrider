@@ -1,6 +1,6 @@
 # Beastrider: Project Brief and Milestone Plan
 
-As of 2026-11-26. Status: M0, M1, M2a (debug overlay), M2b (hit and feel), M3 (first fight) and M4a (waves and the brute) done and merged into main (the owner is working through Spec Kit milestone by milestone, one branch each); M4b (Ashen Stand) is built on branch `feat/m4b-ashen-stand`, not yet merged. M4b decision: go. The owner's reason: "The spell turned losing fights into wins without making runs easy, and I wanted another run each time." Constitution v1.3.3. The live, editable copy is the doc "Beastrider: Project Brief and Milestone Plan"; this file is the project's shared-memory copy. If the two differ, ask the user which is current. The Spec Kit constitution is in `.specify/memory/constitution.md`.
+As of 2026-12-06. Status: M0, M1, M2a (debug overlay), M2b (hit and feel), M3 (first fight), M4a (waves and the brute) and M4b (Ashen Stand) done and merged into main (the owner is working through Spec Kit milestone by milestone, one branch each); the first slice is complete. M4b decision: go. The owner's reason: "The spell turned losing fights into wins without making runs easy, and I wanted another run each time." M5 is split in two: M5a (the mood: a dusk sky, silhouetted fighters, torchlight and a vignette, with play unchanged) is next, on branch `feat/m5a-the-mood`, and M5b animates the hero. Constitution v1.3.3. The live, editable copy is the doc "Beastrider: Project Brief and Milestone Plan"; this file is the project's shared-memory copy. If the two differ, ask the user which is current. The Spec Kit constitution is in `.specify/memory/constitution.md`.
 
 ## Summary
 
@@ -90,7 +90,8 @@ First slice, "Ashen Stand": one hero on one screen under a red sky, fighting esc
 | M3 First fight | A chasing grunt, health bars, death, game over, restart, refill-health cheat | Play from start to game over and restart in under two seconds |
 | M4a Waves and the brute | Escalating waves, the brute, an attacker limit and a score | Five runs rise in difficulty and end in deaths that felt earned |
 | M4b Ashen Stand | Potion drops, the magic meter and spell, the refill-magic cheat | A five-minute playtest of the whole slice is fun enough to replay three times; go or no-go decision |
-| M5 The look | Red sky, lighting, vignette, first cutout-animated hero | Mood reads in a screenshot; still 60 fps on the UHD 630 |
+| M5a The mood | Red dusk sky, dark landforms, silhouetted fighters with rim light, two torches, vignette, a restyled HUD | A mid-fight screenshot reads as a dark fantasy battle at dusk; play is unchanged; still 60 fps on the UHD 630 |
+| M5b First animation | The first cutout-animated hero | The hero moves with cutout animation instead of a still shape; still 60 fps on the UHD 630 |
 | M6 The stage | Scrolling level with locked encounter zones and a boss | Finish a full stage from the left edge to the boss |
 | M7 Local co-op | A second player on the same machine | Two players complete a full stage without input or camera problems |
 | M8 Beasts | A mountable creature with its own moves | Mount, fight and dismount a beast during a stage |
@@ -100,7 +101,7 @@ First slice, "Ashen Stand": one hero on one screen under a red sky, fighting esc
 - Versions (decided in the M0 plan): Godot 4.7.2, gdext 0.5.5 with API level 4.6, Rust 1.100.0 (gdext 0.5 needs Rust 1.94 or newer).
 - Data format for tuning data (JSON or Godot Resources): chosen in the M0 plan.
 - Ubuntu notes (from memory): the UHD 630 uses Mesa's iris driver, well above the OpenGL 3.3 the Compatibility renderer needs; if anything misbehaves under Wayland, test under X11.
-- Art source for character pieces: undecided; not needed until M5.
+- Art source for character pieces: undecided; not needed until M5b (M5a's silhouettes are simple shapes made in the project).
 - Pace: about 15 hours a week, roughly one to two weeks per milestone. Estimates only.
 
 ## Next step

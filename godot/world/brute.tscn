@@ -11,11 +11,44 @@ shader = ExtResource("1_ulclu")
 [node name="Brute" type="Enemy" unique_id=1127848235]
 kind = "Brute"
 
-[node name="Body" type="Polygon2D" parent="." unique_id=1906884742]
-material = SubResource("ShaderMaterial_ypwr6")
-color = Color(0.24705882, 0.41960785, 0.22745098, 1)
+[node name="Body" type="Polygon2D" parent="." unique_id=844963637]
+self_modulate = Color(1, 1, 1, 0)
 polygon = PackedVector2Array(-36, -140, 36, -140, 36, 0, -36, 0)
 script = ExtResource("2_ux0yi")
+authored_size = Vector2(72, 140)
+
+[node name="Rim" type="Node2D" parent="Body" unique_id=64655585]
+
+[node name="Shape" type="Node2D" parent="Body" unique_id=1238619169]
+material = SubResource("ShaderMaterial_ypwr6")
+
+[node name="Torso" type="Polygon2D" parent="Body/Shape" unique_id=395835444]
+use_parent_material = true
+polygon = PackedVector2Array(-36, -118, -20, -126, 20, -126, 36, -118, 36, -90, 28, -60, -28, -60, -36, -90)
+
+[node name="Head" type="Polygon2D" parent="Body/Shape" unique_id=926827837]
+use_parent_material = true
+polygon = PackedVector2Array(-8, -124, -9, -134, -4, -140, 4, -140, 9, -134, 8, -124)
+
+[node name="Legs" type="Polygon2D" parent="Body/Shape" unique_id=216209155]
+use_parent_material = true
+polygon = PackedVector2Array(-28, 0, -6, 0, -6, -30, 6, -30, 6, 0, 28, 0, 26, -62, -26, -62)
+
+[node name="ArmLeft" type="Polygon2D" parent="Body/Shape" unique_id=1662614602]
+use_parent_material = true
+polygon = PackedVector2Array(-36, -114, -28, -110, -30, -64, -34, -50, -44, -50, -44, -70, -40, -100)
+
+[node name="ArmRight" type="Polygon2D" parent="Body/Shape" unique_id=368227718]
+use_parent_material = true
+polygon = PackedVector2Array(36, -114, 40, -100, 44, -70, 44, -50, 34, -50, 30, -64, 28, -110)
+
+[node name="MaulShaft" type="Polygon2D" parent="Body/Shape" unique_id=1200252016]
+use_parent_material = true
+polygon = PackedVector2Array(38, -46, 42, -46, 42, -138, 38, -138)
+
+[node name="MaulHead" type="Polygon2D" parent="Body/Shape" unique_id=2056962027]
+use_parent_material = true
+polygon = PackedVector2Array(32, -150, 50, -150, 50, -136, 32, -136)
 
 [node name="HealthBar" type="Node2D" parent="." unique_id=405382547]
 script = ExtResource("3_802jh")

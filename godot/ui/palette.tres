@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3]
+
+[resource]
+Label/colors/font_color = Color(0.94, 0.9, 0.82, 1)
+Label/colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
+Label/constants/outline_size = 4
+Palette/colors/bar_back = Color(0.04, 0.03, 0.03, 0.75)
+Palette/colors/black = Color(0.04, 0.03, 0.03, 1)
+Palette/colors/blood = Color(0.62, 0.08, 0.06, 1)
+Palette/colors/bone = Color(0.94, 0.9, 0.82, 1)
+Palette/colors/ember = Color(1, 0.55, 0.18, 1)
