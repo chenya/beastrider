@@ -138,5 +138,31 @@
     "knockdown_time": 1.2,
     "knockdown_push_distance": 60,
     "knockdown_push_time": 0.25
+  },
+  "look": {
+    "sky_zenith": "#0a0507",
+    "sky_horizon": "#9a2412",
+    "glow_color": "#ffb060",
+    "glow_x": 0.72,
+    "glow_y": 0.52,
+    "glow_radius": 0.22,
+    "glow_strength": 0.9,
+    "landform_far": "#3a1512",
+    "landform_middle": "#240c0b",
+    "landform_near": "#140707",
+    "ambient": "#8a6a6a",
+    "hero_rim_color": "#efe6d2",
+    "enemy_rim_color": "#ff7a2a",
+    "rim_width": 3,
+    "windup_rim_color": "#ffd27a",
+    "windup_rim_width": 6,
+    "torch_color": "#ff9a3c",
+    "torch_energy": 1.4,
+    "torch_flicker": 0.25,
+    "torch_flicker_speed": 6.0,
+    "vignette_strength": 0.6,
+    "vignette_softness": 0.45,
+    "potion_glow_alpha": 0.45,
+    "potion_glow_scale": 2.2
   }
 }

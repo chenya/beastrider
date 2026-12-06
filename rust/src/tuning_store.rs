@@ -131,6 +131,170 @@ impl TuningStore {
         self.values.map_or(0.0, |v| v.run().death_fade_time())
     }
 
+    /// The sky's colour at the top of the screen (`look.sky_zenith`); black without values.
+    #[func]
+    pub fn sky_zenith(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().sky_zenith().to_color())
+    }
+
+    /// The sky's colour at the horizon (`look.sky_horizon`); black without values.
+    #[func]
+    pub fn sky_horizon(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().sky_horizon().to_color())
+    }
+
+    /// The colour of the low glow in the sky (`look.glow_color`); black without values.
+    #[func]
+    pub fn glow_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().glow_color().to_color())
+    }
+
+    /// The farthest landform layer's tone (`look.landform_far`); black without values.
+    #[func]
+    pub fn landform_far(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().landform_far().to_color())
+    }
+
+    /// The middle landform layer's tone (`look.landform_middle`); black without values.
+    #[func]
+    pub fn landform_middle(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().landform_middle().to_color())
+    }
+
+    /// The nearest landform layer's tone (`look.landform_near`); black without values.
+    #[func]
+    pub fn landform_near(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().landform_near().to_color())
+    }
+
+    /// The dusk light the world layer is multiplied by (`look.ambient`); black without values.
+    #[func]
+    pub fn ambient(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().ambient().to_color())
+    }
+
+    /// The hero's rim light (`look.hero_rim_color`); black without values.
+    #[func]
+    pub fn hero_rim_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().hero_rim_color().to_color())
+    }
+
+    /// Every enemy's and the dummy's rim light (`look.enemy_rim_color`); black without values.
+    #[func]
+    pub fn enemy_rim_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().enemy_rim_color().to_color())
+    }
+
+    /// An enemy's rim while it winds up (`look.windup_rim_color`); black without values.
+    #[func]
+    pub fn windup_rim_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().windup_rim_color().to_color())
+    }
+
+    /// The torches' light (`look.torch_color`); black without values.
+    #[func]
+    pub fn torch_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().torch_color().to_color())
+    }
+
+    /// The glow's centre across the screen, 0 (left) to 1 (right) (`look.glow_x`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn glow_x(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().glow_x())
+    }
+
+    /// The glow's centre down the screen, 0 (top) to 1 (bottom) (`look.glow_y`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn glow_y(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().glow_y())
+    }
+
+    /// The glow's radius as a fraction of the screen height (`look.glow_radius`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn glow_radius(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().glow_radius())
+    }
+
+    /// How strongly the glow adds to the sky, 0 to 1 (`look.glow_strength`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn glow_strength(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().glow_strength())
+    }
+
+    /// How far the rim shows past a fighter's shape, in pixels (`look.rim_width`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn rim_width(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().rim_width())
+    }
+
+    /// How far the rim shows during a wind-up, in pixels (`look.windup_rim_width`), or `0.0`
+    /// without values.
+    #[func]
+    pub fn windup_rim_width(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().windup_rim_width())
+    }
+
+    /// The torches' brightness (`look.torch_energy`), or `0.0` without values.
+    #[func]
+    pub fn torch_energy(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().torch_energy())
+    }
+
+    /// How much the torches' brightness varies, 0 to 1 (`look.torch_flicker`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn torch_flicker(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().torch_flicker())
+    }
+
+    /// How fast the torches flicker, in noise steps per second (`look.torch_flicker_speed`), or
+    /// `0.0` without values.
+    #[func]
+    pub fn torch_flicker_speed(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().torch_flicker_speed())
+    }
+
+    /// How dark the screen edges get, 0 to 1 (`look.vignette_strength`), or `0.0` without values.
+    #[func]
+    pub fn vignette_strength(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().vignette_strength())
+    }
+
+    /// How gradually the edges darken, 0 to 1 (`look.vignette_softness`), or `0.0` without values.
+    #[func]
+    pub fn vignette_softness(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().vignette_softness())
+    }
+
+    /// The potions' halo opacity, 0 to 1 (`look.potion_glow_alpha`), or `0.0` without values.
+    #[func]
+    pub fn potion_glow_alpha(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().potion_glow_alpha())
+    }
+
+    /// The potions' halo size relative to the flask (`look.potion_glow_scale`), or `0.0` without
+    /// values.
+    #[func]
+    pub fn potion_glow_scale(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().potion_glow_scale())
+    }
+
     /// The first warning of the last successful load or reload, or `""` when there is none (every
     /// warning is printed to the output panel). The values are in use either way; a warning only
     /// flags a combination that is probably a slip.

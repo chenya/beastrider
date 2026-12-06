@@ -6,7 +6,8 @@
 //! functions tested without the engine. The current values are held by
 //! [`TuningStore`](crate::tuning_store::TuningStore). The file format is described in
 //! `specs/006-m4a-waves-and-brute/contracts/tuning-data.md`, with the drop chances and the
-//! `potions` and `magic` sections added in `specs/007-m4b-ashen-stand/contracts/tuning-data.md`.
+//! `potions` and `magic` sections added in `specs/007-m4b-ashen-stand/contracts/tuning-data.md`
+//! and the `look` section in `specs/008-m5a-the-mood/contracts/tuning-data.md`.
 //!
 //! The hero and every enemy kind use the same key names, each in its own section with a nested
 //! `attack` object, and one reader handles them all, so their values cannot drift apart. The wave
@@ -48,6 +49,8 @@ const CROWD_SECTION: &str = "crowd";
 const POTIONS_SECTION: &str = "potions";
 /// Section holding the magic meter's and the spell's values.
 const MAGIC_SECTION: &str = "magic";
+/// Section holding the look's values: sky, landforms, light, rims, vignette and potion glow.
+const LOOK_SECTION: &str = "look";
 
 /// Key of the attack object nested in each fighter's section.
 const ATTACK_KEY: &str = "attack";
@@ -414,6 +417,8 @@ pub struct RawTuning {
     pub potions: RawPotions,
     /// The `magic` section.
     pub magic: RawMagic,
+    /// The `look` section.
+    pub look: RawLook,
 }
 
 /// Declares a small `Copy` group of checked `f32` tuning values with one accessor per value.
@@ -725,6 +730,157 @@ impl CrowdTuning {
     }
 }
 
+/// A colour from the tuning file: red, green and blue, each from 0 to 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rgb {
+    r: f32,
+    g: f32,
+    b: f32,
+}
+
+impl Rgb {
+    /// Reads `#` followed by exactly six hex digits, in either case; anything else is `None`.
+    pub fn parse_hex(text: &str) -> Option<Self> {
+        let digits = text.strip_prefix('#')?;
+        if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        // Every byte is an ASCII hex digit, so each two-byte slice is on a character boundary.
+        let channel = |at: usize| {
+            u8::from_str_radix(&digits[at..at + 2], 16)
+                .ok()
+                .map(|value| f32::from(value) / 255.0)
+        };
+        Some(Self {
+            r: channel(0)?,
+            g: channel(2)?,
+            b: channel(4)?,
+        })
+    }
+
+    /// The same colour as a fully opaque Godot colour.
+    pub fn to_color(self) -> Color {
+        Color::from_rgb(self.r, self.g, self.b)
+    }
+}
+
+/// Declares the `look` section once: its raw form ([`RawLook`]), its checked form
+/// ([`LookTuning`]) with one accessor per value, the reader and the checker, so a field cannot be
+/// added to one and forgotten in another. Colours are `"#rrggbb"` text; each number names the
+/// check it must pass.
+macro_rules! look_section {
+    (
+        colours { $($(#[$colour_doc:meta])* $colour:ident,)* }
+        numbers { $($(#[$number_doc:meta])* $number:ident: $rule:ident,)* }
+    ) => {
+        /// The `look` section, as read from the file.
+        #[derive(Debug, Clone, PartialEq)]
+        pub struct RawLook {
+            $(
+                #[doc = concat!("`", stringify!($colour), "`, a colour as text.")]
+                pub $colour: RawText,
+            )*
+            $(
+                #[doc = concat!("`", stringify!($number), "`.")]
+                pub $number: f64,
+            )*
+        }
+
+        /// The look's values (`look` section): presentation only, never read by a rule.
+        #[derive(Debug, Clone, Copy, PartialEq)]
+        pub struct LookTuning {
+            $($colour: Rgb,)*
+            $($number: f32,)*
+        }
+
+        impl LookTuning {
+            $(
+                $(#[$colour_doc])*
+                pub fn $colour(&self) -> Rgb {
+                    self.$colour
+                }
+            )*
+            $(
+                $(#[$number_doc])*
+                pub fn $number(&self) -> f32 {
+                    self.$number
+                }
+            )*
+        }
+
+        /// Checks the `look` section.
+        fn look(raw: &RawLook) -> Result<LookTuning, TuningError> {
+            Ok(LookTuning {
+                $($colour: colour(&raw.$colour, LOOK_SECTION, stringify!($colour))?,)*
+                $($number: $rule(raw.$number, LOOK_SECTION, stringify!($number))?,)*
+            })
+        }
+
+        /// Reads the `look` section from the already-read `look` object.
+        fn read_look(object: &VarDictionary) -> Result<RawLook, TuningError> {
+            Ok(RawLook {
+                $($colour: text_in(object, LOOK_SECTION, stringify!($colour))?,)*
+                $($number: number_in(object, LOOK_SECTION, stringify!($number))?,)*
+            })
+        }
+    };
+}
+
+look_section! {
+    colours {
+        /// The sky's colour at the top of the screen.
+        sky_zenith,
+        /// The sky's colour at the horizon (the lane's top).
+        sky_horizon,
+        /// The colour of the low glow in the sky.
+        glow_color,
+        /// The farthest landform layer's tone.
+        landform_far,
+        /// The middle landform layer's tone.
+        landform_middle,
+        /// The nearest landform layer's tone.
+        landform_near,
+        /// The dusk light the world layer is multiplied by.
+        ambient,
+        /// The hero's rim light.
+        hero_rim_color,
+        /// Every enemy's and the training dummy's rim light.
+        enemy_rim_color,
+        /// An enemy's rim while it winds up: the telegraph.
+        windup_rim_color,
+        /// The torches' light.
+        torch_color,
+    }
+    numbers {
+        /// The glow's centre across the screen, from 0 (left) to 1 (right).
+        glow_x: fraction,
+        /// The glow's centre down the screen, from 0 (top) to 1 (bottom).
+        glow_y: fraction,
+        /// The glow's radius as a fraction of the screen height; always above 0.
+        glow_radius: positive,
+        /// How strongly the glow adds to the sky, from 0 to 1.
+        glow_strength: fraction,
+        /// How far the rim shows past a fighter's shape, in pixels; 0 hides it.
+        rim_width: non_negative,
+        /// How far the rim shows during a wind-up, in pixels.
+        windup_rim_width: non_negative,
+        /// The torches' brightness; 0 turns their light off.
+        torch_energy: non_negative,
+        /// How much the torches' brightness varies, as a fraction of it, from 0 to 1.
+        torch_flicker: fraction,
+        /// How fast the torches flicker, in noise steps per second.
+        torch_flicker_speed: non_negative,
+        /// How dark the screen edges get, from 0 to 1.
+        vignette_strength: fraction,
+        /// How gradually the edges darken, from 0 to 1.
+        vignette_softness: fraction,
+        /// The potions' halo opacity, from 0 to 1.
+        potion_glow_alpha: fraction,
+        /// The potions' halo size relative to the flask; at least 1.
+        potion_glow_scale: at_least_one,
+    }
+}
+
 /// Every checked tuning value but the wave list. It can only be built by [`validate`], so an
 /// instance always holds values that passed every rule. It is `Copy`, so fighters read it every
 /// tick without cloning.
@@ -743,6 +899,7 @@ pub struct TuningValues {
     crowd: CrowdTuning,
     potions: PotionTuning,
     magic: MagicTuning,
+    look: LookTuning,
 }
 
 impl TuningValues {
@@ -807,6 +964,11 @@ impl TuningValues {
     /// The magic meter's and the spell's values.
     pub fn magic(&self) -> MagicTuning {
         self.magic
+    }
+
+    /// The look's values: sky, landforms, light, rims, vignette and potion glow.
+    pub fn look(&self) -> LookTuning {
+        self.look
     }
 }
 
@@ -971,8 +1133,9 @@ pub fn warnings(values: &TuningValues) -> Vec<TuningWarning> {
 ///
 /// Start-up and reload both call this, so the same rules apply to both. Each value is converted
 /// to `f32` first, so a huge finite number that overflows is rejected too. The rules are listed in
-/// `specs/006-m4a-waves-and-brute/contracts/tuning-data.md` and
-/// `specs/007-m4b-ashen-stand/contracts/tuning-data.md`; they are applied in file order, except
+/// `specs/006-m4a-waves-and-brute/contracts/tuning-data.md`,
+/// `specs/007-m4b-ashen-stand/contracts/tuning-data.md` and
+/// `specs/008-m5a-the-mood/contracts/tuning-data.md`; they are applied in file order, except
 /// that each enemy's token cost is compared with the pool once the `crowd` section has passed.
 pub fn validate(
     raw: &RawTuning,
@@ -1052,6 +1215,7 @@ pub fn validate(
     }
     let potions = potions(&raw.potions)?;
     let magic = magic(&raw.magic)?;
+    let look = look(&raw.look)?;
     let values = TuningValues {
         hero,
         invulnerability_time,
@@ -1066,6 +1230,7 @@ pub fn validate(
         crowd,
         potions,
         magic,
+        look,
     };
     Ok((values, waves))
 }
@@ -1304,6 +1469,29 @@ fn fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     )
 }
 
+/// Accepts a finite value `>= 1`, naming `section.key` otherwise.
+fn at_least_one(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
+    checked(raw, section, key, "must be a finite number >= 1", |v| {
+        v >= 1.0
+    })
+}
+
+/// Accepts `"#rrggbb"` text as a colour, naming `section.key` otherwise.
+fn colour(raw: &RawText, section: &str, key: &str) -> Result<Rgb, TuningError> {
+    let parsed = match raw {
+        RawText::Text(text) => Rgb::parse_hex(text),
+        RawText::NotText(_) => None,
+    };
+    parsed.ok_or_else(|| {
+        let (RawText::Text(shown) | RawText::NotText(shown)) = raw;
+        invalid_value(
+            &field_path(section, key),
+            format!("{shown:?}"),
+            "must be a colour like \"#9a2412\" (# and six hex digits)".to_string(),
+        )
+    })
+}
+
 /// Accepts a finite value `>= 0`, naming `section.key` otherwise.
 fn non_negative(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     checked(raw, section, key, "must be a finite number >= 0", |v| {
@@ -1371,6 +1559,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
     let crowd = object_field(&root, CROWD_SECTION, CROWD_SECTION)?;
     let potions = object_field(&root, POTIONS_SECTION, POTIONS_SECTION)?;
     let magic = object_field(&root, MAGIC_SECTION, MAGIC_SECTION)?;
+    let look = object_field(&root, LOOK_SECTION, LOOK_SECTION)?;
     Ok(RawTuning {
         hero: read_fighter(&hero, HERO_SECTION)?,
         invulnerability_time: number_in(&hero, HERO_SECTION, INVULNERABILITY_TIME_KEY)?,
@@ -1412,6 +1601,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
             knockdown_push_distance: number_in(&magic, MAGIC_SECTION, KNOCKDOWN_PUSH_DISTANCE_KEY)?,
             knockdown_push_time: number_in(&magic, MAGIC_SECTION, KNOCKDOWN_PUSH_TIME_KEY)?,
         },
+        look: read_look(&look)?,
     })
 }
 
@@ -1745,6 +1935,38 @@ mod tests {
                 knockdown_push_distance: 50.0,
                 knockdown_push_time: 0.2,
             },
+            look: raw_look(),
+        }
+    }
+
+    /// A valid `look` section, deliberately different from the one in tuning.json.
+    fn raw_look() -> RawLook {
+        let colour = |hex: &str| RawText::Text(hex.to_string());
+        RawLook {
+            sky_zenith: colour("#100808"),
+            sky_horizon: colour("#802010"),
+            glow_color: colour("#ffa050"),
+            landform_far: colour("#301010"),
+            landform_middle: colour("#200a0a"),
+            landform_near: colour("#100505"),
+            ambient: colour("#706060"),
+            hero_rim_color: colour("#e0d8c0"),
+            enemy_rim_color: colour("#f07020"),
+            windup_rim_color: colour("#ffe080"),
+            torch_color: colour("#ff8030"),
+            glow_x: 0.6,
+            glow_y: 0.5,
+            glow_radius: 0.3,
+            glow_strength: 0.8,
+            rim_width: 2.0,
+            windup_rim_width: 5.0,
+            torch_energy: 1.2,
+            torch_flicker: 0.3,
+            torch_flicker_speed: 5.0,
+            vignette_strength: 0.5,
+            vignette_softness: 0.4,
+            potion_glow_alpha: 0.4,
+            potion_glow_scale: 2.0,
         }
     }
 
@@ -2426,5 +2648,160 @@ mod tests {
         };
         assert_eq!(missing.field(), "enemies.brute.attack");
         assert_eq!(missing.reason(), "missing");
+    }
+
+    // --- M5a: the look. ---
+
+    #[test]
+    fn rgb_parses_hash_and_six_hex_digits_in_either_case() {
+        let rgb = Rgb::parse_hex("#a1B2c3").expect("valid colour");
+        assert_eq!(
+            rgb.to_color(),
+            Color::from_rgb(161.0 / 255.0, 178.0 / 255.0, 195.0 / 255.0)
+        );
+        assert_eq!(
+            Rgb::parse_hex("#FFffFF").map(Rgb::to_color),
+            Some(Color::from_rgb(1.0, 1.0, 1.0))
+        );
+        for bad in [
+            "a1b2c3", "#a1b2c", "#a1b2c3d", "#g1b2c3", "", "#", "##a1b2c3",
+        ] {
+            assert_eq!(Rgb::parse_hex(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn validate_accepts_the_look_and_keeps_its_values() {
+        let look = accepted(&raw()).0.look();
+        assert_eq!(
+            look.sky_zenith().to_color(),
+            Color::from_rgb(16.0 / 255.0, 8.0 / 255.0, 8.0 / 255.0)
+        );
+        assert_eq!(look.hero_rim_color(), Rgb::parse_hex("#e0d8c0").unwrap());
+        assert_eq!(look.enemy_rim_color(), Rgb::parse_hex("#f07020").unwrap());
+        assert_eq!((look.glow_x(), look.glow_y()), (0.6, 0.5));
+        assert_eq!((look.rim_width(), look.windup_rim_width()), (2.0, 5.0));
+        assert_eq!(look.torch_flicker_speed(), 5.0);
+        assert_eq!(look.potion_glow_scale(), 2.0);
+    }
+
+    /// Sets one text value of a [`RawTuning`].
+    type TextSetter = fn(&mut RawTuning, RawText);
+
+    /// Every colour field of the look, with its path and a setter.
+    fn colour_fields() -> Vec<(&'static str, TextSetter)> {
+        vec![
+            ("look.sky_zenith", |r, v| r.look.sky_zenith = v),
+            ("look.sky_horizon", |r, v| r.look.sky_horizon = v),
+            ("look.glow_color", |r, v| r.look.glow_color = v),
+            ("look.landform_far", |r, v| r.look.landform_far = v),
+            ("look.landform_middle", |r, v| r.look.landform_middle = v),
+            ("look.landform_near", |r, v| r.look.landform_near = v),
+            ("look.ambient", |r, v| r.look.ambient = v),
+            ("look.hero_rim_color", |r, v| r.look.hero_rim_color = v),
+            ("look.enemy_rim_color", |r, v| r.look.enemy_rim_color = v),
+            ("look.windup_rim_color", |r, v| r.look.windup_rim_color = v),
+            ("look.torch_color", |r, v| r.look.torch_color = v),
+        ]
+    }
+
+    #[test]
+    fn validate_every_look_colour_must_be_hash_and_six_hex_digits() {
+        for (path, set) in colour_fields() {
+            let mut ok = raw();
+            set(&mut ok, RawText::Text("#AbCdEf".to_string()));
+            assert!(validate(&ok, SCREEN).is_ok(), "{path} upper and lower case");
+            for bad in [
+                RawText::Text("red".to_string()),
+                RawText::Text("a1b2c3".to_string()),
+                RawText::Text("#a1b2c".to_string()),
+                RawText::Text("#a1b2c3d".to_string()),
+                RawText::Text("#g1b2c3".to_string()),
+                RawText::NotText("12".to_string()),
+            ] {
+                let mut wrong = raw();
+                set(&mut wrong, bad.clone());
+                let error = rejected(wrong);
+                assert_eq!(error.field(), path, "{bad:?}");
+                assert!(error.reason().contains("colour"), "{}", error.reason());
+            }
+        }
+    }
+
+    #[test]
+    fn validate_look_fractions_must_be_from_zero_to_one() {
+        let fields: [(&str, Setter); 7] = [
+            ("look.glow_x", |r, v| r.look.glow_x = v),
+            ("look.glow_y", |r, v| r.look.glow_y = v),
+            ("look.glow_strength", |r, v| r.look.glow_strength = v),
+            ("look.torch_flicker", |r, v| r.look.torch_flicker = v),
+            ("look.vignette_strength", |r, v| {
+                r.look.vignette_strength = v
+            }),
+            ("look.vignette_softness", |r, v| {
+                r.look.vignette_softness = v
+            }),
+            ("look.potion_glow_alpha", |r, v| {
+                r.look.potion_glow_alpha = v
+            }),
+        ];
+        for (path, set) in fields {
+            for ok in [0.0, 1.0] {
+                let mut good = raw();
+                set(&mut good, ok);
+                assert!(validate(&good, SCREEN).is_ok(), "{path} = {ok} should pass");
+            }
+            for bad in [-0.01, 1.01, f64::NAN] {
+                let mut wrong = raw();
+                set(&mut wrong, bad);
+                assert_eq!(rejected(wrong).field(), path, "{path} = {bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_look_glow_radius_must_be_above_zero() {
+        let mut ok = raw();
+        ok.look.glow_radius = 0.01;
+        assert!(validate(&ok, SCREEN).is_ok());
+        for bad in [0.0, -0.2, f64::INFINITY] {
+            let mut wrong = raw();
+            wrong.look.glow_radius = bad;
+            assert_eq!(rejected(wrong).field(), "look.glow_radius", "{bad}");
+        }
+    }
+
+    #[test]
+    fn validate_look_widths_energy_and_speed_may_be_zero_but_not_negative() {
+        let fields: [(&str, Setter); 4] = [
+            ("look.rim_width", |r, v| r.look.rim_width = v),
+            ("look.windup_rim_width", |r, v| r.look.windup_rim_width = v),
+            ("look.torch_energy", |r, v| r.look.torch_energy = v),
+            ("look.torch_flicker_speed", |r, v| {
+                r.look.torch_flicker_speed = v
+            }),
+        ];
+        for (path, set) in fields {
+            let mut ok = raw();
+            set(&mut ok, 0.0);
+            assert!(validate(&ok, SCREEN).is_ok(), "{path} = 0 should pass");
+            for bad in [-0.5, f64::NAN] {
+                let mut wrong = raw();
+                set(&mut wrong, bad);
+                assert_eq!(rejected(wrong).field(), path, "{path} = {bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_look_potion_glow_scale_must_be_at_least_one() {
+        let mut ok = raw();
+        ok.look.potion_glow_scale = 1.0;
+        assert!(validate(&ok, SCREEN).is_ok());
+        for bad in [0.5, 0.0, -1.0, f64::NAN] {
+            let mut wrong = raw();
+            wrong.look.potion_glow_scale = bad;
+            assert_eq!(rejected(wrong).field(), "look.potion_glow_scale", "{bad}");
+        }
     }
 }
