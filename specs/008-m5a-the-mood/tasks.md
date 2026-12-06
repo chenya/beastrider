@@ -208,7 +208,7 @@ owner's screenshot judgement.
 - [X] T048 After a build, a Play and the export, run `git status`: `rust/target/`, `godot/.godot/` and `godot/export/` absent; `godot/world/lane_band.gd` and its `.uid` deleted; the new scripts with their `.uid` files, `torch.tscn`, `palette.tres`, the shaders, `docs/assets-log.md` and `specs/008-m5a-the-mood/acceptance.png` present to be committed
 - [X] T049 (owner) Run the full quickstart.md, scenarios 1–18, in one sitting on the target machine
 - [X] T050 Commit the M5a implementation on branch `feat/m5a-the-mood` in small logical commits that each pass the gate on their own staged tree (for example: the `look` tuning; the scene; the silhouettes and potions; torches and palette; docs and the acceptance image), staging by explicit path and reviewing `git diff --staged` before each, as the owner's git rules require. Ask the owner before committing; then `git status` must be clean (quickstart 19) (depends on T043–T049)
-- [ ] T051 After the merge, update the status line in `docs/project-brief.md` and the live brief (M5a done, M5b next) on the next branch, as was done after M4b
+- [X] T051 After the merge, update the status line in `docs/project-brief.md` and the live brief (M5a done, M5b next) on the next branch, as was done after M4b
 
 ### Notes from implementation
 
