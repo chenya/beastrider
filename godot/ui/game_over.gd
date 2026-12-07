@@ -24,7 +24,7 @@ func _ready() -> void:
 	Run.game_over.connect(_on_game_over)
 
 
-func _on_game_over(kills: int, score: int, wave: int, best: int) -> void:
+func _on_game_over(kills: int, score: int, wave: int, best: int, _time: float) -> void:
 	_title.text = TITLE
 	_score.text = "Score: %d" % score
 	_wave.text = "Wave reached: %d" % wave

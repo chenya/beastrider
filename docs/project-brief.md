@@ -1,6 +1,6 @@
 # Beastrider: Project Brief and Milestone Plan
 
-As of 2026-12-06. Status: M0, M1, M2a (debug overlay), M2b (hit and feel), M3 (first fight), M4a (waves and the brute), M4b (Ashen Stand) and M5a (the mood) done and merged into main (the owner is working through Spec Kit milestone by milestone, one branch each); the first slice is complete. M4b decision: go. The owner's reason: "The spell turned losing fights into wins without making runs easy, and I wanted another run each time." M5 was split in two: M5a gave the game its dusk sky, silhouetted fighters, torchlight and vignette with play unchanged, and the owner approved the look after playing. M5b (first animation: the hero moves with cutout animation) is next, on branch `feat/m5b-the-hero`. Constitution v1.3.3. The live, editable copy is the doc "Beastrider: Project Brief and Milestone Plan"; this file is the project's shared-memory copy. If the two differ, ask the user which is current. The Spec Kit constitution is in `.specify/memory/constitution.md`.
+As of 2026-12-06. Status: M0, M1, M2a (debug overlay), M2b (hit and feel), M3 (first fight), M4a (waves and the brute), M4b (Ashen Stand), M5a (the mood) and M5b (the hero) done and merged into main (the owner is working through Spec Kit milestone by milestone, one branch each); the first slice is complete. M4b decision: go. The owner's reason: "The spell turned losing fights into wins without making runs easy, and I wanted another run each time." M5 was split in two: M5a gave the game its dusk sky, silhouetted fighters, torchlight and vignette with play unchanged, and the owner approved the look after playing; M5b made the hero a cutout-animated silhouette with a great axe, again with play unchanged. The owner's verdict: "Now it looks like a hero and not a rectangle"; the characters still need more polish, but the direction is good. M6 (the stage) is next, on branch `feat/m6a-the-stage`. Constitution v1.3.3. The live, editable copy is the doc "Beastrider: Project Brief and Milestone Plan"; this file is the project's shared-memory copy. If the two differ, ask the user which is current. The Spec Kit constitution is in `.specify/memory/constitution.md`.
 
 ## Summary
 
@@ -101,7 +101,7 @@ First slice, "Ashen Stand": one hero on one screen under a red sky, fighting esc
 - Versions (decided in the M0 plan): Godot 4.7.2, gdext 0.5.5 with API level 4.6, Rust 1.100.0 (gdext 0.5 needs Rust 1.94 or newer).
 - Data format for tuning data (JSON or Godot Resources): chosen in the M0 plan.
 - Ubuntu notes (from memory): the UHD 630 uses Mesa's iris driver, well above the OpenGL 3.3 the Compatibility renderer needs; if anything misbehaves under Wayland, test under X11.
-- Art source for character pieces: undecided; not needed until M5b (M5a's silhouettes are simple shapes made in the project).
+- Art source for character pieces: so far simple shapes made in the project (M5a's silhouettes, M5b's cutout hero and its clips); the owner plans more character polish later.
 - Pace: about 15 hours a week, roughly one to two weeks per milestone. Estimates only.
 
 ## Next step

@@ -6,6 +6,8 @@
 //! debug overlay can draw the boxes. Everything here is unit-tested without the engine, like
 //! `movement::step`. Attack timing, teams and the full hit rule live in `fighter`.
 
+use crate::view::ViewSpan;
+
 /// Which way a fighter faces along the lane.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Facing {
@@ -127,18 +129,17 @@ pub fn knockback_offset(distance: f32, time: f32, elapsed: f32) -> f32 {
     distance * (1.0 - remaining * remaining)
 }
 
-/// Keeps a feet position on the screen (`half_width` from each side) and inside the lane.
+/// Keeps a feet position on the screen (`half_width` inside each side of `view`) and inside the
+/// lane.
 pub fn clamp_to_area(
     position: (f32, f32),
     half_width: f32,
-    screen_width: f32,
+    view: ViewSpan,
     lane_top: f32,
     lane_bottom: f32,
 ) -> (f32, f32) {
     (
-        position
-            .0
-            .clamp(half_width, (screen_width - half_width).max(half_width)),
+        view.clamp_x(position.0, half_width),
         position.1.clamp(lane_top, lane_bottom),
     )
 }
@@ -151,7 +152,7 @@ pub fn extend_freeze(remaining: f32, new: f32) -> f32 {
 
 /// Where a new training dummy should stand: in front of the fighter at its depth, with its far edge
 /// at the end of the reach; if a dummy already stands there (`others_x`, within half a width), the
-/// spot steps half a width further along the facing until it is free. Kept on the screen.
+/// spot steps half a width further along the facing until it is free. Kept on the screen (`view`).
 pub fn spawn_point(
     origin: (f32, f32),
     facing: Facing,
@@ -159,18 +160,18 @@ pub fn spawn_point(
     reach: f32,
     dummy_width: f32,
     others_x: &[f32],
-    screen_width: f32,
+    view: ViewSpan,
 ) -> (f32, f32) {
     let half = dummy_width / 2.0;
     let step = facing.sign() * half;
     let mut x = origin.0 + facing.sign() * (half_width + reach - half);
     while half > 0.0
-        && (half..=screen_width - half).contains(&x)
+        && view.fully_inside(x, half)
         && others_x.iter().any(|other| (other - x).abs() < half)
     {
         x += step;
     }
-    (x.clamp(half, (screen_width - half).max(half)), origin.1)
+    (view.clamp_x(x, half), origin.1)
 }
 
 #[cfg(test)]
@@ -183,6 +184,11 @@ mod tests {
     const HEIGHT: f32 = 40.0;
     const TOLERANCE: f32 = 10.0;
     const SCREEN_WIDTH: f32 = 1000.0;
+    /// A screen wide enough that nothing in a test reaches its edge.
+    const WIDE: ViewSpan = ViewSpan {
+        left: 0.0,
+        right: 1e4,
+    };
 
     fn hurt_at(x: f32, y: f32) -> Rect {
         hurtbox((x, y), 30.0, 100.0)
@@ -320,19 +326,43 @@ mod tests {
     #[test]
     fn clamping_keeps_a_dummy_inside_the_lane_and_the_screen() {
         assert_eq!(
-            clamp_to_area((-50.0, 500.0), 20.0, SCREEN_WIDTH, 400.0, 650.0),
+            clamp_to_area(
+                (-50.0, 500.0),
+                20.0,
+                ViewSpan::new(0.0, SCREEN_WIDTH),
+                400.0,
+                650.0
+            ),
             (20.0, 500.0)
         );
         assert_eq!(
-            clamp_to_area((990.0, 500.0), 20.0, SCREEN_WIDTH, 400.0, 650.0),
+            clamp_to_area(
+                (990.0, 500.0),
+                20.0,
+                ViewSpan::new(0.0, SCREEN_WIDTH),
+                400.0,
+                650.0
+            ),
             (980.0, 500.0)
         );
         assert_eq!(
-            clamp_to_area((500.0, 300.0), 20.0, SCREEN_WIDTH, 400.0, 650.0),
+            clamp_to_area(
+                (500.0, 300.0),
+                20.0,
+                ViewSpan::new(0.0, SCREEN_WIDTH),
+                400.0,
+                650.0
+            ),
             (500.0, 400.0)
         );
         assert_eq!(
-            clamp_to_area((500.0, 700.0), 20.0, SCREEN_WIDTH, 400.0, 650.0),
+            clamp_to_area(
+                (500.0, 700.0),
+                20.0,
+                ViewSpan::new(0.0, SCREEN_WIDTH),
+                400.0,
+                650.0
+            ),
             (500.0, 650.0)
         );
     }
@@ -356,7 +386,7 @@ mod tests {
             REACH,
             width,
             &[],
-            SCREEN_WIDTH,
+            ViewSpan::new(0.0, SCREEN_WIDTH),
         );
         assert_eq!(first, (155.0, 500.0));
         let second = spawn_point(
@@ -366,7 +396,7 @@ mod tests {
             REACH,
             width,
             &[155.0],
-            1e4,
+            ViewSpan::new(0.0, 1e4),
         );
         assert_eq!(second, (170.0, 500.0));
         let third = spawn_point(
@@ -376,10 +406,18 @@ mod tests {
             REACH,
             width,
             &[155.0, 170.0],
-            1e4,
+            ViewSpan::new(0.0, 1e4),
         );
         assert_eq!(third, (185.0, 500.0));
-        let left = spawn_point(origin, Facing::Left, HALF_WIDTH, REACH, width, &[45.0], 1e4);
+        let left = spawn_point(
+            origin,
+            Facing::Left,
+            HALF_WIDTH,
+            REACH,
+            width,
+            &[45.0],
+            WIDE,
+        );
         assert_eq!(left, (30.0, 500.0));
     }
 
@@ -392,8 +430,27 @@ mod tests {
             REACH,
             30.0,
             &[],
-            1000.0,
+            ViewSpan::new(0.0, 1000.0),
         );
         assert_eq!(crowded, (985.0, 500.0));
+    }
+
+    #[test]
+    fn a_moved_view_keeps_the_dummy_and_the_clamp_on_its_screen() {
+        let view = ViewSpan::new(3000.0, 1000.0);
+        let behind = spawn_point(
+            (3010.0, 500.0),
+            Facing::Left,
+            HALF_WIDTH,
+            REACH,
+            30.0,
+            &[],
+            view,
+        );
+        assert_eq!(behind, (3015.0, 500.0));
+        assert_eq!(
+            clamp_to_area((2900.0, 500.0), 20.0, view, 400.0, 650.0),
+            (3020.0, 500.0)
+        );
     }
 }

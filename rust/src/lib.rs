@@ -11,9 +11,12 @@ mod magic;
 mod movement;
 mod potion;
 mod run;
+mod stage;
+mod stage_camera;
 mod training_dummy;
 mod tuning;
 mod tuning_store;
+mod view;
 mod wave_director;
 
 use godot::prelude::*;

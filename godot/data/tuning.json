@@ -169,5 +169,18 @@
     "stride_length": 48,
     "breath_rate": 0.4,
     "blend_time": 0.08
+  },
+  "stage": {
+    "stage_length": 5760,
+    "camera_lead": 560,
+    "camera_smoothing": 6.0,
+    "potion_despawn_margin": 64,
+    "go_sign_distance": 320,
+    "encounters": [
+      { "x": 640, "waves": [ { "grunts": 2, "brutes": 0 }, { "grunts": 3, "brutes": 0 } ] },
+      { "x": 1920, "waves": [ { "grunts": 3, "brutes": 0 }, { "grunts": 3, "brutes": 1 } ] },
+      { "x": 3200, "waves": [ { "grunts": 4, "brutes": 0 }, { "grunts": 3, "brutes": 1 }, { "grunts": 4, "brutes": 1 } ] },
+      { "x": 4480, "waves": [ { "grunts": 4, "brutes": 1 }, { "grunts": 5, "brutes": 1 }, { "grunts": 4, "brutes": 2 } ] }
+    ]
   }
 }

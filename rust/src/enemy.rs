@@ -26,6 +26,7 @@ use crate::run::RunTracker;
 use crate::training_dummy::{rect_size, to_rect2};
 use crate::tuning::TuningValues;
 use crate::tuning_store::TuningStore;
+use crate::view;
 
 /// Where the `Tuning` autoload lives in the scene tree.
 const TUNING_PATH: &str = "/root/Tuning";
@@ -802,16 +803,17 @@ impl Enemy {
     /// One tick of walking in from its edge; joins the enemies once fully on screen.
     fn enter(&mut self, values: &TuningValues, delta: f32) -> EnemyMode {
         let half_width = values.enemy(self.kind).hurtbox_width() / 2.0;
-        let screen_width = self.base().get_viewport_rect().size.x;
+        let span = view::current_span(&self.base());
         let mut position = self.base().get_position();
         let inward = match self.edge {
             Facing::Left => 1.0,
             Facing::Right => -1.0,
         };
         position.x += inward * values.enemy(self.kind).horizontal_speed() * delta;
+        // Inside the edge it entered from; it walks in from beyond it, never from the far side.
         let on_screen = match self.edge {
-            Facing::Left => position.x >= half_width,
-            Facing::Right => position.x <= screen_width - half_width,
+            Facing::Left => position.x >= span.left + half_width,
+            Facing::Right => position.x <= span.right - half_width,
         };
         self.base_mut().set_position(position);
         if on_screen {
@@ -901,14 +903,14 @@ impl Enemy {
         let target_x = (target.hurtbox.left + target.hurtbox.right) / 2.0;
         self.facing = self.facing.after_input(target_x - position.x);
         let crowd = values.crowd();
-        let screen_width = self.base().get_viewport_rect().size.x;
+        let span = view::current_span(&self.base());
         let spot = combat::clamp_to_area(
             (
                 target_x + self.side * crowd.waiting_distance(),
                 self.waiting_y,
             ),
             values.enemy(self.kind).hurtbox_width() / 2.0,
-            screen_width,
+            span,
             values.lane_top(),
             values.lane_bottom(),
         );
@@ -984,11 +986,10 @@ impl Enemy {
     /// Moves to `position` kept inside the lane and the screen; true if a limit stopped it.
     fn set_clamped(&mut self, position: Vector2, values: &TuningValues) -> bool {
         let half_width = values.enemy(self.kind).hurtbox_width() / 2.0;
-        let screen_width = self.base().get_viewport_rect().size.x;
         let (x, y) = combat::clamp_to_area(
             (position.x, position.y),
             half_width,
-            screen_width,
+            view::current_span(&self.base()),
             values.lane_top(),
             values.lane_bottom(),
         );

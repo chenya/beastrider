@@ -65,13 +65,22 @@ func _process(_delta: float) -> void:
 	_rim.modulate = Tuning.windup_rim_color() if flared else _rim_color()
 	_rim.material = _flare_material if flared else null
 	var screen := get_viewport_rect().size
-	var glow := Vector2(Tuning.glow_x(), Tuning.glow_y()) * screen
+	# The glow is fixed on the screen (the sky never scrolls); in the world it sits wherever the
+	# camera's unshaken view is, so a rim still faces it after the stage has scrolled (M6a).
+	var glow := Vector2(Tuning.glow_x(), Tuning.glow_y()) * screen + _view_origin()
 	var centre := global_position + Vector2(0.0, -size.y / 2.0)
 	# Added in screen space after the piece's own turn, scale and flip, so the rim is always
 	# `width` pixels toward the glow, whatever the pose.
 	var shift := centre.direction_to(glow) * width
 	for index: int in _pieces.size():
 		_copies[index].global_transform = _pieces[index].global_transform.translated(shift)
+
+
+## The world position of the screen's top-left corner, unshaken: the current camera's position
+## (anchored top-left), or the origin with no camera.
+func _view_origin() -> Vector2:
+	var camera := get_viewport().get_camera_2d()
+	return camera.global_position if camera != null else Vector2.ZERO
 
 
 ## Poses the body, once per physics step, after the fighter's own step; nothing unless overridden
