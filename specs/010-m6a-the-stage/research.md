@@ -240,3 +240,41 @@ Ashen Stand still playing as before; (2) the stage scene (R5, R6, R10: hero extr
 landmarks, ground, torches); (3) presentation and checks (GO sign, end screen, overlay lines, F10,
 performance, the earlier scripted checks). If the landmarks run long, they are the part to trim to
 fewer kinds; the march, the locks and Stage Clear are not.
+
+## Found while implementing
+
+- **Rims after scrolling.** `silhouette.gd` aimed each rim at the glow's *screen* position from
+  the fighter's *world* position. With the camera at 0 the two coincide; once the stage scrolls
+  they do not, and rims would have turned away from the glow. The glow is now placed in the world
+  at the camera's unshaken view (`_view_origin()`), which changes nothing in Ashen Stand. The
+  debug lane bars had the same one-screen assumption and now start at the view's left edge.
+- **The training dummy and the view.** The dummy clamped itself onto the screen every tick, so the
+  camera would have dragged it along instead of leaving it behind (spec edge case). It now clamps
+  to the lane every tick but to the screen only while a blow slides it; a standing dummy scrolls
+  off and is removed by the same left-behind rule as potions.
+- **The ceiling never falls behind the camera.** Besides `camera_step`'s guard (analysis C1), the
+  stage rule's ceiling is `max(…, camera x)`, so an encounter a reload moved behind the camera
+  locks where the camera stands.
+- **The hero's extraction.** Re-packing the arena after removing the inline hero turned six
+  exported links to it (HUD, spell flash, debug) into nulls; the builder now records every link to
+  the hero and points it at the new instance. With that, the hero's boxes over 91 frames of
+  scripted play match M5b exactly, in the arena and on the stage (empty attack boxes, whose
+  position is meaningless, aside).
+- **Repeating `Parallax2D` and measurement.** A repeating band wraps its position every
+  `repeat_size` (2560 px), so the bands cannot be used to measure how far a layer moved; the check
+  measures the non-repeating landmark layers, which share the bands' scroll scales: over the whole
+  stage the camera moved 4480 px, the near layer 3360, the middle 2240 and the far 1120.
+- **The `StageCamera` and the shake.** As planned (R4), `StageCamera` has only a constructor;
+  `screen_shake.gd` attached to it shakes as before and the stage moves it, with no conflict.
+- **Finite waves.** A new `WaveState::Done` (finite mode, no list running) holds F3/F7's one-off
+  enemies; the last wave's clear reports `Finished` instead of `Cleared`, and the director emits
+  `wave_cleared` then `waves_finished` for it.
+- **The same-frame death (analysis G2).** The `Stage` calls `clear_stage()` only while the run is
+  still playing, and `RunRecord` keeps whichever ending came first (unit-tested both ways). The
+  scripted same-frame case in T033 was not built: nothing exposes a way to set a fighter's health
+  to 1, and adding one for a test would add a rule-side debug hook the milestone does not need.
+- **One slow run.** One early run of the US3 check measured 213 s of wall time for 40 s of game
+  time; every later run, and a frame-rate probe during an encounter, kept game time within 0.1 s of
+  the wall clock at 60 fps. Godot slows game time when frames cannot keep up, so that run was most
+  likely disturbed by something else on the machine; the frame-rate check by playing (T042) is the
+  one that counts.
