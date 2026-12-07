@@ -37,8 +37,10 @@ The part of the world on screen, along the lane.
 | `x` | f32, px | finite, 0 ≤ x ≤ `stage_length − screen width`, strictly greater than the previous encounter's `x` |
 | `waves` | list of `WaveSpec` (`grunts`, `brutes`, as in `waves.list`) | not empty; each wave as the `waves.list` checks (whole numbers ≥ 0, at least one enemy) |
 
-`x` is the camera's left edge while the encounter is locked: the locked screen is
-`[x, x + screen width]`. The last encounter is the final one.
+The encounter locks with the camera's left edge at its lock position, `max(x, camera x)`:
+normally `x` itself (the camera's ceiling stops it there), or the current view if F5 moved the
+encounter behind the camera. The locked screen is `[lock, lock + screen width]`. The last
+encounter is the final one.
 
 ## StagePlan (the `Stage`'s copy)
 
@@ -70,7 +72,9 @@ enum StageState {
 | `Travelling` | F10 | `Travelling` | enemies freed without points; camera to next `x`; players to `x + camera_lead` |
 | any | hero dies | unchanged | the run is over; the camera holds (no living player) |
 
-Every match on `StageState` is exhaustive.
+Every match on `StageState` is exhaustive. GDScript sees it through `Stage.state()` as
+`StageStatus`, an integer enum without the data: `Travelling` → 0, `Locked` → 1, `Finished` → 2
+(the encounter index comes from `current_encounter()`).
 
 Camera ceiling each tick: `Travelling` → `min(next encounter x, stage_length − width)`;
 `Locked`/`Finished` → current camera `x`.
@@ -85,7 +89,10 @@ GO sign shown: `Travelling { last_cleared: Some(i) }` and camera `x` <
 | `x` | f32 | The camera's left edge in the world, written to `position.x` |
 
 `camera_step(x, target, ceiling, max_x, rate, delta) -> f32` (pure):
-`clamp(max(x, x + (target − x)(1 − e^(−rate·delta))), x, min(ceiling, max_x))`, floored at 0.
+`upper = max(x, min(ceiling, max_x))`; `x' = clamp(x + (target − x)(1 − e^(−rate·delta)), x, upper)`,
+floored at 0. The upper bound never falls below `x`, so a ceiling or stage end behind the camera
+(after an F5 that shortens the stage or moves an encounter back) makes it hold, never move left,
+and never panic (`f32::clamp` requires min ≤ max).
 Target = rightmost living member of `team_players` − `camera_lead`; the current `x` if none.
 
 ## WaveMode and finite progress (`WaveDirector`)

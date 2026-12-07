@@ -187,6 +187,10 @@ new `stage_cleared(kills, score, time, best)` is emitted once by `clear_stage()`
 `Stage` calls when it finishes. Handlers keep the existing rule: use the arguments, call nothing on
 `Run` during the emit.
 
+**Death and the last kill on the same frame.** Within a frame the hero steps before the
+director, so a death on the same frame as the last kill ends the run first; the `Stage` also
+checks `is_playing()` before `clear_stage()`, so the outcome does not depend on tree order.
+
 **Game Over on the stage** shows "Encounter N of M" from the `Stage`'s getters, which are free to
 call then: the run ends from the hero's step, when the `Stage` is not bound.
 

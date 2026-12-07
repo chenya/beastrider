@@ -90,7 +90,7 @@ scene, with play unchanged.
 time, and a director that can run a finite list. Ashen Stand must still play exactly as in M5b at
 the end of this phase.
 
-### Tests first
+### Tests first (foundation)
 
 - [ ] T005 [P] Write failing tests in `rust/src/view.rs` for `ViewSpan { left, right }`: a feet
   position is clamped with its half width inside `[left, right]` and inside the lane; a span of
@@ -107,8 +107,8 @@ the end of this phase.
   `TuningValues::stage()`. Use values that differ from `tuning.json`.
 - [ ] T007 [P] Write failing tests in `rust/src/run.rs` for `RunRecord`: `elapsed` advances only
   while `Playing` (not at `GameOver`, not at `StageClear`); `clear_stage` ends the run once, sets
-  `StageClear`, and folds the score into `best`; `end_run` after `clear_stage` does nothing (and
-  the reverse); `reset` sets `elapsed` to 0, state to `Playing`, keeps `best`.
+  `StageClear`, and folds the score into `best`; `end_run` then `clear_stage` in the same tick
+  leaves `GameOver` with the best set once; `clear_stage` then `end_run` leaves `StageClear`; `reset` sets `elapsed` to 0, state to `Playing`, keeps `best`.
 - [ ] T008 [P] Write failing tests in `rust/src/wave_director.rs` for the finite progress: from a
   list of three waves it runs exactly those compositions in order (no extra grunts, no extra
   brutes), with banner, spawn interval, on-screen limit and the breather between waves; after the
@@ -116,7 +116,7 @@ the end of this phase.
   moves to the next wave, and on the last wave finishes; `push_front` with no list running is a
   one-off spawn and never finishes anything (research R7).
 
-### Implementation
+### Implementation (foundation)
 
 - [ ] T009 Create `rust/src/view.rs` with `ViewSpan`, its clamp and `fully_inside` helpers, and
   `current_span(node: &Gd<Node>) -> ViewSpan` reading the viewport's current `Camera2D`
@@ -164,18 +164,21 @@ moves right, parallax depth, landmarks, ground and torches.
 watch the layers; leave a potion behind. (With no encounters locking yet, the camera follows to the
 stage's end.)
 
-### Tests first
+### Tests first (US1)
 
 - [ ] T016 [P] [US1] Write failing tests in `rust/src/stage_camera.rs` for `camera_step(x, target,
   ceiling, max_x, rate, delta)`: it never returns less than `x` (a target to the left holds);
   never more than `min(ceiling, max_x)` and never less than 0; it eases (one step moves part of the
   way, `1 − e^(−rate·delta)`); with the ceiling at an encounter's `x` it stops exactly there, never
-  past; with no living player (target = `x`) it holds (data-model "Camera").
-- [ ] T017 [P] [US1] Write failing tests in `rust/src/potion.rs`: a potion whose x is less than the
-  span's `left − potion_despawn_margin` is due for removal; one at `left − margin + 1` is not; a
-  potion in Ashen Stand's `[0, 1280]` span is never removed this way.
+  past; with no living player (target = `x`) it holds; with `max_x` or the ceiling below `x` (a
+  shortened stage, an encounter moved behind), it returns `x` unchanged and does not panic
+  (data-model "Camera").
+- [ ] T017 [P] [US1] Write failing tests in `rust/src/potion.rs` and `rust/src/training_dummy.rs`:
+  a potion or a training dummy whose x is less than the span's `left − potion_despawn_margin` is
+  due for removal; one at `left − margin + 1` is not; in Ashen Stand's `[0, 1280]` span neither is
+  ever removed this way (spec edge case "F6's training dummy").
 
-### Implementation
+### Implementation (US1)
 
 - [ ] T018 [US1] Create `rust/src/stage_camera.rs`: `StageCamera` (`#[class(base = Camera2D)]`, no
   virtual methods), the pure `camera_step`, `follow(target_x, ceiling_x, max_x, rate, delta)`,
@@ -187,8 +190,9 @@ stage's end.)
   (`Hero::is_dead()` false) minus `camera_lead` as the target (the current `x` with none) and call
   `camera.follow` with the ceiling `stage_length − screen width`; `#[func] camera_x()` and
   `state()` (`StageStatus` exported as `i64`). Register in `rust/src/lib.rs`.
-- [ ] T020 [US1] Remove left-behind potions in `rust/src/potion.rs` from `view::current_span` and
-  `stage.potion_despawn_margin`; lifetime and blink unchanged. T017 passes.
+- [ ] T020 [US1] Remove left-behind potions in `rust/src/potion.rs` and training dummies in
+  `rust/src/training_dummy.rs`, from `view::current_span` and `stage.potion_despawn_margin` (one
+  margin for both: both are things left behind); potion lifetime and blink unchanged. T017 passes.
 - [ ] T021 [US1] (owner) Build `godot/stage.tscn` (research R10, [contracts/stage-nodes.md](contracts/stage-nodes.md)
   "Scenes"): copy `arena.tscn`'s Sky, Landforms, Ambient, LookApplier, DebugMarkers,
   DebugHitboxes, Vignette, Hud, SpellFlash and DebugOverlay; add `Stage` before `World` with its
@@ -236,7 +240,7 @@ sign sends the hero on.
 **Independent Test**: Quickstart 4–6: fight each encounter, push against both edges, knock enemies
 into them, walk on after GO.
 
-### Tests first
+### Tests first (US2)
 
 - [ ] T027 [P] [US2] Write failing tests in `rust/src/stage.rs` for the pure stage rule (data-model
   "StageState"): travelling with the camera below the next encounter's `x` gives the ceiling
@@ -246,7 +250,7 @@ into them, walk on after GO.
   again; `is_go_shown` is true after a clear until the camera has moved `go_sign_distance` past
   that encounter's `x`, false while locked and before any clear. Every match is exhaustive.
 
-### Implementation
+### Implementation (US2)
 
 - [ ] T028 [US2] Implement the rule in `rust/src/stage.rs` (`StageState { Travelling { last_cleared:
   Option<usize> }, Locked { encounter: usize }, Finished }`): lock when the camera reaches the next
@@ -275,8 +279,10 @@ both show the run's values; R restarts at the stage's start.
 
 **Independent Test**: Quickstart 8–10.
 
-- [ ] T031 [US3] In `rust/src/stage.rs`, on entering `Finished` call `Run.clear_stage()` once and
-  emit `stage_finished()`; the camera holds; the hero can still walk inside the final screen but
+- [ ] T031 [US3] In `rust/src/stage.rs`, on entering `Finished` call `Run.clear_stage()` once, and
+  only while `Run.is_playing()`: if the hero fell earlier in the same frame, Game Over stands and
+  Stage Clear never shows (spec edge case "Death and the last kill on the same frame"). Emit
+  `stage_finished()` either way; the camera holds; the hero can still walk inside the final screen but
   cannot attack or cast (`is_playing()` false).
 - [ ] T032 [US3] Create `godot/ui/end_screen.gd` and an `EndScreen` canvas layer in
   `godot/stage.tscn` (the Game Over layout and theme): on `Run.stage_cleared` show "Stage Clear",
@@ -289,7 +295,9 @@ both show the run's values; R restarts at the stage's start.
   second encounter and check "Encounter 2 of 4"; press R from Stage Clear, Game Over and mid-run,
   10 times in all, asserting under 2 s to a fresh stage start (camera 0, hero at the left, every
   encounter ahead, score, kills, magic and time reset, best kept and raised by a better run of
-  either ending). Then quickstart 8–10 by eye (owner).
+  either ending); with the hero at 1 HP and the final encounter's last enemy at 1 HP, let both
+  blows land on the same physics frame (place them and trigger both swings): Game Over shows, not
+  Stage Clear. Then quickstart 8–10 by eye (owner).
 
 **Checkpoint**: The stage is a complete run: start, march, fights, Stage Clear or Game Over,
 restart.
@@ -303,19 +311,20 @@ overlay shows where the camera and the stage are.
 
 **Independent Test**: Quickstart 11–13 and 17.
 
-### Tests first
+### Tests first (US4)
 
 - [ ] T034 [P] [US4] Write failing tests in `rust/src/stage.rs` for the merge (research R8): with
   `reached = 2`, a new plan keeps encounters 0 and 1 unchanged and takes 2.. from the new list; the
   locked encounter's waves are never replaced; camera values take the new numbers at once; a new
   list shorter than `reached` leaves nothing ahead (finishing after the current clear, or at once
-  while travelling); an unreached encounter moved behind the camera locks on the next tick.
+  while travelling); an unreached encounter moved behind the camera locks on the next tick at the
+  current camera `x` (its lock position is `max(x, camera x)`), and the camera does not move.
 - [ ] T035 [P] [US4] Write failing tests in `rust/src/stage.rs` for F10 (research R11): while
   travelling it targets the next encounter's `x` for the camera and `x + camera_lead` (kept inside
   the lane and the span) for each living player, then locks on the next tick; while locked or
   finished it does nothing; the enemies it removes award no points or kills (`RunRecord` unchanged).
 
-### Implementation
+### Implementation (US4)
 
 - [ ] T036 [US4] Implement the merge in `rust/src/stage.rs`: each tick, if `Tuning.revision()` is
   newer than the plan's, merge as tested. T034 passes.

@@ -22,8 +22,9 @@ Exports, set in the editor: `camera: StageCamera`, `director: WaveDirector`, `wo
 ```
 
 Each physics tick, in this order: merge newer tuning; pick the camera target from `team_players`;
-`camera.follow(...)`; lock if the camera reached the next encounter. (Each `Potion` removes
-itself once left behind, from the view span; the `Stage` does not.)
+`camera.follow(...)`; lock if the camera reached the next encounter (lock position
+`max(encounter x, camera x)`). (Each `Potion` and `TrainingDummy` removes itself once left behind,
+from the view span; the `Stage` does not.)
 The node sits before `World` in the tree, so fighters clamp against this tick's view.
 
 Handlers of its signals must not call back into the `Stage`.
@@ -73,7 +74,7 @@ nothing on `Run` during the emit.
 ## Changed rules-side callers of the view
 
 `hero.rs` (walk limits, slide, spell on-screen test, dummy spawn point), `enemy.rs` (entering,
-drift, clamp), `training_dummy.rs` (slide), `wave_director.rs` (spawn edges, crowd clamp),
+drift, clamp), `training_dummy.rs` (slide; removed once left behind), `wave_director.rs` (spawn edges, crowd clamp),
 `potion.rs` (left-behind removal), `combat.rs` (`clamp_to_area` and `spawn_point` take a
 `ViewSpan`). In Ashen Stand the span is `[0, 1280]`, so nothing there changes.
 

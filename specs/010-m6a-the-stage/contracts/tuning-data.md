@@ -32,7 +32,7 @@ Starting values (the owner tunes them by playing):
 | `stage_length` | px | ≥ screen width (1280) | The stage's width; the camera stops at `stage_length − 1280` |
 | `camera_lead` | px | 0 to screen width | How far left of the rightmost player the camera's left edge aims; 560 keeps the hero a little left of centre |
 | `camera_smoothing` | 1/s | > 0 | How fast the camera eases toward its target; higher is snappier |
-| `potion_despawn_margin` | px | ≥ 0 | How far past the screen's left edge a potion goes before it is removed |
+| `potion_despawn_margin` | px | ≥ 0 | How far past the screen's left edge a potion or a training dummy goes before it is removed |
 | `go_sign_distance` | px | > 0 | How far the camera moves past a cleared encounter before the GO sign hides |
 | `encounters` | list | not empty | The encounters, left to right; the last is the final one |
 | `encounters[i].x` | px | 0 to `stage_length − 1280`, strictly increasing | The camera's left edge while this encounter is locked |

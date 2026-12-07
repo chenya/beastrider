@@ -205,8 +205,8 @@ it; run the Quality Gate.
 - **Death and the last kill on the same frame**: the hero's death wins: Game Over is shown
   (the run ended as soon as health reached zero).
 - **F5 for an encounter already passed or locked**: the change waits; it applies only to
-  encounters ahead. An unreached encounter moved to a point the view has already passed starts as
-  soon as the view next moves.
+  encounters ahead. An unreached encounter moved to a point the view has already passed locks on
+  the next tick, at the view where it stands (the view never moves back).
 - **F10 while an encounter is locked or after the last one**: does nothing; F8 still ends the
   current wave, as in M4a.
 - **F3 and F7 outside an encounter**: the extra enemy enters from a screen edge as before, but no
@@ -343,8 +343,9 @@ it; run the Quality Gate.
   crowd rules are shared with Ashen Stand and unchanged.
 - **The "hard" final encounter** is hard through its wave list in the stage data (more waves,
   more brutes), not through new rules or new enemy types.
-- **The view's lead**: the view starts following once the hero passes about the middle of the
-  screen, the usual brawler rule, so the hero sees what is ahead; the exact point is a tuned value.
+- **The view's lead**: the view starts following once the hero passes a little left of the
+  screen's centre, the usual brawler rule, so the hero sees what is ahead; the exact point is a
+  tuned value (the camera lead).
 - **Elapsed time** runs from the start of the run to the final kill or the hero's death,
   including the freezes, and is shown as minutes and seconds on both end screens; it is not shown
   during play (clarified).
