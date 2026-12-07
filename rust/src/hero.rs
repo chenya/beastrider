@@ -29,6 +29,7 @@ use crate::run::RunTracker;
 use crate::training_dummy::{TrainingDummy, rect_size, to_rect2};
 use crate::tuning::TuningValues;
 use crate::tuning_store::TuningStore;
+use crate::view;
 
 /// Name of the child node whose polygon defines the hero's width (built in the editor).
 const BODY_PATH: &str = "Body";
@@ -433,12 +434,13 @@ impl Hero {
             charges,
         );
         let x = self.base().get_position().x;
-        let view = self.base().get_viewport_rect();
+        let span = view::current_span(&self.base());
+        let rect = self.base().get_viewport_rect();
         let screen = combat::Rect {
-            left: view.position.x,
-            right: view.position.x + view.size.x,
-            top: view.position.y,
-            bottom: view.position.y + view.size.y,
+            left: span.left,
+            right: span.right,
+            top: rect.position.y,
+            bottom: rect.position.y + rect.size.y,
         };
         if let Some(world) = self.base().get_parent() {
             for child in world.get_children().iter_shared() {
@@ -761,7 +763,7 @@ impl Hero {
             values.hero().attack().reach(),
             values.dummy().hurtbox_width(),
             &others_x,
-            self.base().get_viewport_rect().size.x,
+            view::current_span(&self.base()),
         );
         Vector2::new(x, y)
     }
@@ -843,10 +845,10 @@ impl Hero {
             horizontal: hero.horizontal_speed(),
             vertical: hero.vertical_speed(),
         };
-        let screen_width = self.base().get_viewport_rect().size.x;
+        let span = view::current_span(&self.base());
         let limits = Limits {
-            min_x: setup.half_width,
-            max_x: screen_width - setup.half_width,
+            min_x: span.left + setup.half_width,
+            max_x: (span.right - setup.half_width).max(span.left + setup.half_width),
             min_y: values.lane_top(),
             max_y: values.lane_bottom(),
         };
@@ -875,11 +877,10 @@ impl Hero {
         };
         let mut position = self.base().get_position();
         position.x = knockback.advance(delta);
-        let screen_width = self.base().get_viewport_rect().size.x;
         let (x, y) = combat::clamp_to_area(
             (position.x, position.y),
             half_width,
-            screen_width,
+            view::current_span(&self.base()),
             values.lane_top(),
             values.lane_bottom(),
         );

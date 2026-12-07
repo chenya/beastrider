@@ -13,6 +13,7 @@ use crate::fighter::{Hit, Knockback, Target, Team};
 use crate::hit_stop::HitStopTimer;
 use crate::run::RunTracker;
 use crate::tuning_store::TuningStore;
+use crate::view;
 
 /// Where the `Tuning` autoload lives in the scene tree.
 const TUNING_PATH: &str = "/root/Tuning";
@@ -92,16 +93,28 @@ impl INode2D for TrainingDummy {
         if let Some(active) = &mut slide {
             position.x = active.advance(delta as f32);
         }
-        // Clamp every tick, sliding or not, so a lane changed by a reload still holds the dummy.
+        let span = view::current_span(&self.base());
+        // Left behind by the scrolling stage (never in Ashen Stand): gone, like a potion.
+        if span.left_behind(position.x, values.stage().potion_despawn_margin()) {
+            self.base_mut().queue_free();
+            return;
+        }
+        // Clamp to the lane every tick, so a lane changed by a reload still holds the dummy; to
+        // the screen only while a blow slides it, so a standing dummy is not dragged along by the
+        // camera and scrolls off instead.
         let half_width = values.dummy().hurtbox_width() / 2.0;
-        let screen_width = self.base().get_viewport_rect().size.x;
-        let (x, y) = combat::clamp_to_area(
+        let (clamped_x, y) = combat::clamp_to_area(
             (position.x, position.y),
             half_width,
-            screen_width,
+            span,
             values.lane_top(),
             values.lane_bottom(),
         );
+        let x = if slide.is_some() {
+            clamped_x
+        } else {
+            position.x
+        };
         let stopped_at_limit = x != position.x;
         self.slide = slide.filter(|s| !s.is_done() && !stopped_at_limit);
         self.base_mut().set_position(Vector2::new(x, y));

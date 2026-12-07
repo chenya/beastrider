@@ -29,11 +29,13 @@ pub enum RunState {
     Playing,
     /// The hero has fallen; only the restart does anything.
     GameOver,
+    /// The stage's final encounter is cleared; only the restart does anything.
+    StageClear,
 }
 
-/// The run's state, kills, score and wave, and the session best, with no Godot types, so its
-/// rules are unit-tested.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The run's state, kills, score, wave and elapsed time, and the session best, with no Godot
+/// types, so its rules are unit-tested.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RunRecord {
     state: RunState,
     kills: i64,
@@ -42,6 +44,8 @@ pub struct RunRecord {
     wave: i64,
     /// The highest score of any run this session, this one counted once it ends.
     best: i64,
+    /// Seconds played this run, freezes included; stops when the run ends.
+    elapsed: f64,
 }
 
 impl RunRecord {
@@ -53,6 +57,7 @@ impl RunRecord {
             score: 0,
             wave: 0,
             best: 0,
+            elapsed: 0.0,
         }
     }
 
@@ -90,7 +95,7 @@ impl RunRecord {
                 self.score += points;
                 true
             }
-            RunState::GameOver => false,
+            RunState::GameOver | RunState::StageClear => false,
         }
     }
 
@@ -98,7 +103,7 @@ impl RunRecord {
     pub fn set_wave(&mut self, wave: i64) {
         match self.state {
             RunState::Playing => self.wave = wave,
-            RunState::GameOver => {}
+            RunState::GameOver | RunState::StageClear => {}
         }
     }
 
@@ -111,7 +116,33 @@ impl RunRecord {
                 self.best = self.best.max(self.score);
                 true
             }
-            RunState::GameOver => false,
+            RunState::GameOver | RunState::StageClear => false,
+        }
+    }
+
+    /// Ends the run in Stage Clear, folding its score into the best; true only if the run was
+    /// still being played, so `stage_cleared` is announced once and never after Game Over.
+    pub fn clear_stage(&mut self) -> bool {
+        match self.state {
+            RunState::Playing => {
+                self.state = RunState::StageClear;
+                self.best = self.best.max(self.score);
+                true
+            }
+            RunState::GameOver | RunState::StageClear => false,
+        }
+    }
+
+    /// Seconds played this run, freezes included.
+    pub fn elapsed(&self) -> f64 {
+        self.elapsed
+    }
+
+    /// Adds `delta` seconds to the elapsed time while the run is being played.
+    pub fn tick(&mut self, delta: f64) {
+        match self.state {
+            RunState::Playing => self.elapsed += delta,
+            RunState::GameOver | RunState::StageClear => {}
         }
     }
 
@@ -196,7 +227,9 @@ impl INode for RunTracker {
         }
     }
 
-    fn process(&mut self, _delta: f64) {
+    fn process(&mut self, delta: f64) {
+        // Every frame, freezes included: the spec counts them in the run's time.
+        self.record.tick(delta);
         // Read every frame, frozen or not, in every build: the restart must always work.
         let pressed = self
             .restart_action
@@ -211,10 +244,17 @@ impl INode for RunTracker {
 #[godot_api]
 impl RunTracker {
     /// Emitted once per run, when the hero falls, with everything Game Over shows: the run's
-    /// kills, score and wave reached, and the session best with this run counted. Handlers use the
-    /// arguments and call nothing on `Run` during the emit.
+    /// kills, score and wave reached, the session best with this run counted, and the seconds
+    /// played. Handlers use the arguments and call nothing on `Run` during the emit.
     #[signal]
-    fn game_over(kills: i64, score: i64, wave: i64, best: i64);
+    fn game_over(kills: i64, score: i64, wave: i64, best: i64, time: f64);
+
+    /// Emitted once per run, when the stage's final encounter is cleared, with everything Stage
+    /// Clear shows: the run's kills, score and seconds played, and the session best with this run
+    /// counted. Never after Game Over. Handlers use the arguments and call nothing on `Run` during
+    /// the emit.
+    #[signal]
+    fn stage_cleared(kills: i64, score: i64, time: f64, best: i64);
 
     /// Emitted when a kill adds points, with the new score. Handlers use the argument.
     #[signal]
@@ -244,12 +284,28 @@ impl RunTracker {
         self.record.best()
     }
 
-    /// Whether the run is being played; false after the hero has fallen, until the restart.
+    /// Seconds played this run, freezes included; it stops when the run ends.
+    #[func]
+    pub fn elapsed_time(&self) -> f64 {
+        self.record.elapsed()
+    }
+
+    /// Whether the run ended in Stage Clear.
+    #[func]
+    pub fn is_stage_clear(&self) -> bool {
+        match self.record.state() {
+            RunState::StageClear => true,
+            RunState::Playing | RunState::GameOver => false,
+        }
+    }
+
+    /// Whether the run is being played; false after the hero has fallen or the stage is cleared,
+    /// until the restart.
     #[func]
     pub fn is_playing(&self) -> bool {
         match self.record.state() {
             RunState::Playing => true,
-            RunState::GameOver => false,
+            RunState::GameOver | RunState::StageClear => false,
         }
     }
 
@@ -259,7 +315,7 @@ impl RunTracker {
         self.cast_freeze.is_frozen()
     }
 
-    /// Starts a fresh run: state, kills, score and wave reset (the best kept, with this run's score
+    /// Starts a fresh run: state, kills, score, wave and time reset (the best kept, with this run's score
     /// folded in), any freeze (an impact's or a cast's) cleared, and the current scene reloaded, so every fighter of the old
     /// run is gone and the director starts wave 1.
     #[func]
@@ -319,7 +375,18 @@ impl RunTracker {
             let r = self.record;
             self.signals()
                 .game_over()
-                .emit(r.kills(), r.score(), r.wave(), r.best());
+                .emit(r.kills(), r.score(), r.wave(), r.best(), r.elapsed());
+        }
+    }
+
+    /// Ends the run in Stage Clear when the stage's final encounter is cleared, announcing
+    /// `stage_cleared` the first time only, and never after Game Over (the stage calls it).
+    pub fn clear_stage(&mut self) {
+        if self.record.clear_stage() {
+            let r = self.record;
+            self.signals()
+                .stage_cleared()
+                .emit(r.kills(), r.score(), r.elapsed(), r.best());
         }
     }
 }
@@ -411,6 +478,74 @@ mod tests {
         run.add_kill(10);
         run.reset();
         assert_eq!(run.best(), 70);
+    }
+
+    // A tick deliberately unlike a 60 fps frame, exact in binary.
+    const TICK: f64 = 0.25;
+
+    #[test]
+    fn time_runs_only_while_playing() {
+        let mut run = RunRecord::new();
+        assert_eq!(run.elapsed(), 0.0);
+        run.tick(TICK);
+        run.tick(TICK);
+        assert_eq!(run.elapsed(), 0.5);
+        run.end_run();
+        run.tick(TICK);
+        assert_eq!(run.elapsed(), 0.5, "stopped at Game Over");
+        let mut cleared = RunRecord::new();
+        cleared.tick(TICK);
+        cleared.clear_stage();
+        cleared.tick(TICK);
+        assert_eq!(cleared.elapsed(), TICK, "stopped at Stage Clear");
+    }
+
+    #[test]
+    fn the_stage_clears_once_and_sets_the_best() {
+        let mut run = RunRecord::new();
+        run.add_kill(60);
+        assert!(run.clear_stage());
+        assert_eq!(run.state(), RunState::StageClear);
+        assert_eq!(run.best(), 60);
+        assert!(!run.clear_stage());
+        assert!(!run.add_kill(10), "no kills after the clear");
+        assert_eq!(run.best(), 60);
+    }
+
+    #[test]
+    fn the_first_ending_of_a_tick_stands() {
+        let mut died_first = RunRecord::new();
+        died_first.add_kill(30);
+        assert!(died_first.end_run());
+        assert!(
+            !died_first.clear_stage(),
+            "a clear after the fall is ignored"
+        );
+        assert_eq!(died_first.state(), RunState::GameOver);
+        assert_eq!(died_first.best(), 30);
+        let mut cleared_first = RunRecord::new();
+        cleared_first.add_kill(30);
+        assert!(cleared_first.clear_stage());
+        assert!(
+            !cleared_first.end_run(),
+            "a fall after the clear is ignored"
+        );
+        assert_eq!(cleared_first.state(), RunState::StageClear);
+    }
+
+    #[test]
+    fn restart_resets_the_time_and_keeps_the_best_of_either_ending() {
+        let mut run = RunRecord::new();
+        run.tick(TICK);
+        run.add_kill(90);
+        run.clear_stage();
+        run.reset();
+        assert_eq!((run.state(), run.elapsed()), (RunState::Playing, 0.0));
+        assert_eq!(run.best(), 90);
+        run.add_kill(40);
+        run.end_run();
+        run.reset();
+        assert_eq!(run.best(), 90);
     }
 
     #[test]

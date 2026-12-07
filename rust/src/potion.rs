@@ -15,6 +15,7 @@ use crate::hit_stop::HitStopTimer;
 use crate::run::RunTracker;
 use crate::training_dummy::to_rect2;
 use crate::tuning_store::TuningStore;
+use crate::view;
 
 /// Godot group of every potion on the ground; heroes look for potions in it.
 pub const POTIONS_GROUP: &str = "potions";
@@ -161,10 +162,14 @@ impl INode2D for Potion {
             return;
         };
         let frozen = links.hit_stop.bind().is_frozen() || links.run.bind().is_cast_frozen();
+        let left_behind = view::current_span(&self.base()).left_behind(
+            self.base().get_position().x,
+            values.stage().potion_despawn_margin(),
+        );
         let life = self
             .life
             .get_or_insert_with(|| Countdown::new(values.potions().lifetime()));
-        if age(life, frozen, delta as f32) {
+        if age(life, frozen, delta as f32) || left_behind {
             self.base_mut().queue_free();
         }
     }

@@ -7,7 +7,9 @@
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
-use crate::tuning::{self, TuningError, TuningValues, TuningWarning, WaveTuning};
+use crate::tuning::{
+    self, EncounterSpec, ScreenSize, TuningError, TuningValues, TuningWarning, WaveTuning,
+};
 
 /// Loads, checks and holds the current tuning values; registered as the autoload `Tuning`.
 ///
@@ -24,6 +26,12 @@ pub struct TuningStore {
     /// The wave list and its timing, checked together with `values`; `None` exactly when
     /// `values` is.
     waves: Option<WaveTuning>,
+    /// The stage's encounters, checked together with `values`; empty exactly when `values` is
+    /// `None`.
+    encounters: Vec<EncounterSpec>,
+    /// How many loads have succeeded; the stage compares it with the one it last used to merge
+    /// new encounters only into those not yet reached.
+    revision: u64,
     /// Why the last load or reload was rejected; `None` after a success.
     rejection: Option<TuningError>,
     /// What the last successful load or reload warned about; empty when nothing did.
@@ -38,6 +46,8 @@ impl INode for TuningStore {
         Self {
             values: None,
             waves: None,
+            encounters: Vec::new(),
+            revision: 0,
             rejection: None,
             warnings: Vec::new(),
             base,
@@ -75,6 +85,19 @@ impl TuningStore {
                 self.signals().tuning_rejected().emit(&field, &reason);
             }
         }
+    }
+
+    /// How many loads have succeeded since the game started: 0 before the first, then 1, raised
+    /// by every successful reload.
+    #[func]
+    pub fn revision(&self) -> i64 {
+        i64::try_from(self.revision).unwrap_or(i64::MAX)
+    }
+
+    /// The stage's width in pixels (`stage.stage_length`), or `0.0` without values.
+    #[func]
+    pub fn stage_length(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.stage().stage_length())
     }
 
     /// Whether any load has succeeded; `false` means the game has no tuning to run with yet.
@@ -358,22 +381,33 @@ impl TuningStore {
         self.waves.clone()
     }
 
+    /// The stage's encounters, cloned, left to right; empty while no load has succeeded. Only
+    /// the stage reads it, when the [`revision`](Self::revision) changes.
+    pub fn encounters(&self) -> Vec<EncounterSpec> {
+        self.encounters.clone()
+    }
+
     /// Reads and checks the file, and swaps the values in only if all of them are valid.
     fn load(&mut self) -> Result<(), TuningError> {
-        let screen_height = self
+        let size = self
             .base()
             .get_viewport()
-            .map_or(0.0, |viewport| viewport.get_visible_rect().size.y);
-        let result =
-            tuning::read_raw_tuning().and_then(|raw| tuning::validate(&raw, screen_height));
+            .map_or(Vector2::ZERO, |viewport| viewport.get_visible_rect().size);
+        let screen = ScreenSize {
+            width: size.x,
+            height: size.y,
+        };
+        let result = tuning::read_raw_tuning().and_then(|raw| tuning::validate(&raw, screen));
         match result {
-            Ok((values, waves)) => {
-                self.warnings = tuning::warnings(&values);
+            Ok(checked) => {
+                self.warnings = tuning::warnings(&checked.values);
                 for warning in &self.warnings {
                     godot_warn!("Tuning: {warning}");
                 }
-                self.values = Some(values);
-                self.waves = Some(waves);
+                self.values = Some(checked.values);
+                self.waves = Some(checked.waves);
+                self.encounters = checked.encounters;
+                self.revision += 1;
                 self.rejection = None;
                 Ok(())
             }

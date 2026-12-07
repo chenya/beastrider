@@ -24,6 +24,7 @@ use crate::potion::Potion;
 use crate::run::RunTracker;
 use crate::tuning::{WaveSpec, WaveTuning};
 use crate::tuning_store::TuningStore;
+use crate::view;
 
 /// Where the `Tuning` autoload lives in the scene tree.
 const TUNING_PATH: &str = "/root/Tuning";
@@ -92,6 +93,22 @@ pub enum WaveState {
     Fighting,
     /// The wave is cleared; the next banner starts when the countdown runs out.
     Breather(Countdown),
+    /// Finite mode: no list is running (before the first, or after the last wave was cleared).
+    /// Only F3/F7's one-off enemies enter; nothing is cleared or finished.
+    Done,
+}
+
+/// How the director's waves come: Ashen Stand's endless escalation, or the stage's encounters,
+/// each a finite list handed over by the stage (research R7). Exported to the editor as an
+/// integer.
+#[derive(GodotConvert, Var, Export, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[godot(via = i64)]
+pub enum WaveMode {
+    /// Wave 1 starts by itself and the waves escalate for ever (Ashen Stand).
+    #[default]
+    Endless = 0,
+    /// Idle until [`WaveDirector::run_waves`]; runs that list, then emits `waves_finished`.
+    Finite = 1,
 }
 
 /// What one tick of [`WaveProgress::tick`] asks the director to do.
@@ -105,6 +122,8 @@ pub enum WaveEvent {
     Cleared(u32),
     /// The banner of the wave with this number starts.
     Started(u32),
+    /// Finite mode: the list's last wave, with this number, was cleared; the list is done.
+    Finished(u32),
 }
 
 /// The run's progress through its waves.
@@ -117,6 +136,9 @@ pub struct WaveProgress {
     /// Whether the current banner's start is still to be reported (wave 1, on the first ready
     /// tick).
     unannounced: bool,
+    /// Finite mode: the encounter's waves, wave 1 first; `None` in endless mode, where waves
+    /// come from [`composition`].
+    fixed: Option<Vec<WaveSpec>>,
 }
 
 impl WaveProgress {
@@ -128,6 +150,36 @@ impl WaveProgress {
             queue: spawn_queue(composition(1, waves)).into(),
             spawn_timer: Countdown::new(0.0),
             unannounced: true,
+            fixed: None,
+        }
+    }
+
+    /// Finite mode: the start of an encounter's `list` (never empty), with no escalation: wave 1's
+    /// banner, reported on the first tick, and after the last wave is cleared, `Finished`.
+    pub fn finite(list: Vec<WaveSpec>, waves: &WaveTuning) -> Self {
+        let first = list.first().copied().unwrap_or(WaveSpec {
+            grunts: 0,
+            brutes: 0,
+        });
+        Self {
+            number: 1,
+            state: WaveState::Banner(Countdown::new(waves.banner_time())),
+            queue: spawn_queue(first).into(),
+            spawn_timer: Countdown::new(0.0),
+            unannounced: true,
+            fixed: Some(list),
+        }
+    }
+
+    /// Finite mode with no list running: idle until the next encounter, apart from F3/F7.
+    pub fn idle() -> Self {
+        Self {
+            number: 0,
+            state: WaveState::Done,
+            queue: VecDeque::new(),
+            spawn_timer: Countdown::new(0.0),
+            unannounced: false,
+            fixed: Some(Vec::new()),
         }
     }
 
@@ -135,10 +187,31 @@ impl WaveProgress {
     /// banner starts, so a reload during the banner applies from the wave after.
     fn next_banner(&mut self, waves: &WaveTuning) -> WaveEvent {
         self.number += 1;
-        self.queue
-            .extend(spawn_queue(composition(self.number, waves)));
+        let spec = self.spec_for(self.number, waves);
+        self.queue.extend(spawn_queue(spec));
         self.state = WaveState::Banner(Countdown::new(waves.banner_time()));
         WaveEvent::Started(self.number)
+    }
+
+    /// What wave `number` holds: the encounter's entry in finite mode, else [`composition`].
+    fn spec_for(&self, number: u32, waves: &WaveTuning) -> WaveSpec {
+        match &self.fixed {
+            Some(list) => list
+                .get(number.max(1) as usize - 1)
+                .copied()
+                .unwrap_or(WaveSpec {
+                    grunts: 0,
+                    brutes: 0,
+                }),
+            None => composition(number, waves),
+        }
+    }
+
+    /// Whether the current wave is the last of a finite list.
+    fn is_last(&self) -> bool {
+        self.fixed
+            .as_ref()
+            .is_some_and(|list| self.number as usize >= list.len())
     }
 
     /// The current wave's number, from 1.
@@ -175,6 +248,10 @@ impl WaveProgress {
             WaveState::Fighting => {
                 if self.queue.is_empty() {
                     if living == 0 {
+                        if self.is_last() {
+                            self.state = WaveState::Done;
+                            return WaveEvent::Finished(self.number);
+                        }
                         self.state = WaveState::Breather(Countdown::new(waves.breather_time()));
                         return WaveEvent::Cleared(self.number);
                     }
@@ -201,6 +278,18 @@ impl WaveProgress {
                     WaveEvent::None
                 }
             }
+            WaveState::Done => {
+                // Only one-off enemies (F3, F7) enter; nothing is cleared or finished.
+                let ready = self.spawn_timer.tick(delta);
+                if ready
+                    && living < waves.max_on_screen()
+                    && let Some(kind) = self.queue.pop_front()
+                {
+                    self.spawn_timer = Countdown::new(waves.spawn_interval());
+                    return WaveEvent::Spawn(kind);
+                }
+                WaveEvent::None
+            }
         }
     }
 
@@ -211,7 +300,7 @@ impl WaveProgress {
         self.spawn_timer = Countdown::new(0.0);
         match self.state {
             WaveState::Breather(_) => self.state = WaveState::Fighting,
-            WaveState::Banner(_) | WaveState::Fighting => {}
+            WaveState::Banner(_) | WaveState::Fighting | WaveState::Done => {}
         }
     }
 
@@ -220,7 +309,17 @@ impl WaveProgress {
     pub fn skip(&mut self, waves: &WaveTuning) -> WaveEvent {
         self.queue.clear();
         self.unannounced = false;
-        self.next_banner(waves)
+        match self.state {
+            WaveState::Done => WaveEvent::None,
+            WaveState::Banner(_) | WaveState::Fighting | WaveState::Breather(_) => {
+                if self.is_last() {
+                    self.state = WaveState::Done;
+                    WaveEvent::Finished(self.number)
+                } else {
+                    self.next_banner(waves)
+                }
+            }
+        }
     }
 }
 
@@ -243,6 +342,9 @@ pub struct WaveDirector {
     /// The Y-sorted node enemies and potions are added to, before the hero. Set in the editor.
     #[export]
     world: Option<Gd<Node2D>>,
+    /// Endless (Ashen Stand, the default) or finite (the stage). Set in the editor.
+    #[export]
+    mode: WaveMode,
     /// The run's waves; `None` until the first tick with tuning.
     progress: Option<WaveProgress>,
     /// Who holds a turn; the pool's size follows `crowd.max_attack_tokens` every tick.
@@ -268,6 +370,7 @@ impl INode for WaveDirector {
             brute_scene: None,
             potion_scene: None,
             world: None,
+            mode: WaveMode::Endless,
             progress: None,
             tokens: AttackTokens::new(0),
             rng: RandomNumberGenerator::new_gd(),
@@ -330,9 +433,10 @@ impl INode for WaveDirector {
             return;
         };
         let living = self.living_enemies().len() as u32;
+        let mode = self.mode;
         let progress = self
             .progress
-            .get_or_insert_with(|| WaveProgress::first(&waves));
+            .get_or_insert_with(|| Self::start(mode, &waves));
         let event = progress.tick(living, &waves, delta as f32);
         self.handle(event);
         self.run_crowd();
@@ -351,10 +455,29 @@ impl WaveDirector {
     #[signal]
     fn wave_cleared(number: i64);
 
+    /// Finite mode: emitted once the last wave of the list handed to
+    /// [`run_waves`](Self::run_waves) is cleared (after its `wave_cleared`). Handlers must not
+    /// call back into the director.
+    #[signal]
+    pub fn waves_finished();
+
     /// The current wave's number, from 1; 0 before the first tick with tuning.
     #[func]
     pub fn wave(&self) -> i64 {
         self.progress.as_ref().map_or(0, |p| i64::from(p.number()))
+    }
+
+    /// Finite mode: whether an encounter's waves are in progress (from `run_waves` until
+    /// `waves_finished`); always false in endless mode.
+    #[func]
+    pub fn is_running(&self) -> bool {
+        match self.mode {
+            WaveMode::Endless => false,
+            WaveMode::Finite => self
+                .progress
+                .as_ref()
+                .is_some_and(|progress| progress.state() != WaveState::Done),
+        }
     }
 
     /// The wave's number while its banner shows, else 0. The banner polls it.
@@ -364,7 +487,7 @@ impl WaveDirector {
             .as_ref()
             .map_or(0, |progress| match progress.state() {
                 WaveState::Banner(_) => i64::from(progress.number()),
-                WaveState::Fighting | WaveState::Breather(_) => 0,
+                WaveState::Fighting | WaveState::Breather(_) | WaveState::Done => 0,
             })
     }
 
@@ -393,9 +516,10 @@ impl WaveDirector {
         for mut enemy in self.all_enemies() {
             enemy.queue_free();
         }
+        let mode = self.mode;
         let progress = self
             .progress
-            .get_or_insert_with(|| WaveProgress::first(&waves));
+            .get_or_insert_with(|| Self::start(mode, &waves));
         let event = progress.skip(&waves);
         self.handle(event);
     }
@@ -408,8 +532,33 @@ impl WaveDirector {
         if !self.is_playing() {
             return;
         }
+        if self.progress.is_none() && self.mode == WaveMode::Finite {
+            // A one-off before the first encounter: no tuning is needed to be idle.
+            self.progress = Some(WaveProgress::idle());
+        }
         if let Some(progress) = &mut self.progress {
             progress.push_front(kind);
+        }
+    }
+
+    /// Finite mode: starts running `waves` (an encounter's list, never empty), wave 1's banner
+    /// first, reported on the next tick; emits nothing itself, so the stage may call it while it
+    /// is bound. Ignored in endless mode, before the director is ready, and while not playing.
+    pub fn run_waves(&mut self, waves: Vec<WaveSpec>) {
+        if self.mode != WaveMode::Finite || waves.is_empty() || !self.is_playing() {
+            return;
+        }
+        let Some(tuning) = self.links.as_ref().and_then(|l| l.tuning.bind().waves()) else {
+            return;
+        };
+        self.progress = Some(WaveProgress::finite(waves, &tuning));
+    }
+
+    /// How a run's waves start in each mode: wave 1 in endless mode, idle in finite mode.
+    fn start(mode: WaveMode, waves: &WaveTuning) -> WaveProgress {
+        match mode {
+            WaveMode::Endless => WaveProgress::first(waves),
+            WaveMode::Finite => WaveProgress::idle(),
         }
     }
 
@@ -481,6 +630,10 @@ impl WaveDirector {
             WaveEvent::Spawn(kind) => self.spawn(kind),
             WaveEvent::Cleared(number) => {
                 self.signals().wave_cleared().emit(i64::from(number));
+            }
+            WaveEvent::Finished(number) => {
+                self.signals().wave_cleared().emit(i64::from(number));
+                self.signals().waves_finished().emit();
             }
             WaveEvent::Started(number) => {
                 if let Some(links) = self.links.as_mut() {
@@ -580,11 +733,12 @@ impl WaveDirector {
             return;
         };
         let half_width = values.enemy(kind).hurtbox_width() / 2.0;
-        let screen_width = world.get_viewport_rect().size.x;
+        // Just beyond an edge of the screen as it is now, the locked screen during an encounter.
+        let span = view::current_span(&world);
         let (edge, x) = if self.rng.randi_range(0, 1) == 0 {
-            (Facing::Left, -half_width)
+            (Facing::Left, span.left - half_width)
         } else {
-            (Facing::Right, screen_width + half_width)
+            (Facing::Right, span.right + half_width)
         };
         let depth = self
             .rng
@@ -882,5 +1036,127 @@ mod tests {
         progress.tick(0, &waves, TICK);
         assert!(matches!(progress.state(), WaveState::Breather(_)));
         assert_eq!(progress.skip(&waves), WaveEvent::Started(2));
+    }
+
+    // --- Finite mode. ---
+
+    /// An encounter's list, deliberately unlike `waves()`'s list.
+    fn encounter() -> Vec<WaveSpec> {
+        vec![spec(2, 0), spec(0, 1), spec(1, 1)]
+    }
+
+    /// Plays a finite progress through: each banner, each enemy entering and dying at once.
+    /// Returns every event in order.
+    fn play_through(progress: &mut WaveProgress, waves: &WaveTuning) -> Vec<WaveEvent> {
+        let mut events = Vec::new();
+        for _ in 0..10_000 {
+            let event = progress.tick(0, waves, TICK);
+            if event != WaveEvent::None {
+                events.push(event);
+            }
+            if matches!(event, WaveEvent::Finished(_)) {
+                break;
+            }
+        }
+        events
+    }
+
+    #[test]
+    fn a_finite_list_runs_exactly_its_waves_in_order() {
+        // Escalation values that would add enemies to every wave if they applied.
+        let waves = waves_with(5, 1);
+        let mut progress = WaveProgress::finite(encounter(), &waves);
+        let events = play_through(&mut progress, &waves);
+        use EnemyKind::{Brute as B, Grunt as G};
+        use WaveEvent::{Cleared, Finished, Spawn, Started};
+        assert_eq!(
+            events,
+            vec![
+                Started(1),
+                Spawn(G),
+                Spawn(G),
+                Cleared(1),
+                Started(2),
+                Spawn(B),
+                Cleared(2),
+                Started(3),
+                // spawn_queue's spreading rule puts a lone brute first in a wave of two.
+                Spawn(B),
+                Spawn(G),
+                Finished(3),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_last_wave_finishes_once_with_no_breather_after_it() {
+        let waves = waves();
+        let mut progress = WaveProgress::finite(vec![spec(1, 0)], &waves);
+        let events = play_through(&mut progress, &waves);
+        assert_eq!(events.last(), Some(&WaveEvent::Finished(1)));
+        assert_eq!(progress.state(), WaveState::Done);
+        let after = run_for(&mut progress, 0, &waves, BREATHER * 4.0);
+        assert!(after.is_empty(), "nothing after the list: {after:?}");
+    }
+
+    #[test]
+    fn a_finite_wave_waits_for_its_enemies_like_an_endless_one() {
+        let waves = waves();
+        let mut progress = WaveProgress::finite(vec![spec(1, 0)], &waves);
+        progress.tick(0, &waves, TICK);
+        run_for(&mut progress, 0, &waves, BANNER);
+        assert_eq!(
+            progress.tick(0, &waves, TICK),
+            WaveEvent::Spawn(EnemyKind::Grunt)
+        );
+        let held = run_for(&mut progress, 1, &waves, 5.0);
+        assert!(held.is_empty(), "one enemy still alive: {held:?}");
+        assert_eq!(progress.tick(0, &waves, TICK), WaveEvent::Finished(1));
+    }
+
+    #[test]
+    fn skip_moves_to_the_next_wave_and_finishes_after_the_last() {
+        let waves = waves();
+        let mut progress = WaveProgress::finite(encounter(), &waves);
+        progress.tick(0, &waves, TICK);
+        assert_eq!(progress.skip(&waves), WaveEvent::Started(2));
+        assert_eq!(progress.queued(), vec![EnemyKind::Brute]);
+        assert_eq!(progress.skip(&waves), WaveEvent::Started(3));
+        assert_eq!(progress.skip(&waves), WaveEvent::Finished(3));
+        assert_eq!(progress.state(), WaveState::Done);
+        assert!(progress.queued().is_empty());
+        assert_eq!(
+            progress.skip(&waves),
+            WaveEvent::None,
+            "nothing to skip when done"
+        );
+    }
+
+    #[test]
+    fn a_one_off_enemy_with_no_list_running_spawns_and_finishes_nothing() {
+        let waves = waves();
+        for mut progress in [WaveProgress::idle(), {
+            let mut done = WaveProgress::finite(vec![spec(1, 0)], &waves);
+            play_through(&mut done, &waves);
+            done
+        }] {
+            progress.push_front(EnemyKind::Brute);
+            assert_eq!(progress.state(), WaveState::Done);
+            assert_eq!(
+                progress.tick(0, &waves, TICK),
+                WaveEvent::Spawn(EnemyKind::Brute)
+            );
+            let after = run_for(&mut progress, 0, &waves, BREATHER * 4.0);
+            assert!(after.is_empty(), "no clear, finish or banner: {after:?}");
+            assert_eq!(progress.state(), WaveState::Done);
+        }
+    }
+
+    #[test]
+    fn an_idle_progress_announces_nothing() {
+        let waves = waves();
+        let mut progress = WaveProgress::idle();
+        let events = run_for(&mut progress, 0, &waves, 10.0);
+        assert!(events.is_empty(), "{events:?}");
     }
 }

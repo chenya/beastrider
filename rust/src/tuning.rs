@@ -7,8 +7,9 @@
 //! [`TuningStore`](crate::tuning_store::TuningStore). The file format is described in
 //! `specs/006-m4a-waves-and-brute/contracts/tuning-data.md`, with the drop chances and the
 //! `potions` and `magic` sections added in `specs/007-m4b-ashen-stand/contracts/tuning-data.md`
-//! the `look` section in `specs/008-m5a-the-mood/contracts/tuning-data.md`, and the `animation`
-//! section in `specs/009-m5b-the-hero/contracts/tuning-data.md`.
+//! the `look` section in `specs/008-m5a-the-mood/contracts/tuning-data.md`, the `animation`
+//! section in `specs/009-m5b-the-hero/contracts/tuning-data.md`, and the `stage` section in
+//! `specs/010-m6a-the-stage/contracts/tuning-data.md`.
 //!
 //! The hero and every enemy kind use the same key names, each in its own section with a nested
 //! `attack` object, and one reader handles them all, so their values cannot drift apart. The wave
@@ -60,6 +61,19 @@ const STRIDE_LENGTH_KEY: &str = "stride_length";
 const BREATH_RATE_KEY: &str = "breath_rate";
 /// `animation.blend_time`.
 const BLEND_TIME_KEY: &str = "blend_time";
+
+/// Section holding the stage: its length, the camera, and the encounters along it.
+const STAGE_SECTION: &str = "stage";
+/// Keys inside [`STAGE_SECTION`].
+const STAGE_LENGTH_KEY: &str = "stage_length";
+const CAMERA_LEAD_KEY: &str = "camera_lead";
+const CAMERA_SMOOTHING_KEY: &str = "camera_smoothing";
+const POTION_DESPAWN_MARGIN_KEY: &str = "potion_despawn_margin";
+const GO_SIGN_DISTANCE_KEY: &str = "go_sign_distance";
+const ENCOUNTERS_KEY: &str = "encounters";
+/// Keys inside each entry of `stage.encounters`.
+const ENCOUNTER_X_KEY: &str = "x";
+const ENCOUNTER_WAVES_KEY: &str = "waves";
 
 /// Key of the attack object nested in each fighter's section.
 const ATTACK_KEY: &str = "attack";
@@ -430,6 +444,8 @@ pub struct RawTuning {
     pub look: RawLook,
     /// The `animation` section.
     pub animation: RawAnimation,
+    /// The `stage` section.
+    pub stage: RawStage,
 }
 
 /// The `animation` section, as read from the file.
@@ -441,6 +457,50 @@ pub struct RawAnimation {
     pub breath_rate: f64,
     /// `animation.blend_time`, in seconds.
     pub blend_time: f64,
+}
+
+/// The `stage` section, as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RawStage {
+    /// `stage.stage_length`, in pixels.
+    pub stage_length: f64,
+    /// `stage.camera_lead`, in pixels.
+    pub camera_lead: f64,
+    /// `stage.camera_smoothing`, per second.
+    pub camera_smoothing: f64,
+    /// `stage.potion_despawn_margin`, in pixels.
+    pub potion_despawn_margin: f64,
+    /// `stage.go_sign_distance`, in pixels.
+    pub go_sign_distance: f64,
+    /// `stage.encounters`.
+    pub encounters: RawEncounters,
+}
+
+/// `stage.encounters` as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RawEncounters {
+    /// A JSON array of encounter objects.
+    Entries(Vec<RawEncounter>),
+    /// Anything else, as it reads in the file, so the rejection can show it.
+    NotArray(String),
+}
+
+/// One entry of `stage.encounters`, as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RawEncounter {
+    /// `x`, the camera's left edge while the encounter is locked, in pixels.
+    pub x: f64,
+    /// `waves`, the encounter's waves in order.
+    pub waves: RawList,
+}
+
+/// The size of the screen the rules that depend on it are checked against, in pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScreenSize {
+    /// The screen's width.
+    pub width: f32,
+    /// The screen's height.
+    pub height: f32,
 }
 
 /// Declares a small `Copy` group of checked `f32` tuning values with one accessor per value.
@@ -475,6 +535,26 @@ value_group! {
         breath_rate,
         /// Seconds the pose takes to settle from walking into standing; 0 cuts.
         blend_time,
+    }
+}
+
+value_group! {
+    /// The stage's single values (`stage` section); the encounters are checked apart, into
+    /// [`EncounterSpec`]s, because a list cannot be `Copy`.
+    StageTuning {
+        /// The stage's width, in pixels; at least one screen width.
+        stage_length,
+        /// How far left of the rightmost living player the camera's left edge aims, in pixels;
+        /// from 0 to one screen width.
+        camera_lead,
+        /// How fast the camera eases toward its target, per second; always above 0.
+        camera_smoothing,
+        /// How far past the screen's left edge a potion or a training dummy goes before it is
+        /// removed, in pixels.
+        potion_despawn_margin,
+        /// How far the camera moves past a cleared encounter before the GO sign hides, in pixels;
+        /// always above 0.
+        go_sign_distance,
     }
 }
 
@@ -937,6 +1017,7 @@ pub struct TuningValues {
     magic: MagicTuning,
     look: LookTuning,
     animation: AnimationTuning,
+    stage: StageTuning,
 }
 
 impl TuningValues {
@@ -1012,6 +1093,11 @@ impl TuningValues {
     pub fn animation(&self) -> AnimationTuning {
         self.animation
     }
+
+    /// The stage's single values: its length, the camera, and the potion and GO distances.
+    pub fn stage(&self) -> StageTuning {
+        self.stage
+    }
 }
 
 /// How many grunts and brutes one wave brings.
@@ -1028,6 +1114,49 @@ impl WaveSpec {
     pub fn total(&self) -> u32 {
         self.grunts + self.brutes
     }
+}
+
+impl StageTuning {
+    /// Builds stage values directly, for unit tests elsewhere in the crate; the game only gets
+    /// them from [`validate`].
+    #[cfg(test)]
+    pub fn for_tests(
+        stage_length: f32,
+        camera_lead: f32,
+        camera_smoothing: f32,
+        potion_despawn_margin: f32,
+        go_sign_distance: f32,
+    ) -> Self {
+        Self {
+            stage_length,
+            camera_lead,
+            camera_smoothing,
+            potion_despawn_margin,
+            go_sign_distance,
+        }
+    }
+}
+
+/// One checked encounter of the stage. Built only by [`validate`]: its `x` lies inside the stage
+/// and is greater than the previous encounter's, and it holds at least one wave, each with at
+/// least one enemy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EncounterSpec {
+    /// The camera's left edge while the encounter is locked, in pixels.
+    pub x: f32,
+    /// The encounter's waves, in order; never empty.
+    pub waves: Vec<WaveSpec>,
+}
+
+/// Everything [`validate`] accepted, in the three shapes the game reads it in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CheckedTuning {
+    /// Every single value, `Copy`, read by fighters every tick.
+    pub values: TuningValues,
+    /// The endless wave list and the wave timing.
+    pub waves: WaveTuning,
+    /// The stage's encounters, left to right; never empty.
+    pub encounters: Vec<EncounterSpec>,
 }
 
 /// The checked `waves` section. Built only by [`validate`]; the list always holds at least one
@@ -1179,10 +1308,8 @@ pub fn warnings(values: &TuningValues) -> Vec<TuningWarning> {
 /// `specs/007-m4b-ashen-stand/contracts/tuning-data.md` and
 /// `specs/008-m5a-the-mood/contracts/tuning-data.md`; they are applied in file order, except
 /// that each enemy's token cost is compared with the pool once the `crowd` section has passed.
-pub fn validate(
-    raw: &RawTuning,
-    screen_height: f32,
-) -> Result<(TuningValues, WaveTuning), TuningError> {
+pub fn validate(raw: &RawTuning, screen: ScreenSize) -> Result<CheckedTuning, TuningError> {
+    let screen_height = screen.height;
     let hero = fighter(&raw.hero, HERO_SECTION)?;
     let invulnerability_time = non_negative(
         raw.invulnerability_time,
@@ -1287,8 +1414,14 @@ pub fn validate(
         magic,
         look,
         animation,
+        stage: stage_values(&raw.stage, screen.width)?,
     };
-    Ok((values, waves))
+    let encounters = encounters(&raw.stage, values.stage.stage_length, screen.width)?;
+    Ok(CheckedTuning {
+        values,
+        waves,
+        encounters,
+    })
 }
 
 /// Checks the keys every fighter has; `section` is its dotted path, used in field paths.
@@ -1366,14 +1499,15 @@ fn attack(raw: &RawAttack, path: &str) -> Result<AttackTuning, TuningError> {
     })
 }
 
-/// Checks the `waves` section.
-fn waves(raw: &RawWaves) -> Result<WaveTuning, TuningError> {
-    let list_path = field_path(WAVES_SECTION, LIST_KEY);
-    let entries = match &raw.list {
+/// Checks a list of waves read from `list_path` (`waves.list`, or an encounter's `waves`): an
+/// array holding at least one wave, each with whole numbers of grunts and brutes and at least one
+/// enemy.
+fn wave_list(raw: &RawList, list_path: &str) -> Result<Vec<WaveSpec>, TuningError> {
+    let entries = match raw {
         RawList::Entries(entries) => entries,
         RawList::NotArray(shown) => {
             return Err(invalid_value(
-                &list_path,
+                list_path,
                 shown.clone(),
                 "must be an array of waves".to_string(),
             ));
@@ -1381,14 +1515,14 @@ fn waves(raw: &RawWaves) -> Result<WaveTuning, TuningError> {
     };
     if entries.is_empty() {
         return Err(invalid_value(
-            &list_path,
+            list_path,
             "[]".to_string(),
             "must hold at least one wave".to_string(),
         ));
     }
     let mut list = Vec::with_capacity(entries.len());
     for (index, entry) in entries.iter().enumerate() {
-        let path = entry_path(index);
+        let path = indexed_path(list_path, index);
         let spec = WaveSpec {
             grunts: whole(entry.grunts, &path, GRUNTS_KEY, 0)?,
             brutes: whole(entry.brutes, &path, BRUTES_KEY, 0)?,
@@ -1402,6 +1536,97 @@ fn waves(raw: &RawWaves) -> Result<WaveTuning, TuningError> {
         }
         list.push(spec);
     }
+    Ok(list)
+}
+
+/// Checks the `stage` section's single values against the screen's `width`.
+fn stage_values(raw: &RawStage, width: f32) -> Result<StageTuning, TuningError> {
+    let stage_length = checked(
+        raw.stage_length,
+        STAGE_SECTION,
+        STAGE_LENGTH_KEY,
+        &format!("must be a finite number >= the screen width ({width})"),
+        |v| v >= width,
+    )?;
+    let camera_lead = checked(
+        raw.camera_lead,
+        STAGE_SECTION,
+        CAMERA_LEAD_KEY,
+        &format!("must be a finite number from 0 to the screen width ({width})"),
+        |v| (0.0..=width).contains(&v),
+    )?;
+    Ok(StageTuning {
+        stage_length,
+        camera_lead,
+        camera_smoothing: positive(raw.camera_smoothing, STAGE_SECTION, CAMERA_SMOOTHING_KEY)?,
+        potion_despawn_margin: non_negative(
+            raw.potion_despawn_margin,
+            STAGE_SECTION,
+            POTION_DESPAWN_MARGIN_KEY,
+        )?,
+        go_sign_distance: positive(raw.go_sign_distance, STAGE_SECTION, GO_SIGN_DISTANCE_KEY)?,
+    })
+}
+
+/// Checks `stage.encounters` against the checked `stage_length` and the screen's `width`.
+fn encounters(
+    raw: &RawStage,
+    stage_length: f32,
+    width: f32,
+) -> Result<Vec<EncounterSpec>, TuningError> {
+    let path = field_path(STAGE_SECTION, ENCOUNTERS_KEY);
+    let entries = match &raw.encounters {
+        RawEncounters::Entries(entries) => entries,
+        RawEncounters::NotArray(shown) => {
+            return Err(invalid_value(
+                &path,
+                shown.clone(),
+                "must be an array of encounters".to_string(),
+            ));
+        }
+    };
+    if entries.is_empty() {
+        return Err(invalid_value(
+            &path,
+            "[]".to_string(),
+            "must hold at least one encounter".to_string(),
+        ));
+    }
+    let last_x = stage_length - width;
+    let mut encounters: Vec<EncounterSpec> = Vec::with_capacity(entries.len());
+    for (index, entry) in entries.iter().enumerate() {
+        let entry_path = indexed_path(&path, index);
+        let x = checked(
+            entry.x,
+            &entry_path,
+            ENCOUNTER_X_KEY,
+            &format!(
+                "must be a finite number from 0 to {} - the screen width ({last_x})",
+                field_path(STAGE_SECTION, STAGE_LENGTH_KEY)
+            ),
+            |v| (0.0..=last_x).contains(&v),
+        )?;
+        if let Some(previous) = encounters.last()
+            && x <= previous.x
+        {
+            return Err(invalid_value(
+                &field_path(&entry_path, ENCOUNTER_X_KEY),
+                entry.x.to_string(),
+                format!(
+                    "must be greater than the previous encounter's x ({})",
+                    previous.x
+                ),
+            ));
+        }
+        let waves = wave_list(&entry.waves, &field_path(&entry_path, ENCOUNTER_WAVES_KEY))?;
+        encounters.push(EncounterSpec { x, waves });
+    }
+    Ok(encounters)
+}
+
+/// Checks the `waves` section.
+fn waves(raw: &RawWaves) -> Result<WaveTuning, TuningError> {
+    let list = wave_list(&raw.list, &field_path(WAVES_SECTION, LIST_KEY))?;
     let extra_grunts_per_wave = whole(
         raw.extra_grunts_per_wave,
         WAVES_SECTION,
@@ -1589,9 +1814,10 @@ fn enemy_section(kind: EnemyKind) -> String {
     field_path(ENEMIES_SECTION, kind_key(kind))
 }
 
-/// The path of one entry of `waves.list`, counted from 0 as in the file: `waves.list[2]`.
-fn entry_path(index: usize) -> String {
-    format!("{}[{index}]", field_path(WAVES_SECTION, LIST_KEY))
+/// The path of one entry of the list at `list_path`, counted from 0 as in the file:
+/// `waves.list[2]`, `stage.encounters[1]`.
+fn indexed_path(list_path: &str, index: usize) -> String {
+    format!("{list_path}[{index}]")
 }
 
 /// The dotted path of a key in a fighter's `attack` object, such as `enemies.grunt.attack.reach`.
@@ -1617,6 +1843,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
     let magic = object_field(&root, MAGIC_SECTION, MAGIC_SECTION)?;
     let look = object_field(&root, LOOK_SECTION, LOOK_SECTION)?;
     let animation = object_field(&root, ANIMATION_SECTION, ANIMATION_SECTION)?;
+    let stage = object_field(&root, STAGE_SECTION, STAGE_SECTION)?;
     Ok(RawTuning {
         hero: read_fighter(&hero, HERO_SECTION)?,
         invulnerability_time: number_in(&hero, HERO_SECTION, INVULNERABILITY_TIME_KEY)?,
@@ -1664,6 +1891,46 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
             breath_rate: number_in(&animation, ANIMATION_SECTION, BREATH_RATE_KEY)?,
             blend_time: number_in(&animation, ANIMATION_SECTION, BLEND_TIME_KEY)?,
         },
+        stage: read_stage(&stage)?,
+    })
+}
+
+/// Reads the `stage` section, including its encounters and each encounter's waves.
+fn read_stage(object: &VarDictionary) -> Result<RawStage, TuningError> {
+    let path = field_path(STAGE_SECTION, ENCOUNTERS_KEY);
+    let value = required(object, ENCOUNTERS_KEY, &path)?;
+    let encounters = match value.try_to::<VarArray>() {
+        Err(_) => RawEncounters::NotArray(value.to_string()),
+        Ok(array) => {
+            let mut entries = Vec::with_capacity(array.len());
+            for (index, item) in array.iter_shared().enumerate() {
+                let entry_path = indexed_path(&path, index);
+                let entry = item.try_to::<VarDictionary>().map_err(|_| {
+                    invalid_value(
+                        &entry_path,
+                        item.to_string(),
+                        "must be a JSON object".into(),
+                    )
+                })?;
+                entries.push(RawEncounter {
+                    x: number_in(&entry, &entry_path, ENCOUNTER_X_KEY)?,
+                    waves: list_in(
+                        &entry,
+                        ENCOUNTER_WAVES_KEY,
+                        &field_path(&entry_path, ENCOUNTER_WAVES_KEY),
+                    )?,
+                });
+            }
+            RawEncounters::Entries(entries)
+        }
+    };
+    Ok(RawStage {
+        stage_length: number_in(object, STAGE_SECTION, STAGE_LENGTH_KEY)?,
+        camera_lead: number_in(object, STAGE_SECTION, CAMERA_LEAD_KEY)?,
+        camera_smoothing: number_in(object, STAGE_SECTION, CAMERA_SMOOTHING_KEY)?,
+        potion_despawn_margin: number_in(object, STAGE_SECTION, POTION_DESPAWN_MARGIN_KEY)?,
+        go_sign_distance: number_in(object, STAGE_SECTION, GO_SIGN_DISTANCE_KEY)?,
+        encounters,
     })
 }
 
@@ -1708,7 +1975,7 @@ fn read_enemy(enemies: &VarDictionary, kind: EnemyKind) -> Result<RawEnemy, Tuni
 /// Reads the `waves` section, including its list.
 fn read_waves(object: &VarDictionary) -> Result<RawWaves, TuningError> {
     Ok(RawWaves {
-        list: list_in(object)?,
+        list: list_in(object, LIST_KEY, &field_path(WAVES_SECTION, LIST_KEY))?,
         extra_grunts_per_wave: number_in(object, WAVES_SECTION, EXTRA_GRUNTS_PER_WAVE_KEY)?,
         brute_every_waves: number_in(object, WAVES_SECTION, BRUTE_EVERY_WAVES_KEY)?,
         spawn_interval: number_in(object, WAVES_SECTION, SPAWN_INTERVAL_KEY)?,
@@ -1718,17 +1985,17 @@ fn read_waves(object: &VarDictionary) -> Result<RawWaves, TuningError> {
     })
 }
 
-/// Reads `waves.list`: an array of `{ grunts, brutes }` objects. Anything that is not an array is
-/// kept as text for [`validate`] to reject; an entry that is not an object is rejected here.
-fn list_in(waves: &VarDictionary) -> Result<RawList, TuningError> {
-    let path = field_path(WAVES_SECTION, LIST_KEY);
-    let value = required(waves, LIST_KEY, &path)?;
+/// Reads a list of waves (`waves.list`, or an encounter's `waves`) stored under `key`; `path` is
+/// its full path: an array of `{ grunts, brutes }` objects. Anything that is not an array is kept
+/// as text for [`validate`] to reject; an entry that is not an object is rejected here.
+fn list_in(object: &VarDictionary, key: &str, path: &str) -> Result<RawList, TuningError> {
+    let value = required(object, key, path)?;
     let Ok(array) = value.try_to::<VarArray>() else {
         return Ok(RawList::NotArray(value.to_string()));
     };
     let mut entries = Vec::with_capacity(array.len());
     for (index, item) in array.iter_shared().enumerate() {
-        let entry_path = entry_path(index);
+        let entry_path = indexed_path(path, index);
         let object = item.try_to::<VarDictionary>().map_err(|_| {
             invalid_value(
                 &entry_path,
@@ -1880,7 +2147,10 @@ mod tests {
     use super::*;
 
     // Valid values, deliberately different from the starting values in tuning.json.
-    const SCREEN: f32 = 720.0;
+    const SCREEN: ScreenSize = ScreenSize {
+        width: 1000.0,
+        height: 720.0,
+    };
     const TOP: f64 = 400.0;
     const BOTTOM: f64 = 650.0;
     const POOL: f64 = 3.0;
@@ -2003,6 +2273,39 @@ mod tests {
                 breath_rate: 0.3,
                 blend_time: 0.05,
             },
+            stage: RawStage {
+                stage_length: 4000.0,
+                camera_lead: 400.0,
+                camera_smoothing: 5.0,
+                potion_despawn_margin: 50.0,
+                go_sign_distance: 200.0,
+                encounters: RawEncounters::Entries(vec![
+                    raw_encounter(500.0, &[(2.0, 0.0)]),
+                    raw_encounter(2000.0, &[(1.0, 1.0), (3.0, 0.0)]),
+                    raw_encounter(3000.0, &[(4.0, 2.0)]),
+                ]),
+            },
+        }
+    }
+
+    /// One encounter of `stage.encounters` at `x` with the given `(grunts, brutes)` waves.
+    fn raw_encounter(x: f64, waves: &[(f64, f64)]) -> RawEncounter {
+        RawEncounter {
+            x,
+            waves: RawList::Entries(
+                waves
+                    .iter()
+                    .map(|&(grunts, brutes)| RawWave { grunts, brutes })
+                    .collect(),
+            ),
+        }
+    }
+
+    /// The raw encounters of a [`RawTuning`], to change one in a test.
+    fn encounters_of(raw: &mut RawTuning) -> &mut Vec<RawEncounter> {
+        match &mut raw.stage.encounters {
+            RawEncounters::Entries(entries) => entries,
+            RawEncounters::NotArray(_) => panic!("the test file has an encounter array"),
         }
     }
 
@@ -2042,7 +2345,8 @@ mod tests {
     }
 
     fn accepted(raw: &RawTuning) -> (TuningValues, WaveTuning) {
-        validate(raw, SCREEN).expect("should be accepted")
+        let checked = validate(raw, SCREEN).expect("should be accepted");
+        (checked.values, checked.waves)
     }
 
     /// Sets one number of a [`RawTuning`].
@@ -2911,5 +3215,171 @@ mod tests {
             wrong.animation.blend_time = bad;
             assert_eq!(rejected(wrong).field(), "animation.blend_time", "{bad}");
         }
+    }
+
+    #[test]
+    fn validate_accepts_the_stage_and_keeps_its_values() {
+        let checked = validate(&raw(), SCREEN).expect("should be accepted");
+        let stage = checked.values.stage();
+        assert_eq!(stage.stage_length(), 4000.0);
+        assert_eq!(stage.camera_lead(), 400.0);
+        assert_eq!(stage.camera_smoothing(), 5.0);
+        assert_eq!(stage.potion_despawn_margin(), 50.0);
+        assert_eq!(stage.go_sign_distance(), 200.0);
+        assert_eq!(
+            checked.encounters,
+            vec![
+                EncounterSpec {
+                    x: 500.0,
+                    waves: vec![WaveSpec {
+                        grunts: 2,
+                        brutes: 0
+                    }],
+                },
+                EncounterSpec {
+                    x: 2000.0,
+                    waves: vec![
+                        WaveSpec {
+                            grunts: 1,
+                            brutes: 1
+                        },
+                        WaveSpec {
+                            grunts: 3,
+                            brutes: 0
+                        },
+                    ],
+                },
+                EncounterSpec {
+                    x: 3000.0,
+                    waves: vec![WaveSpec {
+                        grunts: 4,
+                        brutes: 2
+                    }],
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn validate_stage_length_must_be_at_least_one_screen_width() {
+        let mut ok = raw();
+        ok.stage.stage_length = 1000.0;
+        encounters_of(&mut ok).truncate(1);
+        encounters_of(&mut ok)[0].x = 0.0;
+        assert!(validate(&ok, SCREEN).is_ok(), "exactly one screen");
+        for bad in [999.0, -1.0, f64::NAN, f64::INFINITY] {
+            let mut wrong = raw();
+            wrong.stage.stage_length = bad;
+            let error = rejected(wrong);
+            assert_eq!(error.field(), "stage.stage_length", "{bad}");
+            assert!(error.reason().contains("1000"), "{}", error.reason());
+        }
+    }
+
+    #[test]
+    fn validate_camera_lead_must_be_from_zero_to_one_screen_width() {
+        for ok_value in [0.0, 1000.0] {
+            let mut ok = raw();
+            ok.stage.camera_lead = ok_value;
+            assert!(validate(&ok, SCREEN).is_ok(), "{ok_value}");
+        }
+        for bad in [-1.0, 1000.5, f64::NAN] {
+            let mut wrong = raw();
+            wrong.stage.camera_lead = bad;
+            assert_eq!(rejected(wrong).field(), "stage.camera_lead", "{bad}");
+        }
+    }
+
+    #[test]
+    fn validate_camera_smoothing_and_go_distance_must_be_above_zero() {
+        let fields: [(&str, Setter); 2] = [
+            ("stage.camera_smoothing", |r, v| {
+                r.stage.camera_smoothing = v
+            }),
+            ("stage.go_sign_distance", |r, v| {
+                r.stage.go_sign_distance = v
+            }),
+        ];
+        for (path, set) in fields {
+            for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+                let mut wrong = raw();
+                set(&mut wrong, bad);
+                assert_eq!(rejected(wrong).field(), path, "{bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_potion_despawn_margin_may_be_zero_but_not_negative() {
+        let mut ok = raw();
+        ok.stage.potion_despawn_margin = 0.0;
+        assert!(validate(&ok, SCREEN).is_ok());
+        for bad in [-1.0, f64::NAN] {
+            let mut wrong = raw();
+            wrong.stage.potion_despawn_margin = bad;
+            assert_eq!(
+                rejected(wrong).field(),
+                "stage.potion_despawn_margin",
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn validate_encounters_must_be_a_non_empty_array() {
+        let mut not_array = raw();
+        not_array.stage.encounters = RawEncounters::NotArray("5".to_string());
+        assert_eq!(rejected(not_array).field(), "stage.encounters");
+        let mut empty = raw();
+        encounters_of(&mut empty).clear();
+        assert_eq!(rejected(empty).field(), "stage.encounters");
+    }
+
+    #[test]
+    fn validate_encounter_x_must_lie_inside_the_stage() {
+        let mut ok = raw();
+        encounters_of(&mut ok)[0].x = 0.0;
+        encounters_of(&mut ok)[2].x = 3000.0;
+        assert!(validate(&ok, SCREEN).is_ok(), "0 and stage_length - width");
+        for (index, bad) in [(0, -1.0), (2, 3000.5), (0, f64::NAN)] {
+            let mut wrong = raw();
+            encounters_of(&mut wrong)[index].x = bad;
+            let error = rejected(wrong);
+            assert_eq!(
+                error.field(),
+                format!("stage.encounters[{index}].x"),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn validate_encounter_x_must_be_strictly_increasing() {
+        for bad in [2000.0, 1999.0] {
+            let mut wrong = raw();
+            encounters_of(&mut wrong)[2].x = bad;
+            let error = rejected(wrong);
+            assert_eq!(error.field(), "stage.encounters[2].x", "{bad}");
+            assert!(error.reason().contains("2000"), "{}", error.reason());
+        }
+    }
+
+    #[test]
+    fn validate_encounter_waves_are_checked_like_the_wave_list() {
+        let mut no_waves = raw();
+        encounters_of(&mut no_waves)[1].waves = RawList::Entries(vec![]);
+        assert_eq!(rejected(no_waves).field(), "stage.encounters[1].waves");
+        let mut not_array = raw();
+        encounters_of(&mut not_array)[1].waves = RawList::NotArray("3".to_string());
+        assert_eq!(rejected(not_array).field(), "stage.encounters[1].waves");
+        let mut empty_wave = raw();
+        encounters_of(&mut empty_wave)[1] = raw_encounter(2000.0, &[(1.0, 0.0), (0.0, 0.0)]);
+        assert_eq!(rejected(empty_wave).field(), "stage.encounters[1].waves[1]");
+        let mut fraction = raw();
+        encounters_of(&mut fraction)[1] = raw_encounter(2000.0, &[(1.5, 0.0)]);
+        assert_eq!(
+            rejected(fraction).field(),
+            "stage.encounters[1].waves[0].grunts"
+        );
     }
 }

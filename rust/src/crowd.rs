@@ -453,7 +453,13 @@ mod tests {
         let bodies = [body(400.0, top + 2.0), body(400.0, top + 4.0)];
         let offsets = separate(&bodies, RADIUS, SCALE);
         for (b, o) in bodies.iter().zip(&offsets) {
-            let (_, y) = combat::clamp_to_area((b.x + o.0, b.y + o.1), 26.0, 1280.0, top, bottom);
+            let (_, y) = combat::clamp_to_area(
+                (b.x + o.0, b.y + o.1),
+                26.0,
+                crate::view::ViewSpan::new(0.0, 1280.0),
+                top,
+                bottom,
+            );
             assert!((top..=bottom).contains(&y), "{y}");
         }
     }
