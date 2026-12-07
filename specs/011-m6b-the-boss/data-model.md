@@ -24,10 +24,10 @@ Rules-side state is Rust; presentation reads it and holds none. Field names matc
 | --- | --- | --- | --- | --- |
 | `Entering` | – | no | fully inside the view from the right edge | `Deciding` |
 | `Deciding(pause)` | no | yes | pause runs out | by the choice rule: `Approaching` or `ChargeBackOff` |
-| `Approaching` | no | yes | target within `cleave.reach` and the depth tolerance | `Cleave` |
+| `Approaching` | no | yes | target within `cleave.reach` and the depth tolerance; or after `approach_max_time` | `Cleave`; or the choice rule again from far range |
 | `Cleave(attack)` | yes | yes | its wind-up, active and recovery times | `Deciding` (or phase shift if pending) |
-| `ChargeBackOff` | no | yes | at the edge farther from the target | `ChargeAlign` |
-| `ChargeAlign` | no | yes | at the target's depth (or 1 s cap) | `ChargeWindUp` (depth and direction locked) |
+| `ChargeBackOff` | yes | yes | at the edge farther from the target | `ChargeAlign` |
+| `ChargeAlign` | yes | yes | at the target's depth (or after `charge.align_max_time`) | `ChargeWindUp` (depth and direction locked) |
 | `ChargeWindUp(t)` | yes | yes | `charge.wind_up_time` | `Charging` |
 | `Charging(run)` | yes | yes | reaches the far edge | `ChargeStunned` |
 | `ChargeStunned(t)` | no | yes | `charge.stun_time` | `Deciding` (or phase shift) |

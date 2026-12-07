@@ -59,7 +59,9 @@ RNG). When it ends, a pure function picks the next attack (clarification Q3, FR-
   max_repeat times" is kept for the far-range roll, where the choice exists.
 
 `Approaching` walks toward the target (horizontal and vertical speeds from tuning) and starts the
-Cleave once the target is within the Cleave's reach and the lane's depth tolerance.
+Cleave once the target is within the Cleave's reach and the lane's depth tolerance. An approach that has
+not reached the target within `approach_max_time` ends in a new far-range choice, so a hero who
+keeps backing away still meets a Charge.
 
 The roll is passed in as a number, so the rule is tested with fixed rolls; the node draws it from
 Run's generator, as potion drops do.
@@ -74,7 +76,7 @@ covers three attacks.
 - `ChargeBackOff`: walk to the edge of the locked screen **farther from the target** (its own
   side; spec), at `charge.back_off_speed`, kept inside the view span.
 - `ChargeAlign`: move in depth to the target's depth at `charge.align_speed`; ends when aligned (or
-  after a cap of one second, to never stall).
+  after `charge.align_max_time`, so it never stalls; tuned like every timing, Principle IV).
 - `ChargeWindUp`: the depth and the direction are **locked** at its start; rim flare and lean;
   lasts `charge.wind_up_time`.
 - `Charging`: runs along the locked depth at `charge.speed` toward the far edge; never turns, never
@@ -90,17 +92,18 @@ warning always leaves the time to step out of the charge's depth band plus a tun
 
 ## R5. Armour and the stagger guard
 
-**Decision.** A pure `is_armoured(mode)`: true in `Cleave`, `ChargeWindUp`, `Charging`, `Summon`
-and `PhaseShift`. A hit while armoured does damage and plays the hit effects (`was_hit`, flash,
+**Decision.** A pure `is_armoured(mode)`: true in `Cleave`, `ChargeBackOff`, `ChargeAlign`,
+`ChargeWindUp`, `Charging`, `Summon` and `PhaseShift`. A hit while armoured does damage and plays the hit effects (`was_hit`, flash,
 freeze, shake) but no stun and no knockback.
 
-A hit in `Deciding`, `Approaching`, `ChargeBackOff`, `ChargeAlign` or `ChargeStunned` staggers
+A hit in `Deciding`, `Approaching` or `ChargeStunned` staggers
 (`Stunned` for `stun_time`, knockback reduced by `knockback_resistance`) **unless the stagger guard
 is up**. The guard (clarification Q1, FR-006) starts when a stagger ends and lasts
 `stagger_guard_time`: while it is up, hits do damage and effects only. After a stagger the boss goes
 back to `Deciding` with the pause it had left, so it attacks on schedule. Hits in `Entering` and
-`Dying` do nothing (not targetable). `ChargeBackOff` and `ChargeAlign` are not armoured: the boss is
-repositioning, and a hit there is the player's reward for reading the Charge early.
+`Dying` do nothing (not targetable). The whole Charge, from backing off to the end of the run,
+is one attack and is armoured (FR-006: hits never interrupt an attack); its punish window is
+`ChargeStunned` at the far edge.
 
 The planning notes did not include the guard; it comes from the spec's clarification.
 
@@ -119,7 +122,8 @@ pub trait SpellTarget {
 ```
 
 implemented by `Enemy` (as now: damage, knocked down), `TrainingDummy` (as now: slides) and `Boss`
-(damage only, never knocked down, armour irrelevant). One helper turns a node into the right `Gd`
+(damage only, never knocked down, armour irrelevant; nothing while `Entering` or
+`Dying`, as it cannot be hit then). One helper turns a node into the right `Gd`
 and calls the trait, so the spell's loop has no per-class branch. The dummy is included (the notes
 named only Enemy and Boss) because it is the third thing the spell hits today.
 
@@ -192,7 +196,7 @@ frame (so F5 applies), lifted on its death. The name is a presentation constant,
 **Decision.** A new `boss` section (contract: [tuning-data.md](contracts/tuning-data.md)), plus three
 `look` keys (`boss_phase_two_rim_color`, `boss_lean_degrees`, `boss_dim`) and the encounter `kind`.
 Every time > 0 except where 0 makes sense, weights ≥ 0 with at least one > 0 per phase, pause
-min ≤ max, `phase_threshold` in (0, 1), `max_repeat` ≥ 1, `summon_count` ≥ 0, and the Charge fairness
+min ≤ max, phase two's longest pause no longer than phase one's, `phase_threshold` in (0, 1), `max_repeat` ≥ 1, `summon_count` ≥ 0, and the Charge fairness
 rule (R4). The arena loads the same file, so it must hold the `boss` section too.
 
 ## R12. Debug keys

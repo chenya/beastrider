@@ -18,6 +18,7 @@ Starting values (the owner retunes them in the fairness playtest):
     "knockback_resistance": 0.7,
     "points": 500,
     "close_range": 220,
+    "approach_max_time": 3.0,
     "phase_threshold": 0.5,
     "max_repeat": 2,
     "stun_time": 0.5,
@@ -33,7 +34,7 @@ Starting values (the owner retunes them in the fairness playtest):
       "knockback_distance": 140, "knockback_time": 0.3
     },
     "charge": {
-      "back_off_speed": 220, "align_speed": 140, "wind_up_time": 0.8, "reaction_margin": 0.4,
+      "back_off_speed": 220, "align_speed": 140, "align_max_time": 1.0, "wind_up_time": 0.8, "reaction_margin": 0.4,
       "speed": 900, "damage": 35, "knockback_distance": 160, "knockback_time": 0.3,
       "stun_time": 1.4
     },
@@ -64,14 +65,15 @@ Starting values (the owner retunes them in the fairness playtest):
 | `phase_threshold` | > 0 and < 1 |
 | `max_repeat` | whole, ≥ 1 |
 | `summon_count` | whole, ≥ 0 |
-| `stun_time`, `phase_shift_time`, `summon_time`, `death_time`, `beat_time` | > 0 |
+| `stun_time`, `phase_shift_time`, `summon_time`, `death_time`, `beat_time`, `approach_max_time` | > 0 |
 | `stagger_guard_time` | ≥ 0 (0 allows a stun-lock; the owner's choice) |
 | `cleave.*` | as any fighter's `attack` object |
-| `charge.back_off_speed`, `align_speed`, `speed`, `wind_up_time`, `stun_time` | > 0 |
+| `charge.back_off_speed`, `align_speed`, `align_max_time`, `speed`, `wind_up_time`, `stun_time` | > 0 |
 | `charge.reaction_margin`, `damage`, `knockback_distance`, `knockback_time` | ≥ 0; knockback time > 0 while there is a distance |
 | `charge.wind_up_time` | ≥ `lane.depth_tolerance / hero.vertical_speed + charge.reaction_margin` (the fairness rule) |
 | `phase_one`, `phase_two`: `cleave_weight`, `charge_weight` | ≥ 0, not both 0 |
 | `phase_*.pause_min`, `pause_max` | > 0, min ≤ max |
+| `phase_two.pause_max` | ≤ `phase_one.pause_max` (phase two attacks more often, FR-007) |
 | `look.boss_phase_two_rim_color` | `#rrggbb` |
 | `look.boss_lean_degrees` | 0 to 45 |
 | `look.boss_dim` | 0 to 1 |

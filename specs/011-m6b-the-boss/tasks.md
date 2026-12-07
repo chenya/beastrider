@@ -78,10 +78,11 @@ in M6a at the end of this phase (the last encounter still runs waves).
   `entry_speed`, `close_range` "> 0"; `knockback_resistance` "0 to 1"; `points` "whole, ≥ 1";
   `phase_threshold` "> 0 and < 1"; `max_repeat` "whole, ≥ 1"; `summon_count` "whole, ≥ 0"; the
   stun, phase-shift, summon, death and beat times "> 0"; `stagger_guard_time` "≥ 0"; `cleave.*` as
-  any fighter's `attack`; the charge's speeds, wind-up and stun "> 0", margin, damage and knockback
+  any fighter's `attack`; the charge's speeds, `align_max_time`, wind-up and stun "> 0", margin, damage and knockback
   "≥ 0" with knockback time > 0 while there is a distance; the fairness rule "`charge.wind_up_time`
   ≥ `lane.depth_tolerance / hero.vertical_speed + charge.reaction_margin`"; each phase's weights
-  "≥ 0, not both 0" and pauses "> 0, min ≤ max"; the three `look` keys (`#rrggbb`, 0 to 45, 0 to
+  "≥ 0, not both 0" and pauses "> 0, min ≤ max"; "`phase_two.pause_max` ≤ `phase_one.pause_max`";
+  `approach_max_time` "> 0"; the three `look` keys (`#rrggbb`, 0 to 45, 0 to
   1); `stage.encounters[i].kind` `"waves"` (default) or `"boss"`, a boss with no `waves`, at most
   one boss and only last; every message names the field by path.
 - [ ] T004 [P] Write failing tests in `rust/src/crowd.rs`: while `reserve(id)` holds, `grant` gives
@@ -93,7 +94,7 @@ in M6a at the end of this phase (the last encounter still runs waves).
 - [ ] T006 [P] Write failing tests in `rust/src/magic.rs` for the spell's outcome per target (pure
   functions behind `SpellTarget`): an enemy is damaged and knocked down as today
   (`enemy_after_spell` unchanged); the boss is damaged and never knocked down in any mode; the dummy
-  slides as today.
+  slides as today; nothing happens to a boss that is entering or dying.
 
 ### Implementation (foundation)
 
@@ -186,12 +187,14 @@ dims; it can be hit.
 
 - [ ] T024 [P] [US2] Write failing tests in `rust/src/boss.rs` for the choice rule (R3) with fixed
   rolls: within `close_range` always Approach; beyond it Charge if the roll is under the phase's
-  charge share; after `max_repeat` same choices the other is forced; the roll's weights per phase.
+  charge share; after `max_repeat` same choices the other is forced; the roll's weights per phase; an approach
+  that runs out of `approach_max_time` makes a new far-range choice.
 - [ ] T025 [P] [US2] Write failing tests in `rust/src/boss.rs`: `Approaching` starts the Cleave only
   with the target within `cleave.reach` and the depth tolerance; the Cleave's attack box is in front
   only; a target out of depth or reach when it lands is not hit.
 - [ ] T026 [P] [US2] Write failing tests in `rust/src/boss.rs` for the Charge (R4): back-off goes to
-  the edge farther from the target; alignment moves to the target's depth; depth and direction are
+  the edge farther from the target; alignment moves to the target's depth and ends after `charge.align_max_time` even if the
+  target keeps moving in depth; depth and direction are
   locked from the wind-up on; the run stops exactly at the far edge by half width; a target in the
   path is hit once per charge; a target that left the depth band during the wind-up is never hit;
   the charge ends in `ChargeStunned` for `charge.stun_time`.
@@ -199,13 +202,13 @@ dims; it can be hit.
 ### Implementation (US2)
 
 - [ ] T027 [US2] Implement `Deciding` (pause from the phase's range with Run's generator), the choice
-  rule and `Approaching` in `rust/src/boss.rs`. T024 passes.
+  rule and `Approaching` (with its time limit) in `rust/src/boss.rs`. T024 passes.
 - [ ] T028 [US2] Implement the Cleave with the shared `AttackTimer` and `resolve_attack`, hit stop on
   a landed blow. T025 passes.
 - [ ] T029 [US2] Implement `ChargeBackOff`, `ChargeAlign`, `ChargeWindUp`, `Charging` (body box as
   attack box, one hit per target, knockback along the run) and `ChargeStunned`. T026 passes.
 - [ ] T030 [US2] Implement `Summon` (sends `boss.summon_count` grunts through the director's
-  one-off spawns, from both edges) for use by phase two; `telegraph()` (0 to 1 through the Cleave's
+  one-off spawns, alternating the left and right edges) for use by phase two; `telegraph()` (0 to 1 through the Cleave's
   wind-up, the Charge's wind-up and the phase shift).
 - [ ] T031 [US2] In `godot/world/boss_body.gd`: rim flare by `telegraph()`, and a lean of the
   `Shape` toward the facing by `telegraph() × look.boss_lean_degrees`.
@@ -226,9 +229,9 @@ dims; it can be hit.
 ### Tests first (US3)
 
 - [ ] T033 [P] [US3] Write failing tests in `rust/src/boss.rs`: `is_armoured` is true exactly in
-  `Cleave`, `ChargeWindUp`, `Charging`, `Summon`, `PhaseShift`; a hit while armoured damages but
-  never stuns or moves; a hit in `Deciding`, `Approaching`, `ChargeBackOff`, `ChargeAlign` or
-  `ChargeStunned` staggers (`stun_time`), then the guard runs `stagger_guard_time` during which hits
+  `Cleave`, `ChargeBackOff`, `ChargeAlign`, `ChargeWindUp`, `Charging`, `Summon`, `PhaseShift`; a hit while armoured damages but
+  never stuns or moves; a hit in `Deciding`, `Approaching` or `ChargeStunned`
+  staggers (`stun_time`), then the guard runs `stagger_guard_time` during which hits
   only damage; after a stagger `Deciding` resumes with the pause it had left.
 - [ ] T034 [P] [US3] Write failing tests in `rust/src/boss.rs` for phases (R7): crossing the
   threshold in phase One while not armoured starts `PhaseShift` at once; while armoured, when the
@@ -238,7 +241,7 @@ dims; it can be hit.
 ### Implementation (US3)
 
 - [ ] T035 [US3] Implement armour, staggers and the guard in `Boss::take_hit`, and `SpellTarget for
-  Boss` (damage only, never knocked down). T033 passes, and T006's boss case.
+  Boss` (damage only, never knocked down; nothing while `Entering` or `Dying`). T033 passes, and T006's boss case.
 - [ ] T036 [US3] Implement the phase switch, `PhaseShift` and the Summon after it. T034 passes.
 - [ ] T037 [US3] Reserve the attack tokens through the director on entering an armoured mode and
   release them on leaving it (and on dying).

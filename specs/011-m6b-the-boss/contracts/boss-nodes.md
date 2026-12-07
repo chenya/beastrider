@@ -11,7 +11,7 @@ In `World` and `team_enemies`. Exports: none (the `Stage` sets the director when
 #[signal] fn was_hit(direction: f32, strength: f32);   // as every fighter, for flash and shake
 #[signal] fn boss_defeated();                          // once, when it starts dying
 
-#[func] fn state() -> BossStatus;        // Entering 0, Idle 1 (Deciding/Approaching/repositioning),
+#[func] fn state() -> BossStatus;        // Entering 0, Idle 1 (Deciding, Approaching),
                                          // Attacking 2, Stunned 3, PhaseShift 4, Summon 5, Dying 6
 #[func] fn phase() -> i64;               // 1 or 2
 #[func] fn health() -> f32;
@@ -27,7 +27,7 @@ In `World` and `team_enemies`. Exports: none (the `Stage` sets the director when
 
 pub fn take_hit(&mut self, hit: &Hit<InstanceId>);
 pub fn set_director(&mut self, director: Gd<WaveDirector>);
-impl SpellTarget for Boss { fn take_spell(&mut self, damage: f32, from_x: f32); }
+impl SpellTarget for Boss { fn take_spell(&mut self, damage: f32, from_x: f32); } // damage only; nothing while entering or dying
 ```
 
 It steps in `physics_process` like every fighter: skips during the impact and cast freezes, keeps

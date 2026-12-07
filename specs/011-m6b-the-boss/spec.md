@@ -335,8 +335,8 @@ Gate.
   choice.
 - **The lean** is the whole silhouette tilting during a warning, as M5a's knocked-down enemies
   flatten; it is not cutout animation (out of scope).
-- **The darkening** is a slight, tuned dimming of the scene while the boss fight is on, lifted on
-  Stage Clear; it is presentation and keeps M5a's look otherwise.
+- **The darkening** is a slight, tuned strengthening of the vignette (the screen's dark edges)
+  while the boss is alive, lifted when it falls; it is presentation and keeps M5a's look otherwise.
 - **The Charge's edge**: the boss backs off to the edge on its own side, away from the hero, so it
   runs the longest way across the screen.
 - **The boss's size, colours and rim** follow M5a's enemy silhouettes, larger; its hurtbox is a
