@@ -17,6 +17,19 @@ list as given by the owner in the `/speckit-specify` request)
 > constitution (the Rust/GDScript split, types over strings) and from the owner's acceptance check
 > 12, not choices made by this spec. Every *how* is left to the plan.
 
+## Clarifications
+
+### Session 2026-12-07
+
+- Q: Can the hero keep the boss staggered for ever by hitting it between attacks? → A: No. After a
+  stagger the boss ignores further staggers for a tuned time and starts its next attack on
+  schedule; hits still do damage.
+- Q: When the boss falls while summoned grunts are alive, what happens to them? → A: They fall
+  with it, for no points or kills, and Stage Clear follows the boss's death at once.
+- Q: How does the boss choose between Cleave and Charge? → A: By distance: after its pause it walks
+  towards the hero and Cleaves once the hero is within reach, and prefers the Charge when the hero
+  is far away; tuned per-phase weights bias the mix (phase two charges more).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The Ash Warlord arrives (Priority: P1)
@@ -102,12 +115,13 @@ grunts while the boss attacks.
 1. **Given** the boss is mid-attack, **When** the hero hits it, **Then** it takes damage with the
    usual flash, impact freeze and shake, and its attack continues unchanged.
 2. **Given** the boss is between attacks, **When** the hero hits it, **Then** it takes damage and
-   is staggered for a brief, tuned time.
+   is staggered for a brief, tuned time; **When** the hero keeps hitting it, **Then** further hits
+   do damage but no longer stagger it for a tuned time, and it starts its next attack on schedule.
 3. **Given** the hero casts the spell, **Then** the boss takes the spell's damage and is not
    knocked down.
 4. **Given** the boss's health falls to half or below, **Then** it enters phase two exactly once:
-   brighter rim, shorter pauses between attacks, one Summon of two grunts, and Charges chosen more
-   often than in phase one.
+   brighter rim, shorter pauses between attacks, one Summon of two grunts, and, with the hero far
+   away, Charges chosen more often than in phase one.
 5. **Given** summoned grunts are on screen, **When** the boss is mid-attack, **Then** no grunt
    attacks; they wait, and attack again only once the boss's attack is over.
 
@@ -186,8 +200,8 @@ Gate.
   that attack; the phase change (and its Summon) begins when the attack ends.
 - **A hit that would cross the threshold and kill at once**: the boss dies; no phase change or
   Summon plays.
-- **Summoned grunts when the boss falls**: they fall with it (with no points), so Stage Clear
-  follows the boss's death.
+- **Summoned grunts when the boss falls** (clarified): they fall with it, with no points or kills,
+  so Stage Clear follows the boss's death at once.
 - **The spell during an attack**: damages it; the attack continues.
 - **Impact and cast freezes**: the boss's timings pause like everyone else's.
 - **Death of the hero and the boss on the same frame**: the hero's fall wins; Game Over shows, as
@@ -224,22 +238,29 @@ Gate.
   time the hero needs to walk out of the charge's depth band at its tuned vertical speed, plus a
   tuned reaction margin.
 - **FR-006**: Hits on the boss during an attack MUST do damage and play the hit effects but MUST
-  NOT stun, knock back or interrupt it; hits between attacks MUST stagger it for a tuned time. The
-  spell MUST damage it and MUST NOT knock it down.
+  NOT stun, knock back or interrupt it; hits between attacks MUST stagger it for a tuned time.
+  After a stagger, the boss MUST ignore further staggers for a tuned guard time and start its next
+  attack on schedule, so it can never be stun-locked; hits during the guard still do damage and
+  play the hit effects (clarified). The spell MUST damage it and MUST NOT knock it down.
+- **FR-006a**: After each pause the boss MUST choose its attack by distance (clarified): within a
+  tuned close range it walks in and Cleaves; beyond it, it Charges or walks in to Cleave by tuned
+  per-phase weights, so the player can learn "close means Cleave, far may mean Charge". The Summon
+  is never part of this choice.
 - **FR-007**: At or below a tuned health threshold (half by default) the boss MUST enter phase two
   exactly once: a brighter rim, shorter tuned pauses between attacks, one Summon, and Charges
   chosen more often than in phase one (per-phase tuned weights).
 - **FR-008**: While the boss is mid-attack, summoned grunts MUST NOT start an attack; they wait as
   grunts already do when they hold no turn.
 - **FR-009**: At zero health the boss MUST flash, sink and fade, the action MUST freeze for a beat,
-  any remaining summoned grunts fall with it (no points), and Stage Clear MUST show score, kills,
+  any remaining summoned grunts MUST fall with it (no points, no kills; clarified), and Stage Clear
+  MUST follow at once, showing score, kills,
   time, the session best and "Ash Warlord defeated". Defeating it adds its tuned points to the
   score and counts as a kill.
 - **FR-010**: The hero's death in the boss fight MUST show Game Over as before; R MUST restart the
   stage from its start in under two seconds, with the boss ready again at full health.
 - **FR-011**: The boss's health, each attack's damage and knockback, wind-up and warning times,
-  charge speed, stun windows (after a Charge and between attacks), pauses between attacks and
-  attack weights per phase, phase threshold, summon count and points MUST come from the tuning
+  charge speed, stun windows (after a Charge and between attacks), the stagger guard time, pauses between attacks and
+  attack weights per phase, the close range, phase threshold, summon count and points MUST come from the tuning
   data, checked on load, and applied live by F5 (the M2a reload rules, all or nothing); a bad value
   MUST be rejected with a message naming the field.
 - **FR-012**: F11 MUST move the hero and the camera to the boss encounter, which then starts; F12
@@ -279,11 +300,14 @@ Gate.
   every time.
 - **SC-003**: Every Charge's warning lasts at least the time the hero needs to leave the charge's
   depth band plus the tuned reaction margin; every Charge ends with a stun during which hits land.
-- **SC-004**: Over 30 hits during attacks, 0 interrupt or move the boss; over 10 hits between
-  attacks, each staggers it; the spell never knocks it down.
+- **SC-004**: Over 30 hits during attacks, 0 interrupt or move the boss; over 10 first hits between
+  attacks, each staggers it; with the hero attacking non-stop between attacks, the boss still
+  starts an attack within its tuned pause plus one stagger and the guard time, every time; the
+  spell never knocks it down.
 - **SC-005**: Phase two begins exactly once per fight, at the threshold, with exactly one Summon of
   the tuned number of grunts; in phase two the pause between attacks is shorter and Charges make up
-  a larger share of attacks than in phase one (measured over 20 attacks each).
+  a larger share of attacks started with the hero far away than in phase one (measured over 20
+  attacks each); with the hero within close range the boss Cleaves every time.
 - **SC-006**: While the boss is mid-attack, summoned grunts start 0 attacks.
 - **SC-007**: Each boss defeat leads to Stage Clear showing "Ash Warlord defeated" with correct
   score, kills and time; each hero death to Game Over; R restarts in under two seconds, 10 times
@@ -305,9 +329,10 @@ Gate.
 - **The boss replaces the final encounter's waves**: the stage data marks its last encounter as
   the boss encounter; its position stays where M6a put it, at the stage's right end. The other
   three encounters are unchanged.
-- **Attack choice**: in each phase the boss picks Cleave or Charge by tuned weights after each
-  pause; the Summon happens only once, at the start of phase two, and is not part of the choice.
-  Phase one uses only Cleave and Charge.
+- **Attack choice** (clarified): after each pause the boss chooses by distance (FR-006a): close,
+  it Cleaves; far, it Charges or walks in to Cleave by tuned per-phase weights, phase two favouring
+  the Charge. The Summon happens only once, at the start of phase two, and is not part of the
+  choice.
 - **The lean** is the whole silhouette tilting during a warning, as M5a's knocked-down enemies
   flatten; it is not cutout animation (out of scope).
 - **The darkening** is a slight, tuned dimming of the scene while the boss fight is on, lifted on
