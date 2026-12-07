@@ -374,7 +374,7 @@ overlay shows where the camera and the stage are.
   the project) and add a "Found while implementing" section to `research.md`.
 - [X] T046 (owner) Playtest: play the stage three times from the start without F10 (quickstart 19,
   SC-001); record the owner's verdict.
-- [ ] T047 Update `docs/project-brief.md` and the live brief: M6 split into M6a (done) and M6b (the
+- [X] T047 Update `docs/project-brief.md` and the live brief: M6 split into M6a (done) and M6b (the
   boss), the status line, and the owner's verdict; then commit by logical change and show
   `git log --oneline -n 5`.
 
