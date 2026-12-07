@@ -18,6 +18,13 @@ extends Node
 @export var ambient: CanvasModulate
 ## The full-screen vignette rectangle, drawn with [code]vignette.gdshader[/code].
 @export var vignette: ColorRect
+## The stage's far landmarks, tinted with the far landform's tone; empty in Ashen Stand. Their
+## shapes are white, so the tint is their colour.
+@export var landmarks_far: CanvasItem
+## The stage's middle landmarks, tinted with the middle landform's tone; empty in Ashen Stand.
+@export var landmarks_middle: CanvasItem
+## The stage's near landmarks, tinted with the near landform's tone; empty in Ashen Stand.
+@export var landmarks_near: CanvasItem
 
 
 func _ready() -> void:
@@ -39,6 +46,13 @@ func _apply() -> void:
 	landform_far.color = Tuning.landform_far()
 	landform_middle.color = Tuning.landform_middle()
 	landform_near.color = Tuning.landform_near()
+	for pair: Array in [
+		[landmarks_far, Tuning.landform_far()],
+		[landmarks_middle, Tuning.landform_middle()],
+		[landmarks_near, Tuning.landform_near()],
+	]:
+		if pair[0] != null:
+			(pair[0] as CanvasItem).modulate = pair[1]
 	ambient.color = Tuning.ambient()
 	var vignette_material := vignette.material as ShaderMaterial
 	vignette_material.set_shader_parameter(&"strength", Tuning.vignette_strength())

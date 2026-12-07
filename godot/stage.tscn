@@ -1,0 +1,519 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/screen_shake.gd" id="1_tevui"]
+[ext_resource type="Shader" path="res://world/sky.gdshader" id="2_q1fqd"]
+[ext_resource type="Script" path="res://world/ground.gd" id="3_2ca7c"]
+[ext_resource type="PackedScene" path="res://world/torch.tscn" id="4_3uafb"]
+[ext_resource type="PackedScene" path="res://world/hero.tscn" id="5_usvpt"]
+[ext_resource type="Script" path="res://world/look_applier.gd" id="6_xu6hf"]
+[ext_resource type="PackedScene" path="res://world/grunt.tscn" id="7_nwiv4"]
+[ext_resource type="PackedScene" path="res://world/brute.tscn" id="8_3alpg"]
+[ext_resource type="PackedScene" path="res://world/potion.tscn" id="9_8go55"]
+[ext_resource type="Script" path="res://debug/debug_markers.gd" id="10_xsfcc"]
+[ext_resource type="Script" path="res://debug/debug_hitboxes.gd" id="11_kht6t"]
+[ext_resource type="Shader" path="res://ui/vignette.gdshader" id="12_282u1"]
+[ext_resource type="Theme" path="res://ui/palette.tres" id="13_ole1w"]
+[ext_resource type="Script" path="res://ui/fps_label.gd" id="14_rkq2h"]
+[ext_resource type="Script" path="res://ui/health_bar.gd" id="15_a2gv8"]
+[ext_resource type="Script" path="res://ui/magic_meter.gd" id="16_jrlkk"]
+[ext_resource type="Script" path="res://ui/kills_label.gd" id="17_d2l4i"]
+[ext_resource type="Script" path="res://ui/score_label.gd" id="18_i6ywm"]
+[ext_resource type="Script" path="res://ui/wave_banner.gd" id="19_5rai2"]
+[ext_resource type="Script" path="res://ui/go_sign.gd" id="20_ysy03"]
+[ext_resource type="Script" path="res://ui/spell_flash.gd" id="21_hfd5n"]
+[ext_resource type="Script" path="res://ui/end_screen.gd" id="22_534wv"]
+[ext_resource type="Script" path="res://debug/debug_overlay.gd" id="23_fqutd"]
+[ext_resource type="PackedScene" path="res://world/training_dummy.tscn" id="24_0057m"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1u8w0"]
+shader = ExtResource("2_q1fqd")
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_0odxb"]
+light_mode = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lswn8"]
+shader = ExtResource("12_282u1")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7mycd"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0.6)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="Main" type="Node2D" unique_id=1385241709]
+
+[node name="StageCamera" type="StageCamera" parent="." unique_id=1453586647]
+anchor_mode = 0
+script = ExtResource("1_tevui")
+
+[node name="Sky" type="CanvasLayer" parent="." unique_id=437323197]
+layer = -2
+
+[node name="SkyRect" type="ColorRect" parent="Sky" unique_id=341591799]
+material = SubResource("ShaderMaterial_1u8w0")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Landforms" type="CanvasLayer" parent="." unique_id=1797292590]
+layer = -1
+follow_viewport_enabled = true
+
+[node name="FarBand" type="Parallax2D" parent="Landforms" unique_id=994490499]
+scroll_scale = Vector2(0.25, 1)
+repeat_size = Vector2(2560, 0)
+
+[node name="Far" type="Polygon2D" parent="Landforms/FarBand" unique_id=543716792]
+polygon = PackedVector2Array(0, 362, 64, 364, 128, 351, 192, 355, 256, 363, 320, 356, 384, 350, 448, 339, 512, 317, 576, 319, 640, 336, 704, 339, 768, 344, 832, 350, 896, 345, 960, 355, 1024, 373, 1088, 367, 1152, 354, 1216, 345, 1280, 328, 1344, 326, 1408, 339, 1472, 335, 1536, 327, 1600, 334, 1664, 340, 1728, 351, 1792, 373, 1856, 371, 1920, 354, 1984, 351, 2048, 346, 2112, 340, 2176, 345, 2240, 335, 2304, 317, 2368, 323, 2432, 336, 2496, 345, 2560, 362, 2560, 470, 0, 470)
+
+[node name="FarLandmarks" type="Parallax2D" parent="Landforms" unique_id=1212000528]
+scroll_scale = Vector2(0.25, 1)
+
+[node name="Tower1" type="Node2D" parent="Landforms/FarLandmarks" unique_id=1211357530]
+position = Vector2(960, 362)
+
+[node name="@Polygon2D@2" type="Polygon2D" parent="Landforms/FarLandmarks/Tower1" unique_id=1928480027]
+polygon = PackedVector2Array(-38, 0, -38, -161, -23, -161, -20, -176, -8, -164, 4, -186, 12, -168, 22, -170, 30, -146, 38, -150, 38, 0)
+
+[node name="Gate2" type="Node2D" parent="Landforms/FarLandmarks" unique_id=607557780]
+position = Vector2(1380, 360)
+scale = Vector2(1.3, 1.3)
+
+[node name="@Polygon2D@3" type="Polygon2D" parent="Landforms/FarLandmarks/Gate2" unique_id=952801111]
+polygon = PackedVector2Array(-70, 0, -70, -120, -80, -128, -40, -140, -10, -132, -10, -124, -48, -118, -48, 0)
+
+[node name="@Polygon2D@4" type="Polygon2D" parent="Landforms/FarLandmarks/Gate2" unique_id=331617152]
+polygon = PackedVector2Array(30, 0, 30, -104, 24, -110, 50, -116, 58, -108, 52, -100, 52, 0)
+
+[node name="Stone3" type="Node2D" parent="Landforms/FarLandmarks" unique_id=114177604]
+position = Vector2(1820, 358)
+scale = Vector2(1.4, 1.4)
+
+[node name="@Polygon2D@5" type="Polygon2D" parent="Landforms/FarLandmarks/Stone3" unique_id=1580142831]
+polygon = PackedVector2Array(-14, 0, -18, -40, -12, -78, 0, -86, 10, -74, 16, -36, 14, 0)
+
+[node name="Stone4" type="Node2D" parent="Landforms/FarLandmarks" unique_id=1482479616]
+position = Vector2(1880, 360)
+
+[node name="@Polygon2D@6" type="Polygon2D" parent="Landforms/FarLandmarks/Stone4" unique_id=961271808]
+polygon = PackedVector2Array(-14, 0, -18, -40, -12, -78, 0, -86, 10, -74, 16, -36, 14, 0)
+
+[node name="MiddleBand" type="Parallax2D" parent="Landforms" unique_id=1698893484]
+scroll_scale = Vector2(0.5, 1)
+repeat_size = Vector2(2560, 0)
+
+[node name="Middle" type="Polygon2D" parent="Landforms/MiddleBand" unique_id=881748752]
+polygon = PackedVector2Array(0, 398, 64, 386, 128, 372, 192, 359, 256, 362, 320, 378, 384, 372, 448, 379, 512, 383, 576, 399, 640, 397, 704, 375, 768, 370, 832, 365, 896, 375, 960, 365, 1024, 366, 1088, 381, 1152, 393, 1216, 401, 1280, 380, 1344, 378, 1408, 375, 1472, 374, 1536, 366, 1600, 355, 1664, 376, 1728, 386, 1792, 396, 1856, 385, 1920, 382, 1984, 389, 2048, 377, 2112, 369, 2176, 353, 2240, 368, 2304, 381, 2368, 384, 2432, 386, 2496, 383, 2560, 398, 2560, 470, 0, 470)
+
+[node name="MiddleLandmarks" type="Parallax2D" parent="Landforms" unique_id=316395636]
+scroll_scale = Vector2(0.5, 1)
+
+[node name="Wall1" type="Node2D" parent="Landforms/MiddleLandmarks" unique_id=1635158650]
+position = Vector2(570, 386)
+
+[node name="@Polygon2D@7" type="Polygon2D" parent="Landforms/MiddleLandmarks/Wall1" unique_id=170746325]
+polygon = PackedVector2Array(-90, 0, -90, -50, -70, -58, -60, -44, -40, -62, -20, -55, 0, -70, 10, -48, 30, -52, 45, -30, 70, -34, 90, -20, 90, 0)
+
+[node name="Tree2" type="Node2D" parent="Landforms/MiddleLandmarks" unique_id=148677514]
+position = Vector2(1690, 388)
+scale = Vector2(0.8, 0.8)
+
+[node name="@Polygon2D@8" type="Polygon2D" parent="Landforms/MiddleLandmarks/Tree2" unique_id=1943442663]
+polygon = PackedVector2Array(-18, 0, -10, -110, -44, -148, -50, -160, -40, -158, -8, -126, -4, -178, -18, -204, -14, -207, 0, -184, 6, -220, 12, -220, 10, -174, 32, -196, 38, -192, 14, -148, 10, -90, 18, 0)
+
+[node name="Stone3" type="Node2D" parent="Landforms/MiddleLandmarks" unique_id=788598649]
+position = Vector2(1880, 386)
+scale = Vector2(1.1, 1.1)
+
+[node name="@Polygon2D@9" type="Polygon2D" parent="Landforms/MiddleLandmarks/Stone3" unique_id=494110231]
+polygon = PackedVector2Array(-14, 0, -18, -40, -12, -78, 0, -86, 10, -74, 16, -36, 14, 0)
+
+[node name="Gate4" type="Node2D" parent="Landforms/MiddleLandmarks" unique_id=588576626]
+position = Vector2(3190, 388)
+scale = Vector2(1.6, 1.6)
+
+[node name="@Polygon2D@10" type="Polygon2D" parent="Landforms/MiddleLandmarks/Gate4" unique_id=139673605]
+polygon = PackedVector2Array(-70, 0, -70, -120, -80, -128, -40, -140, -10, -132, -10, -124, -48, -118, -48, 0)
+
+[node name="@Polygon2D@11" type="Polygon2D" parent="Landforms/MiddleLandmarks/Gate4" unique_id=1864451501]
+polygon = PackedVector2Array(30, 0, 30, -104, 24, -110, 50, -116, 58, -108, 52, -100, 52, 0)
+
+[node name="NearBand" type="Parallax2D" parent="Landforms" unique_id=1208975149]
+scroll_scale = Vector2(0.75, 1)
+repeat_size = Vector2(2560, 0)
+
+[node name="Near" type="Polygon2D" parent="Landforms/NearBand" unique_id=1895930340]
+polygon = PackedVector2Array(0, 421, 64, 411, 128, 414, 192, 411, 256, 404, 320, 397, 384, 408, 448, 418, 512, 412, 576, 416, 640, 416, 704, 411, 768, 398, 832, 401, 896, 413, 960, 409, 1024, 414, 1088, 419, 1152, 418, 1216, 404, 1280, 399, 1344, 409, 1408, 406, 1472, 409, 1536, 416, 1600, 423, 1664, 412, 1728, 402, 1792, 408, 1856, 404, 1920, 404, 1984, 409, 2048, 422, 2112, 419, 2176, 407, 2240, 411, 2304, 406, 2368, 401, 2432, 402, 2496, 416, 2560, 421, 2560, 470, 0, 470)
+
+[node name="NearLandmarks" type="Parallax2D" parent="Landforms" unique_id=73995694]
+scroll_scale = Vector2(0.75, 1)
+
+[node name="Tree1" type="Node2D" parent="Landforms/NearLandmarks" unique_id=991423164]
+position = Vector2(114, 412)
+
+[node name="@Polygon2D@12" type="Polygon2D" parent="Landforms/NearLandmarks/Tree1" unique_id=561758145]
+polygon = PackedVector2Array(-18, 0, -10, -110, -44, -148, -50, -160, -40, -158, -8, -126, -4, -178, -18, -204, -14, -207, 0, -184, 6, -220, 12, -220, 10, -174, 32, -196, 38, -192, 14, -148, 10, -90, 18, 0)
+
+[node name="Tree2" type="Node2D" parent="Landforms/NearLandmarks" unique_id=106731228]
+position = Vector2(1200, 410)
+
+[node name="@Polygon2D@13" type="Polygon2D" parent="Landforms/NearLandmarks/Tree2" unique_id=1722355741]
+polygon = PackedVector2Array(-18, 0, -10, -110, -44, -148, -50, -160, -40, -158, -8, -126, -4, -178, -18, -204, -14, -207, 0, -184, 6, -220, 12, -220, 10, -174, 32, -196, 38, -192, 14, -148, 10, -90, 18, 0)
+
+[node name="Skulls3" type="Node2D" parent="Landforms/NearLandmarks" unique_id=494890363]
+position = Vector2(2490, 414)
+scale = Vector2(1.3, 1.3)
+
+[node name="@Polygon2D@14" type="Polygon2D" parent="Landforms/NearLandmarks/Skulls3" unique_id=106696725]
+polygon = PackedVector2Array(-3, 0, -3, -90, -14, -92, -14, -96, -3, -96, -4, -104, -9, -108, -9, -116, -4, -121, 4, -121, 9, -116, 9, -108, 4, -104, 3, -96, 14, -96, 14, -92, 3, -90, 3, 0)
+
+[node name="Wall4" type="Node2D" parent="Landforms/NearLandmarks" unique_id=755768615]
+position = Vector2(2680, 414)
+scale = Vector2(1.2, 1.2)
+
+[node name="@Polygon2D@15" type="Polygon2D" parent="Landforms/NearLandmarks/Wall4" unique_id=813603287]
+polygon = PackedVector2Array(-90, 0, -90, -50, -70, -58, -60, -44, -40, -62, -20, -55, 0, -70, 10, -48, 30, -52, 45, -30, 70, -34, 90, -20, 90, 0)
+
+[node name="Tree5" type="Node2D" parent="Landforms/NearLandmarks" unique_id=720986497]
+position = Vector2(3760, 412)
+scale = Vector2(0.9, 0.9)
+
+[node name="@Polygon2D@16" type="Polygon2D" parent="Landforms/NearLandmarks/Tree5" unique_id=586979328]
+polygon = PackedVector2Array(-18, 0, -10, -110, -44, -148, -50, -160, -40, -158, -8, -126, -4, -178, -18, -204, -14, -207, 0, -184, 6, -220, 12, -220, 10, -174, 32, -196, 38, -192, 14, -148, 10, -90, 18, 0)
+
+[node name="Stone6" type="Node2D" parent="Landforms/NearLandmarks" unique_id=1856381962]
+position = Vector2(4540, 414)
+scale = Vector2(1.2, 1.2)
+
+[node name="@Polygon2D@17" type="Polygon2D" parent="Landforms/NearLandmarks/Stone6" unique_id=2117396974]
+polygon = PackedVector2Array(-14, 0, -18, -40, -12, -78, 0, -86, 10, -74, 16, -36, 14, 0)
+
+[node name="Ground" type="Polygon2D" parent="." unique_id=1569847067]
+script = ExtResource("3_2ca7c")
+spans_stage = true
+
+[node name="Stage" type="Stage" parent="." unique_id=445172733 node_paths=PackedStringArray("camera", "director", "world")]
+camera = NodePath("../StageCamera")
+director = NodePath("../WaveDirector")
+world = NodePath("../World")
+
+[node name="GroundLandmarks" type="Node2D" parent="." unique_id=1768388456]
+
+[node name="Stone1" type="Node2D" parent="GroundLandmarks" unique_id=300035020]
+position = Vector2(1500, 430)
+scale = Vector2(0.9, 0.9)
+
+[node name="@Polygon2D@18" type="Polygon2D" parent="GroundLandmarks/Stone1" unique_id=42954052]
+color = Color(0.09, 0.05, 0.04, 1)
+polygon = PackedVector2Array(-14, 0, -18, -40, -12, -78, 0, -86, 10, -74, 16, -36, 14, 0)
+
+[node name="Skulls2" type="Node2D" parent="GroundLandmarks" unique_id=1619660351]
+position = Vector2(2950, 430)
+
+[node name="@Polygon2D@19" type="Polygon2D" parent="GroundLandmarks/Skulls2" unique_id=1097572576]
+color = Color(0.09, 0.05, 0.04, 1)
+polygon = PackedVector2Array(-3, 0, -3, -90, -14, -92, -14, -96, -3, -96, -4, -104, -9, -108, -9, -116, -4, -121, 4, -121, 9, -116, 9, -108, 4, -104, 3, -96, 14, -96, 14, -92, 3, -90, 3, 0)
+
+[node name="Tree3" type="Node2D" parent="GroundLandmarks" unique_id=1034892179]
+position = Vector2(4150, 430)
+scale = Vector2(0.7, 0.7)
+
+[node name="@Polygon2D@20" type="Polygon2D" parent="GroundLandmarks/Tree3" unique_id=568396521]
+color = Color(0.09, 0.05, 0.04, 1)
+polygon = PackedVector2Array(-18, 0, -10, -110, -44, -148, -50, -160, -40, -158, -8, -126, -4, -178, -18, -204, -14, -207, 0, -184, 6, -220, 12, -220, 10, -174, 32, -196, 38, -192, 14, -148, 10, -90, 18, 0)
+
+[node name="Wall4" type="Node2D" parent="GroundLandmarks" unique_id=1113832984]
+position = Vector2(5050, 430)
+scale = Vector2(0.8, 0.8)
+
+[node name="@Polygon2D@21" type="Polygon2D" parent="GroundLandmarks/Wall4" unique_id=1787127649]
+color = Color(0.09, 0.05, 0.04, 1)
+polygon = PackedVector2Array(-90, 0, -90, -50, -70, -58, -60, -44, -40, -62, -20, -55, 0, -70, 10, -48, 30, -52, 45, -30, 70, -34, 90, -20, 90, 0)
+
+[node name="World" type="Node2D" parent="." unique_id=1779306900]
+y_sort_enabled = true
+
+[node name="Torch1" parent="World" unique_id=189255753 instance=ExtResource("4_3uafb")]
+position = Vector2(400, 454)
+
+[node name="Torch2" parent="World" unique_id=1181342552 instance=ExtResource("4_3uafb")]
+position = Vector2(1100, 454)
+
+[node name="Torch3" parent="World" unique_id=1843804124 instance=ExtResource("4_3uafb")]
+position = Vector2(1800, 454)
+
+[node name="Torch4" parent="World" unique_id=368817287 instance=ExtResource("4_3uafb")]
+position = Vector2(2500, 454)
+
+[node name="Torch5" parent="World" unique_id=2045399556 instance=ExtResource("4_3uafb")]
+position = Vector2(3200, 454)
+
+[node name="Torch6" parent="World" unique_id=1915183711 instance=ExtResource("4_3uafb")]
+position = Vector2(3900, 454)
+
+[node name="Torch7" parent="World" unique_id=1577054942 instance=ExtResource("4_3uafb")]
+position = Vector2(4600, 454)
+
+[node name="Torch8" parent="World" unique_id=171493752 instance=ExtResource("4_3uafb")]
+position = Vector2(5300, 454)
+
+[node name="Hero" parent="World" unique_id=937234605 instance=ExtResource("5_usvpt")]
+position = Vector2(240, 600)
+
+[node name="Ambient" type="CanvasModulate" parent="." unique_id=1194975042]
+
+[node name="LookApplier" type="Node" parent="." unique_id=863758772 node_paths=PackedStringArray("sky", "landform_far", "landform_middle", "landform_near", "ambient", "vignette", "landmarks_far", "landmarks_middle", "landmarks_near")]
+script = ExtResource("6_xu6hf")
+sky = NodePath("../Sky/SkyRect")
+landform_far = NodePath("../Landforms/FarBand/Far")
+landform_middle = NodePath("../Landforms/MiddleBand/Middle")
+landform_near = NodePath("../Landforms/NearBand/Near")
+ambient = NodePath("../Ambient")
+vignette = NodePath("../Vignette/VignetteRect")
+landmarks_far = NodePath("../Landforms/FarLandmarks")
+landmarks_middle = NodePath("../Landforms/MiddleLandmarks")
+landmarks_near = NodePath("../Landforms/NearLandmarks")
+
+[node name="WaveDirector" type="WaveDirector" parent="." unique_id=395351920 node_paths=PackedStringArray("world")]
+grunt_scene = ExtResource("7_nwiv4")
+brute_scene = ExtResource("8_3alpg")
+potion_scene = ExtResource("9_8go55")
+world = NodePath("../World")
+mode = 1
+
+[node name="DebugMarkers" type="Node2D" parent="." unique_id=1656156852 node_paths=PackedStringArray("hero")]
+z_index = 1
+material = SubResource("CanvasItemMaterial_0odxb")
+script = ExtResource("10_xsfcc")
+hero = NodePath("../World/Hero")
+
+[node name="DebugHitboxes" type="Node2D" parent="." unique_id=266206333 node_paths=PackedStringArray("hero", "world")]
+z_index = 1
+material = SubResource("CanvasItemMaterial_0odxb")
+script = ExtResource("11_kht6t")
+hero = NodePath("../World/Hero")
+world = NodePath("../World")
+
+[node name="Vignette" type="CanvasLayer" parent="." unique_id=310846349]
+
+[node name="VignetteRect" type="ColorRect" parent="Vignette" unique_id=28902552]
+material = SubResource("ShaderMaterial_lswn8")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=1613323869]
+layer = 2
+
+[node name="FpsLabel" type="Label" parent="Hud" unique_id=124840403]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -48.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 39.0
+grow_horizontal = 0
+theme = ExtResource("13_ole1w")
+text = "FPS:"
+script = ExtResource("14_rkq2h")
+
+[node name="HealthBar" type="Control" parent="Hud" unique_id=1753360910 node_paths=PackedStringArray("hero")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+script = ExtResource("15_a2gv8")
+hero = NodePath("../../World/Hero")
+
+[node name="MagicMeter" type="Control" parent="Hud" unique_id=1067239154 node_paths=PackedStringArray("hero")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 264.0
+offset_top = 16.0
+offset_right = 264.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+script = ExtResource("16_jrlkk")
+hero = NodePath("../../World/Hero")
+
+[node name="KillsLabel" type="Label" parent="Hud" unique_id=966822071]
+offset_left = 16.0
+offset_top = 34.0
+offset_right = 16.0
+offset_bottom = 34.0
+theme = ExtResource("13_ole1w")
+text = "Kills: 0"
+script = ExtResource("17_d2l4i")
+
+[node name="ScoreLabel" type="Label" parent="Hud" unique_id=1402957713]
+offset_left = 16.0
+offset_top = 56.0
+offset_right = 16.0
+offset_bottom = 56.0
+theme = ExtResource("13_ole1w")
+text = "Score: 0"
+script = ExtResource("18_i6ywm")
+
+[node name="WaveBanner" type="Label" parent="Hud" unique_id=1873401157 node_paths=PackedStringArray("director")]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 96.0
+offset_right = 160.0
+offset_bottom = 151.0
+grow_horizontal = 2
+theme = ExtResource("13_ole1w")
+theme_override_font_sizes/font_size = 40
+text = "Wave 1"
+horizontal_alignment = 1
+script = ExtResource("19_5rai2")
+director = NodePath("../../WaveDirector")
+
+[node name="GoSign" type="Label" parent="Hud" unique_id=1842912467 node_paths=PackedStringArray("stage")]
+visible = false
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -120.0
+offset_right = -40.0
+offset_bottom = -65.0
+grow_horizontal = 2
+theme = ExtResource("13_ole1w")
+theme_override_font_sizes/font_size = 40
+text = "Wave 1"
+horizontal_alignment = 2
+script = ExtResource("20_ysy03")
+stage = NodePath("../../Stage")
+
+[node name="SpellFlash" type="CanvasLayer" parent="." unique_id=1460028873]
+layer = 3
+
+[node name="Flash" type="ColorRect" parent="SpellFlash" unique_id=338190756 node_paths=PackedStringArray("hero")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+color = Color(1, 0.96, 0.85, 1)
+script = ExtResource("21_hfd5n")
+hero = NodePath("../../World/Hero")
+
+[node name="EndScreen" type="CanvasLayer" parent="." unique_id=1980690745 node_paths=PackedStringArray("stage")]
+layer = 3
+script = ExtResource("22_534wv")
+stage = NodePath("../Stage")
+
+[node name="Box" type="VBoxContainer" parent="EndScreen" unique_id=1566835103]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+
+[node name="Title" type="Label" parent="EndScreen/Box" unique_id=2092375002]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+
+[node name="Score" type="Label" parent="EndScreen/Box" unique_id=1429147632]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Kills" type="Label" parent="EndScreen/Box" unique_id=946841904]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Best" type="Label" parent="EndScreen/Box" unique_id=1353407746]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Time" type="Label" parent="EndScreen/Box" unique_id=1151848901]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Encounter" type="Label" parent="EndScreen/Box" unique_id=1667157739]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="EndScreen/Box" unique_id=1408422976]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="DebugOverlay" type="CanvasLayer" parent="." unique_id=1270742065 node_paths=PackedStringArray("hero", "markers", "hitboxes", "world", "director", "stage")]
+layer = 4
+script = ExtResource("23_fqutd")
+hero = NodePath("../World/Hero")
+markers = NodePath("../DebugMarkers")
+hitboxes = NodePath("../DebugHitboxes")
+world = NodePath("../World")
+dummy_scene = ExtResource("24_0057m")
+director = NodePath("../WaveDirector")
+stage = NodePath("../Stage")
+
+[node name="Panel" type="PanelContainer" parent="DebugOverlay" unique_id=2044389230]
+offset_left = 16.0
+offset_top = 84.0
+offset_right = 16.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_7mycd")
+
+[node name="Lines" type="VBoxContainer" parent="DebugOverlay/Panel" unique_id=687568676]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FpsLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1815746191]
+layout_mode = 2
+
+[node name="PositionLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1515893467]
+layout_mode = 2
+
+[node name="PlayerLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=930244271]
+layout_mode = 2
+
+[node name="HorizontalSpeedLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1282757239]
+layout_mode = 2
+
+[node name="VerticalSpeedLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=923398527]
+layout_mode = 2
+
+[node name="TuningLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=772443240]
+layout_mode = 2
+
+[node name="HitsLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1446999256]
+layout_mode = 2
+
+[node name="Message" type="Label" parent="DebugOverlay" unique_id=979635810]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -0.5
+offset_top = 16.0
+offset_right = 0.5
+offset_bottom = 23.0
+grow_horizontal = 2
+horizontal_alignment = 1

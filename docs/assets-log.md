@@ -6,4 +6,4 @@ sound or a model, gets a row before it is committed.
 
 | Asset | Source | Licence | Where used |
 | --- | --- | --- | --- |
-| None | Every visual is made in the project from shapes, gradients, lights and shaders (M5a), and the hero's cutout pieces, great axe and animation clips are made in the project too (M5b) | — | — |
+| None | Every visual is made in the project from shapes, gradients, lights and shaders (M5a), and the hero's cutout pieces, great axe and animation clips are made in the project too (M5b), as are the stage's landform bands, landmark silhouettes, ground pieces and GO sign (M6a) | — | — |

@@ -12,7 +12,12 @@ extends CanvasLayer
 ## [code]debug_spawn_grunt[/code], [code]debug_spawn_brute[/code],
 ## [code]debug_refill_health[/code], [code]debug_spawn_dummy[/code],
 ## [code]debug_next_wave[/code] and [code]debug_refill_magic[/code]); the panel also counts hits
-## landed.
+## landed. With a stage (not in Ashen Stand), the panel also shows the camera's position and the
+## current encounter, and F10 jumps to the next encounter (action
+## [code]debug_next_encounter[/code]).
+
+## Mirrors the Rust [code]StageStatus[/code] that [method Stage.state] returns, by value.
+enum StageStatus { TRAVELLING = 0, LOCKED = 1, FINISHED = 2 }
 
 ## How long "Tuning reloaded" stays on screen, in seconds. Debug presentation, not tuning.
 const RELOADED_MESSAGE_SECONDS := 2.0
@@ -31,9 +36,14 @@ const RELOADED_MESSAGE := "Tuning reloaded"
 @export var dummy_scene: PackedScene
 ## The director F3, F7 and F8 act on. Set in the editor.
 @export var director: WaveDirector
+## The stage F10 acts on and the stage lines show; empty in Ashen Stand. Set in the editor.
+@export var stage: Stage
 
 # Clears the "Tuning reloaded" message after RELOADED_MESSAGE_SECONDS.
 var _message_timer := Timer.new()
+# The stage's lines, added only when there is a stage.
+var _stage_line: Label
+var _encounter_line: Label
 
 @onready var _panel: PanelContainer = $Panel
 @onready var _fps_line: Label = $Panel/Lines/FpsLine
@@ -44,6 +54,7 @@ var _message_timer := Timer.new()
 @onready var _tuning_line: Label = $Panel/Lines/TuningLine
 @onready var _hits_line: Label = $Panel/Lines/HitsLine
 @onready var _message: Label = $Message
+@onready var _lines: VBoxContainer = $Panel/Lines
 
 
 func _ready() -> void:
@@ -53,6 +64,11 @@ func _ready() -> void:
 		hitboxes.queue_free()
 		queue_free()
 		return
+	if stage != null:
+		_stage_line = Label.new()
+		_encounter_line = Label.new()
+		_lines.add_child(_stage_line)
+		_lines.add_child(_encounter_line)
 	_set_shown(false)
 	hitboxes.visible = false
 	_message.text = ""
@@ -83,6 +99,8 @@ func _process(_delta: float) -> void:
 	else:
 		_tuning_line.text = "Tuning: rejected (%s)" % rejected_field
 	_hits_line.text = "Hits: %d" % hero.hits_landed()
+	if stage != null:
+		_show_stage()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -114,6 +132,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_spawn_dummy"):
 		_spawn_dummy()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_next_encounter") and stage != null:
+		stage.skip_to_next_encounter()
+		get_viewport().set_input_as_handled()
+
+
+func _show_stage() -> void:
+	var status := stage.state() as StageStatus
+	var state: String = StageStatus.find_key(status).to_lower()
+	_stage_line.text = "Camera x: %d  Stage: %s" % [roundi(stage.camera_x()), state]
+	var current: int = stage.current_encounter()
+	if current < 0:
+		_encounter_line.text = "Encounter: none left"
+		return
+	var condition := "locked" if status == StageStatus.LOCKED else "ahead"
+	_encounter_line.text = "Encounter %d of %d %s" % [
+		current + 1, stage.encounter_count(), condition,
+	]
 
 
 func _spawn_dummy() -> void:

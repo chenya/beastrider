@@ -1,37 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/screen_shake.gd" id="1_7mycd"]
-[ext_resource type="Script" path="res://debug/debug_markers.gd" id="2_1bvp3"]
-[ext_resource type="Shader" path="res://world/sky.gdshader" id="2_getpj"]
-[ext_resource type="Script" path="res://ui/fps_label.gd" id="2_h2yge"]
-[ext_resource type="PackedScene" path="res://world/training_dummy.tscn" id="3_272bh"]
-[ext_resource type="Script" path="res://world/ground.gd" id="3_ryguw"]
-[ext_resource type="Shader" path="res://world/flash.gdshader" id="3_ycdy4"]
-[ext_resource type="PackedScene" path="res://world/torch.tscn" id="4_d13ii"]
-[ext_resource type="Script" path="res://debug/debug_overlay.gd" id="4_lquwl"]
-[ext_resource type="Script" path="res://world/hero_body.gd" id="4_w48qg"]
-[ext_resource type="Script" path="res://debug/debug_hitboxes.gd" id="5_272bh"]
-[ext_resource type="Script" path="res://world/look_applier.gd" id="5_ryguw"]
-[ext_resource type="PackedScene" path="res://world/grunt.tscn" id="5_vivmo"]
-[ext_resource type="Script" path="res://world/hero_animator.gd" id="7_0odxb"]
-[ext_resource type="Script" path="res://ui/health_bar.gd" id="9_2cqfq"]
-[ext_resource type="Script" path="res://ui/kills_label.gd" id="10_yaehf"]
-[ext_resource type="Script" path="res://ui/game_over.gd" id="11_074og"]
-[ext_resource type="Shader" path="res://ui/vignette.gdshader" id="11_d13ii"]
-[ext_resource type="PackedScene" path="res://world/brute.tscn" id="12_brute"]
-[ext_resource type="Script" path="res://ui/wave_banner.gd" id="13_wbann"]
-[ext_resource type="Theme" path="res://ui/palette.tres" id="14_1u8w0"]
-[ext_resource type="Script" path="res://ui/score_label.gd" id="14_score"]
-[ext_resource type="PackedScene" path="res://world/potion.tscn" id="15_potion"]
-[ext_resource type="Script" path="res://ui/magic_meter.gd" id="16_meter"]
-[ext_resource type="Script" path="res://ui/spell_flash.gd" id="17_flash"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_1u8w0"]
-shader = ExtResource("2_getpj")
+[ext_resource type="Script" path="res://world/hero_body.gd" id="1_cm3f7"]
+[ext_resource type="Shader" path="res://world/flash.gdshader" id="2_al2qq"]
+[ext_resource type="Script" path="res://world/hero_animator.gd" id="3_plg7r"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cegan"]
 resource_local_to_scene = true
-shader = ExtResource("3_ycdy4")
+shader = ExtResource("2_al2qq")
 
 [sub_resource type="Animation" id="Animation_0odxb"]
 tracks/0/type = "value"
@@ -116,7 +91,7 @@ tracks/6/keys = {
 "times": PackedFloat32Array(0, 0.3, 0.6, 0.88, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [-0.6981317007977318, -0.10471975511965978, -0.12217304763960307, -0.10471975511965978, -0.6981317007977318]
+"values": [-0.6981317007977318, -0.10471975511965978, -0.12217304763960309, -0.10471975511965978, -0.6981317007977318]
 }
 tracks/7/type = "value"
 tracks/7/imported = false
@@ -275,7 +250,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0, 0.15, 0.3),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.4014257279586958, -0.9075712110370514, 0.017453292519943295]
+"values": [-0.4014257279586958, -0.9075712110370514, 0.01745329251994329]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -481,7 +456,7 @@ tracks/8/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.813052868726239, -1.0585911720088461, -1.3312264460573024]
+"values": [-0.813052868726239, -1.058591172008846, -1.3312264460573024]
 }
 tracks/9/type = "value"
 tracks/9/imported = false
@@ -505,7 +480,7 @@ tracks/10/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.24434609527920614, -0.17453292519943295, -0.10471975511965978]
+"values": [-0.24434609527920617, -0.17453292519943295, -0.10471975511965978]
 }
 tracks/11/type = "value"
 tracks/11/imported = false
@@ -687,7 +662,7 @@ tracks/11/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [0.24434609527920614, 0.17453292519943295, 0.10471975511965978]
+"values": [0.24434609527920617, 0.17453292519943295, 0.10471975511965978]
 }
 tracks/12/type = "value"
 tracks/12/imported = false
@@ -774,7 +749,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [-0.05235987755982989, -0.057471828584888834, -0.06981317007977318, -0.08215451157465754, -0.08726646259971647, -0.08215451157465754, -0.06981317007977318, -0.057471828584888834, -0.05235987755982989]
+"values": [-0.05235987755982989, -0.05747182858488883, -0.06981317007977318, -0.08215451157465754, -0.08726646259971647, -0.08215451157465754, -0.06981317007977318, -0.05747182858488883, -0.05235987755982989]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -822,7 +797,7 @@ tracks/8/keys = {
 "times": PackedFloat32Array(0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [-1.3312264460573024, -1.3362457447462859, -1.3483675326349476, -1.3604953968053952, -1.3655205407914741, -1.3604953968053952, -1.3483675326349476, -1.3362457447462859, -1.3312264460573024]
+"values": [-1.3312264460573024, -1.336245744746286, -1.3483675326349476, -1.3604953968053952, -1.365520540791474, -1.3604953968053952, -1.3483675326349476, -1.336245744746286, -1.3312264460573024]
 }
 tracks/9/type = "value"
 tracks/9/imported = false
@@ -956,7 +931,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-1.0821041362364843, -0.6981317007977318, -0.4014257279586958]
+"values": [-1.0821041362364845, -0.6981317007977318, -0.4014257279586958]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -980,7 +955,7 @@ tracks/7/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [3.6651914291880923, 2.356194490192345, 1.3962634015954636]
+"values": [3.665191429188092, 2.356194490192345, 1.3962634015954636]
 }
 tracks/8/type = "value"
 tracks/8/imported = false
@@ -992,7 +967,7 @@ tracks/8/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-1.0319078106169637, -1.2063536358386007, -1.3312264460573024]
+"values": [-1.0319078106169637, -1.206353635838601, -1.3312264460573024]
 }
 tracks/9/type = "value"
 tracks/9/imported = false
@@ -1126,7 +1101,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0, 0.25, 0.6, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [-3.490658503988659, -1.6057029118347832, -1.2740903539558606, -1.0821041362364843]
+"values": [-3.490658503988659, -1.6057029118347832, -1.2740903539558606, -1.0821041362364845]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -1150,7 +1125,7 @@ tracks/7/keys = {
 "times": PackedFloat32Array(0, 0.25, 0.6, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [1.0471975511965976, 3.6651914291880923, 3.612831551628262, 3.6651914291880923]
+"values": [1.0471975511965976, 3.665191429188092, 3.612831551628262, 3.665191429188092]
 }
 tracks/8/type = "value"
 tracks/8/imported = false
@@ -1198,7 +1173,7 @@ tracks/11/keys = {
 "times": PackedFloat32Array(0, 0.25, 0.6, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [0.17453292519943295, 0.24434609527920614, 0.2617993877991494, 0.2792526803190927]
+"values": [0.17453292519943295, 0.24434609527920617, 0.2617993877991494, 0.2792526803190927]
 }
 tracks/12/type = "value"
 tracks/12/imported = false
@@ -1333,7 +1308,7 @@ tracks/8/keys = {
 "times": PackedFloat32Array(0, 0.0625, 0.125, 0.1875, 0.25, 0.3125, 0.375, 0.4375, 0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [-1.3658099515011957, -1.3327961093464362, -1.305044193845467, -1.286625852161548, -1.2801830688901101, -1.286625852161548, -1.305044193845467, -1.3327961093464362, -1.3658099515011957, -1.3991131905699365, -1.4275647325269865, -1.4466834375397055, -1.45341774538292, -1.4466834375397055, -1.4275647325269865, -1.3991131905699365, -1.3658099515011957]
+"values": [-1.3658099515011957, -1.3327961093464362, -1.305044193845467, -1.286625852161548, -1.28018306889011, -1.286625852161548, -1.305044193845467, -1.3327961093464362, -1.3658099515011957, -1.3991131905699363, -1.4275647325269865, -1.4466834375397055, -1.45341774538292, -1.4466834375397055, -1.4275647325269865, -1.3991131905699363, -1.3658099515011957]
 }
 tracks/9/type = "value"
 tracks/9/imported = false
@@ -1357,7 +1332,7 @@ tracks/10/keys = {
 "times": PackedFloat32Array(0, 0.0625, 0.125, 0.1875, 0.25, 0.3125, 0.375, 0.4375, 0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [-0.6108652381980153, -0.444694737724308, -0.29087253573804384, -0.14389012097192241, 0.0, 0.14389012097192241, 0.29087253573804384, 0.444694737724308, 0.6108652381980153, 0.45814892864851153, 0.30543261909900765, 0.15271630954950383, 0.0, -0.15271630954950383, -0.30543261909900765, -0.45814892864851153, -0.6108652381980153]
+"values": [-0.6108652381980153, -0.444694737724308, -0.29087253573804384, -0.1438901209719224, 0.0, 0.1438901209719224, 0.29087253573804384, 0.444694737724308, 0.6108652381980153, 0.45814892864851153, 0.30543261909900765, 0.15271630954950385, 0.0, -0.15271630954950385, -0.30543261909900765, -0.45814892864851153, -0.6108652381980153]
 }
 tracks/11/type = "value"
 tracks/11/imported = false
@@ -1369,7 +1344,7 @@ tracks/11/keys = {
 "times": PackedFloat32Array(0, 0.0625, 0.125, 0.1875, 0.25, 0.3125, 0.375, 0.4375, 0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.6108652381980153, 0.45814892864851153, 0.30543261909900765, 0.15271630954950383, 0.0, -0.15271630954950383, -0.30543261909900765, -0.45814892864851153, -0.6108652381980153, -0.444694737724308, -0.29087253573804384, -0.14389012097192241, 0.0, 0.14389012097192241, 0.29087253573804384, 0.444694737724308, 0.6108652381980153]
+"values": [0.6108652381980153, 0.45814892864851153, 0.30543261909900765, 0.15271630954950385, 0.0, -0.15271630954950385, -0.30543261909900765, -0.45814892864851153, -0.6108652381980153, -0.444694737724308, -0.29087253573804384, -0.1438901209719224, 0.0, 0.1438901209719224, 0.29087253573804384, 0.444694737724308, 0.6108652381980153]
 }
 tracks/12/type = "value"
 tracks/12/imported = false
@@ -1455,7 +1430,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 0.5, 1),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.05235987755982989, 0.017453292519943295, 0.06981317007977318]
+"values": [-0.05235987755982989, 0.01745329251994329, 0.06981317007977318]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -1579,380 +1554,99 @@ _data = {
 &"wind_up": SubResource("Animation_jq2sk")
 }
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_0odxb"]
-light_mode = 1
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_lswn8"]
-shader = ExtResource("11_d13ii")
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7mycd"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-bg_color = Color(0, 0, 0, 0.6)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[node name="Main" type="Node2D" unique_id=1385241709]
-
-[node name="ShakeCamera" type="Camera2D" parent="." unique_id=392028198]
-anchor_mode = 0
-script = ExtResource("1_7mycd")
-
-[node name="Sky" type="CanvasLayer" parent="." unique_id=437323197]
-layer = -2
-
-[node name="SkyRect" type="ColorRect" parent="Sky" unique_id=341591799]
-material = SubResource("ShaderMaterial_1u8w0")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Landforms" type="CanvasLayer" parent="." unique_id=1797292590]
-layer = -1
-follow_viewport_enabled = true
-
-[node name="Far" type="Polygon2D" parent="Landforms" unique_id=1102191264]
-polygon = PackedVector2Array(-64, 380, 40, 362, 110, 370, 190, 340, 260, 352, 330, 318, 400, 336, 470, 322, 540, 348, 620, 330, 700, 355, 780, 334, 860, 346, 940, 328, 1020, 350, 1100, 326, 1180, 344, 1260, 332, 1344, 350, 1344, 470, -64, 470)
-
-[node name="Middle" type="Polygon2D" parent="Landforms" unique_id=1946964771]
-polygon = PackedVector2Array(-64, 400, 30, 388, 80, 360, 120, 372, 170, 345, 220, 380, 300, 392, 360, 370, 420, 384, 500, 396, 580, 378, 640, 355, 690, 372, 760, 390, 840, 384, 900, 370, 950, 376, 960, 376, 960, 215, 975, 215, 978, 200, 990, 212, 1002, 190, 1010, 208, 1020, 206, 1028, 230, 1036, 226, 1036, 376, 1080, 382, 1140, 360, 1200, 378, 1260, 366, 1344, 390, 1344, 470, -64, 470)
-
-[node name="Near" type="Polygon2D" parent="Landforms" unique_id=526285841]
-polygon = PackedVector2Array(-64, 420, 0, 412, 60, 418, 96, 410, 104, 300, 70, 262, 64, 250, 74, 252, 106, 284, 110, 232, 96, 206, 100, 203, 114, 226, 120, 190, 126, 190, 124, 236, 146, 214, 152, 218, 128, 262, 124, 320, 132, 410, 180, 400, 220, 384, 260, 392, 300, 410, 400, 416, 520, 412, 600, 404, 640, 392, 680, 398, 720, 414, 820, 418, 900, 410, 1000, 416, 1080, 406, 1120, 390, 1150, 396, 1186, 404, 1192, 300, 1160, 250, 1166, 246, 1194, 282, 1196, 214, 1204, 214, 1206, 270, 1240, 236, 1246, 240, 1210, 296, 1212, 404, 1260, 410, 1344, 402, 1344, 470, -64, 470)
-
-[node name="Ground" type="Polygon2D" parent="." unique_id=1569847067]
-script = ExtResource("3_ryguw")
-
-[node name="World" type="Node2D" parent="." unique_id=1779306900]
-y_sort_enabled = true
-
-[node name="TorchRight" parent="World" unique_id=189255753 instance=ExtResource("4_d13ii")]
-position = Vector2(880, 454)
-
-[node name="TorchLeft" parent="World" unique_id=1856560819 instance=ExtResource("4_d13ii")]
-position = Vector2(400, 454)
-
-[node name="Hero" type="Hero" parent="World" unique_id=937234605]
+[node name="Hero" type="Hero" unique_id=937234605]
 position = Vector2(460, 600)
 
-[node name="Body" type="Polygon2D" parent="World/Hero" unique_id=508008333]
+[node name="Body" type="Polygon2D" parent="." unique_id=508008333]
 self_modulate = Color(1, 1, 1, 0)
 polygon = PackedVector2Array(-24, -96, 24, -96, 24, 0, -24, 0)
-script = ExtResource("4_w48qg")
+script = ExtResource("1_cm3f7")
 
-[node name="Rim" type="Node2D" parent="World/Hero/Body" unique_id=137423326]
+[node name="Rim" type="Node2D" parent="Body" unique_id=137423326]
 
-[node name="Shape" type="Node2D" parent="World/Hero/Body" unique_id=814375611]
+[node name="Shape" type="Node2D" parent="Body" unique_id=814375611]
 material = SubResource("ShaderMaterial_cegan")
 
-[node name="Hips" type="Node2D" parent="World/Hero/Body/Shape" unique_id=1454470908]
+[node name="Hips" type="Node2D" parent="Body/Shape" unique_id=1454470908]
 use_parent_material = true
 position = Vector2(0, -41.76992)
 
-[node name="LegBack" type="Polygon2D" parent="World/Hero/Body/Shape/Hips" unique_id=2040789292]
+[node name="LegBack" type="Polygon2D" parent="Body/Shape/Hips" unique_id=2040789292]
 use_parent_material = true
 rotation = 0.10471976
 polygon = PackedVector2Array(-5, -4, 5, -4, 5, 18, 4, 36, 13, 38, 14, 42, -5, 42, -5, 36, -4, 18)
 
-[node name="LegFront" type="Polygon2D" parent="World/Hero/Body/Shape/Hips" unique_id=404876499]
+[node name="LegFront" type="Polygon2D" parent="Body/Shape/Hips" unique_id=404876499]
 use_parent_material = true
 rotation = -0.10471976
 polygon = PackedVector2Array(-5, -4, 5, -4, 5, 18, 4, 36, 13, 38, 14, 42, -5, 42, -5, 36, -4, 18)
 
-[node name="Torso" type="Node2D" parent="World/Hero/Body/Shape/Hips" unique_id=384503996]
+[node name="Torso" type="Node2D" parent="Body/Shape/Hips" unique_id=384503996]
 use_parent_material = true
 position = Vector2(0, -2)
 rotation = 0.05235988
 
-[node name="Cape" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso" unique_id=499755821]
+[node name="Cape" type="Polygon2D" parent="Body/Shape/Hips/Torso" unique_id=499755821]
 use_parent_material = true
 polygon = PackedVector2Array(-10, -40, 4, -40, 2, -20, -2, 8, -8, 16, -13, 10, -17, 18, -22, 10, -20, -10, -16, -34)
 
-[node name="ArmBack" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso" unique_id=2020072941]
+[node name="ArmBack" type="Polygon2D" parent="Body/Shape/Hips/Torso" unique_id=2020072941]
 use_parent_material = true
 position = Vector2(-7, -36)
 rotation = -1.3312265
 polygon = PackedVector2Array(-4, -3, 4, -3, 4, 16, -3, 17)
 
-[node name="ForearmBack" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/ArmBack" unique_id=2026595063]
+[node name="ForearmBack" type="Polygon2D" parent="Body/Shape/Hips/Torso/ArmBack" unique_id=2026595063]
 use_parent_material = true
 position = Vector2(0, 17)
 polygon = PackedVector2Array(-3, -1, 3, -1, 3, 13, 4, 16, -3, 16, -3, 13)
 
-[node name="TorsoPiece" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso" unique_id=1732808185]
+[node name="TorsoPiece" type="Polygon2D" parent="Body/Shape/Hips/Torso" unique_id=1732808185]
 use_parent_material = true
 polygon = PackedVector2Array(-10, 2, 10, 2, 11, -14, 15, -30, 24, -34, 23, -40, 12, -43, -12, -43, -25, -40, -26, -34, -15, -30, -11, -14)
 
-[node name="Head" type="Node2D" parent="World/Hero/Body/Shape/Hips/Torso" unique_id=907177404]
+[node name="Head" type="Node2D" parent="Body/Shape/Hips/Torso" unique_id=907177404]
 use_parent_material = true
 position = Vector2(0, -40)
 
-[node name="Helm" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/Head" unique_id=862798411]
+[node name="Helm" type="Polygon2D" parent="Body/Shape/Hips/Torso/Head" unique_id=862798411]
 use_parent_material = true
 polygon = PackedVector2Array(-8, 2, -9, -6, -6, -12, 6, -12, 9, -6, 12, -3, 8, 0, 8, 2)
 
-[node name="HornBack" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/Head" unique_id=1331703507]
+[node name="HornBack" type="Polygon2D" parent="Body/Shape/Hips/Torso/Head" unique_id=1331703507]
 use_parent_material = true
 polygon = PackedVector2Array(-7, -5, -14, -8, -20, -15, -23, -21, -17, -16, -9, -11)
 
-[node name="HornFront" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/Head" unique_id=1458289238]
+[node name="HornFront" type="Polygon2D" parent="Body/Shape/Hips/Torso/Head" unique_id=1458289238]
 use_parent_material = true
 polygon = PackedVector2Array(7, -5, 9, -11, 17, -16, 23, -21, 20, -15, 14, -8)
 
-[node name="ArmFront" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso" unique_id=471517520]
+[node name="ArmFront" type="Polygon2D" parent="Body/Shape/Hips/Torso" unique_id=471517520]
 use_parent_material = true
 position = Vector2(7, -36)
 rotation = -0.40142572
 polygon = PackedVector2Array(-4, -3, 4, -3, 4, 16, -3, 17)
 
-[node name="ForearmFront" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/ArmFront" unique_id=22552308]
+[node name="ForearmFront" type="Polygon2D" parent="Body/Shape/Hips/Torso/ArmFront" unique_id=22552308]
 use_parent_material = true
 position = Vector2(0, 17)
 rotation = -0.6981317
 polygon = PackedVector2Array(-3, -1, 3, -1, 3, 13, 4, 16, -3, 16, -3, 13)
 
-[node name="Axe" type="Node2D" parent="World/Hero/Body/Shape/Hips/Torso/ArmFront/ForearmFront" unique_id=323336220]
+[node name="Axe" type="Node2D" parent="Body/Shape/Hips/Torso/ArmFront/ForearmFront" unique_id=323336220]
 use_parent_material = true
 position = Vector2(0, 16)
 rotation = 1.3962634
 
-[node name="AxeHaft" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/ArmFront/ForearmFront/Axe" unique_id=990469360]
+[node name="AxeHaft" type="Polygon2D" parent="Body/Shape/Hips/Torso/ArmFront/ForearmFront/Axe" unique_id=990469360]
 use_parent_material = true
 polygon = PackedVector2Array(-2, 10, 2, 10, 2, -56, -2, -56)
 
-[node name="AxeHead" type="Polygon2D" parent="World/Hero/Body/Shape/Hips/Torso/ArmFront/ForearmFront/Axe" unique_id=333834126]
+[node name="AxeHead" type="Polygon2D" parent="Body/Shape/Hips/Torso/ArmFront/ForearmFront/Axe" unique_id=333834126]
 use_parent_material = true
 polygon = PackedVector2Array(2, -56, 9, -62, 17, -64, 21, -58, 23, -48, 21, -38, 17, -32, 9, -34, 2, -40)
 
-[node name="HeroAnimator" type="AnimationPlayer" parent="World/Hero/Body" unique_id=811762957]
+[node name="HeroAnimator" type="AnimationPlayer" parent="Body" unique_id=811762957]
 callback_mode_process = 2
 libraries/ = SubResource("AnimationLibrary_4k2k6")
-script = ExtResource("7_0odxb")
-
-[node name="Ambient" type="CanvasModulate" parent="." unique_id=1194975042]
-
-[node name="LookApplier" type="Node" parent="." unique_id=863758772 node_paths=PackedStringArray("sky", "landform_far", "landform_middle", "landform_near", "ambient", "vignette")]
-script = ExtResource("5_ryguw")
-sky = NodePath("../Sky/SkyRect")
-landform_far = NodePath("../Landforms/Far")
-landform_middle = NodePath("../Landforms/Middle")
-landform_near = NodePath("../Landforms/Near")
-ambient = NodePath("../Ambient")
-vignette = NodePath("../Vignette/VignetteRect")
-
-[node name="WaveDirector" type="WaveDirector" parent="." unique_id=395351920 node_paths=PackedStringArray("world")]
-grunt_scene = ExtResource("5_vivmo")
-brute_scene = ExtResource("12_brute")
-potion_scene = ExtResource("15_potion")
-world = NodePath("../World")
-
-[node name="DebugMarkers" type="Node2D" parent="." unique_id=1656156852 node_paths=PackedStringArray("hero")]
-z_index = 1
-material = SubResource("CanvasItemMaterial_0odxb")
-script = ExtResource("2_1bvp3")
-hero = NodePath("../World/Hero")
-
-[node name="DebugHitboxes" type="Node2D" parent="." unique_id=266206333 node_paths=PackedStringArray("hero", "world")]
-z_index = 1
-material = SubResource("CanvasItemMaterial_0odxb")
-script = ExtResource("5_272bh")
-hero = NodePath("../World/Hero")
-world = NodePath("../World")
-
-[node name="Vignette" type="CanvasLayer" parent="." unique_id=310846349]
-
-[node name="VignetteRect" type="ColorRect" parent="Vignette" unique_id=28902552]
-material = SubResource("ShaderMaterial_lswn8")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Hud" type="CanvasLayer" parent="." unique_id=1613323869]
-layer = 2
-
-[node name="FpsLabel" type="Label" parent="Hud" unique_id=124840403]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -48.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 39.0
-grow_horizontal = 0
-theme = ExtResource("14_1u8w0")
-text = "FPS:"
-script = ExtResource("2_h2yge")
-
-[node name="HealthBar" type="Control" parent="Hud" unique_id=1753360910 node_paths=PackedStringArray("hero")]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 16.0
-offset_bottom = 16.0
-mouse_filter = 2
-theme = ExtResource("14_1u8w0")
-script = ExtResource("9_2cqfq")
-hero = NodePath("../../World/Hero")
-
-[node name="MagicMeter" type="Control" parent="Hud" unique_id=1067239154 node_paths=PackedStringArray("hero")]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 264.0
-offset_top = 16.0
-offset_right = 264.0
-offset_bottom = 16.0
-mouse_filter = 2
-theme = ExtResource("14_1u8w0")
-script = ExtResource("16_meter")
-hero = NodePath("../../World/Hero")
-
-[node name="KillsLabel" type="Label" parent="Hud" unique_id=966822071]
-offset_left = 16.0
-offset_top = 34.0
-offset_right = 16.0
-offset_bottom = 34.0
-theme = ExtResource("14_1u8w0")
-text = "Kills: 0"
-script = ExtResource("10_yaehf")
-
-[node name="ScoreLabel" type="Label" parent="Hud" unique_id=1402957713]
-offset_left = 16.0
-offset_top = 56.0
-offset_right = 16.0
-offset_bottom = 56.0
-theme = ExtResource("14_1u8w0")
-text = "Score: 0"
-script = ExtResource("14_score")
-
-[node name="WaveBanner" type="Label" parent="Hud" unique_id=1873401157 node_paths=PackedStringArray("director")]
-visible = false
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -160.0
-offset_top = 96.0
-offset_right = 160.0
-offset_bottom = 151.0
-grow_horizontal = 2
-theme = ExtResource("14_1u8w0")
-theme_override_font_sizes/font_size = 40
-text = "Wave 1"
-horizontal_alignment = 1
-script = ExtResource("13_wbann")
-director = NodePath("../../WaveDirector")
-
-[node name="SpellFlash" type="CanvasLayer" parent="." unique_id=1460028873]
-layer = 3
-
-[node name="Flash" type="ColorRect" parent="SpellFlash" unique_id=338190756 node_paths=PackedStringArray("hero")]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme = ExtResource("14_1u8w0")
-color = Color(1, 0.96, 0.85, 1)
-script = ExtResource("17_flash")
-hero = NodePath("../../World/Hero")
-
-[node name="GameOver" type="CanvasLayer" parent="." unique_id=607060254]
-layer = 3
-script = ExtResource("11_074og")
-
-[node name="Box" type="VBoxContainer" parent="GameOver" unique_id=504277687]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme = ExtResource("14_1u8w0")
-
-[node name="Title" type="Label" parent="GameOver/Box" unique_id=1659417800]
-layout_mode = 2
-theme_override_font_sizes/font_size = 48
-horizontal_alignment = 1
-
-[node name="Score" type="Label" parent="GameOver/Box" unique_id=1735004821]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Wave" type="Label" parent="GameOver/Box" unique_id=896512347]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Kills" type="Label" parent="GameOver/Box" unique_id=100920498]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Best" type="Label" parent="GameOver/Box" unique_id=1268340975]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Hint" type="Label" parent="GameOver/Box" unique_id=206734938]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="DebugOverlay" type="CanvasLayer" parent="." unique_id=1270742065 node_paths=PackedStringArray("hero", "markers", "hitboxes", "world", "director")]
-layer = 4
-script = ExtResource("4_lquwl")
-hero = NodePath("../World/Hero")
-markers = NodePath("../DebugMarkers")
-hitboxes = NodePath("../DebugHitboxes")
-world = NodePath("../World")
-dummy_scene = ExtResource("3_272bh")
-director = NodePath("../WaveDirector")
-
-[node name="Panel" type="PanelContainer" parent="DebugOverlay" unique_id=2044389230]
-offset_left = 16.0
-offset_top = 84.0
-offset_right = 16.0
-offset_bottom = 84.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_7mycd")
-
-[node name="Lines" type="VBoxContainer" parent="DebugOverlay/Panel" unique_id=687568676]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="FpsLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1815746191]
-layout_mode = 2
-
-[node name="PositionLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1515893467]
-layout_mode = 2
-
-[node name="PlayerLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=930244271]
-layout_mode = 2
-
-[node name="HorizontalSpeedLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1282757239]
-layout_mode = 2
-
-[node name="VerticalSpeedLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=923398527]
-layout_mode = 2
-
-[node name="TuningLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=772443240]
-layout_mode = 2
-
-[node name="HitsLine" type="Label" parent="DebugOverlay/Panel/Lines" unique_id=1446999256]
-layout_mode = 2
-
-[node name="Message" type="Label" parent="DebugOverlay" unique_id=979635810]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -0.5
-offset_top = 16.0
-offset_right = 0.5
-offset_bottom = 23.0
-grow_horizontal = 2
-horizontal_alignment = 1
+script = ExtResource("3_plg7r")
