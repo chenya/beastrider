@@ -18,6 +18,19 @@ acceptance checks and out-of-scope list as given by the owner in the `/speckit-s
 > this spec. Every *how* (node layout, how layers scroll, the data's exact shape) is left to the
 > plan.
 
+## Clarifications
+
+### Session 2026-12-07
+
+- Q: What should the landscape along the stage look like beyond M5a's three landform bands? → A:
+  The bands extended across the stage plus a few original landmark silhouettes (4–6 kinds, such
+  as dead trees, a broken wall, a standing stone, a ruined gate), reused on the landform and
+  ground layers so each screen looks different.
+- Q: How should a run's score, kills and time show on Game Over, and should a clock show during
+  play? → A: Both end screens show the score, kills, elapsed time and session best; Game Over
+  also shows the encounter reached (for example "Encounter 3 of 4") in place of "Wave reached";
+  no clock during play.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The march (Priority: P1)
@@ -86,8 +99,8 @@ screen edges with the hero, knock enemies into them, then walk on after the GO s
 ### User Story 3 - Stage Clear, Game Over and the restart (Priority: P1)
 
 After the final encounter, harder than the ones before it, a Stage Clear screen shows the run's
-score, kills and elapsed time, with "Press R to play again". Dying anywhere on the stage shows
-Game Over as before. Either way, R starts a fresh run at the stage's left edge in under two
+score, kills, elapsed time and session best, with "Press R to play again". Dying anywhere on the
+stage shows Game Over with the same values and how far the hero got ("Encounter 3 of 4"). Either way, R starts a fresh run at the stage's left edge in under two
 seconds, with the score, kills, magic and time reset and the session best kept.
 
 **Why this priority**: A stage needs an end the player can reach and a quick way back to the
@@ -100,8 +113,9 @@ after each and check the new run's values.
 
 1. **Given** the final encounter's last enemy falls, **Then** Stage Clear appears with the run's
    score, kills and elapsed time, and the "Press R to play again" hint.
-2. **Given** the hero's health reaches zero anywhere on the stage, **Then** Game Over appears as
-   in Ashen Stand.
+2. **Given** the hero's health reaches zero anywhere on the stage, **Then** Game Over appears
+   with the score, kills, elapsed time, session best and the encounter reached (for example
+   "Encounter 3 of 4").
 3. **Given** Stage Clear or Game Over is shown, **When** R is pressed, **Then** a new run starts
    at the stage's left edge in under two seconds, with score, kills, magic and time at their
    starting values, every encounter ready again, and the session best kept.
@@ -220,6 +234,10 @@ it; run the Quality Gate.
   own fraction of the view's motion, with nearer layers faster; the ground, the torches and every
   fighter and potion MUST move with the world.
 - **FR-005**: Torches MUST stand at intervals along the stage, keeping M5a's look and flicker.
+- **FR-005a**: Besides the landform bands, the stage MUST show 4–6 kinds of original landmark
+  silhouettes (such as dead trees, a broken wall, a standing stone, a ruined gate), reused along
+  the landform and ground layers, so that no two screens of the stage look the same (clarified).
+  Landmarks are scenery: they never block or hold anyone.
 - **FR-006**: When the view reaches an encounter point, the encounter MUST lock: the view stops,
   and the screen's left and right edges MUST hold the hero and every enemy that has entered it,
   whatever moves them.
@@ -232,8 +250,12 @@ it; run the Quality Gate.
 - **FR-009**: A potion MUST be removed once it has scrolled fully off screen; otherwise potions
   keep their Ashen Stand rules.
 - **FR-010**: When the final encounter is cleared, the run MUST end with a Stage Clear screen
-  showing the score, the kills and the elapsed time, and the hint "Press R to play again".
-- **FR-011**: The hero's death anywhere on the stage MUST show Game Over as in Ashen Stand.
+  showing the score, the kills, the elapsed time and the session best, and the hint "Press R to
+  play again" (clarified).
+- **FR-011**: The hero's death anywhere on the stage MUST show Game Over with the score, the
+  kills, the elapsed time, the session best and the encounter reached ("Encounter N of M", in
+  place of Ashen Stand's "Wave reached"), and its restart hint (clarified). No clock is shown
+  during play.
 - **FR-012**: R MUST restart at the stage's left edge in under two seconds, from Stage Clear,
   Game Over or mid-run, resetting the score, kills, magic, elapsed time and every encounter, and
   keeping the session best, which either ending updates.
@@ -255,7 +277,7 @@ it; run the Quality Gate.
   editor, with its endless escalating waves; it is not reachable from the game.
 - **FR-018**: The game MUST hold 60 fps at 1280×720 with V-Sync on, on the target machine, while
   scrolling with every landform layer and torch, and during the largest encounter.
-- **FR-019**: Every new shape (landforms, ground, torches along the stage, the GO sign) MUST be
+- **FR-019**: Every new shape (landforms, landmarks, ground, torches along the stage, the GO sign) MUST be
   original and made in the project; any outside asset MUST be listed in the assets log with its
   source and licence.
 
@@ -290,7 +312,8 @@ it; run the Quality Gate.
   Ashen Stand.
 - **SC-006**: Each cleared encounter shows the blinking GO sign within one second of its last
   kill, and the sign is gone once the view has moved on.
-- **SC-007**: Stage Clear shows the correct score, kills and elapsed time (to the second); from
+- **SC-007**: Stage Clear and Game Over show the correct score, kills, elapsed time (to the
+  second) and session best, and Game Over the correct encounter reached; from
   Stage Clear, Game Over and mid-run, R starts a fresh run at the stage's left edge in under two
   seconds, 10 times out of 10, with the session best kept.
 - **SC-008**: Changing an unreached encounter's position and waves and pressing F5 changes that
@@ -322,17 +345,20 @@ it; run the Quality Gate.
   more brutes), not through new rules or new enemy types.
 - **The view's lead**: the view starts following once the hero passes about the middle of the
   screen, the usual brawler rule, so the hero sees what is ahead; the exact point is a tuned value.
-- **Elapsed time** runs from the start of the run to the final kill, including the freezes, and
-  is shown as minutes and seconds. It is not shown during play in this milestone.
-- **Game Over** keeps its layout; its "Wave reached" line names the encounter and wave reached on
-  the stage. Stage Clear shows the session best as well, as Game Over does.
+- **Elapsed time** runs from the start of the run to the final kill or the hero's death,
+  including the freezes, and is shown as minutes and seconds on both end screens; it is not shown
+  during play (clarified).
+- **End screens** (clarified): Stage Clear and Game Over share one layout of score, kills, time
+  and session best; Game Over adds the encounter reached. Ashen Stand's scene keeps its own Game
+  Over with "Wave reached".
 - **Stage data** uses the project's one tuning data format and its F5 reload (FR-013), whether it
   sits in the existing tuning file or beside it; the plan decides.
 - **Torches**: their positions along the stage come from the stage data or from the scene; only
   the torches near the view need to be lit at once, so their cost stays like M5a's two.
-- **The landforms** are M5a's three landform bands, extended to cover the stage, using M5a's
-  colours; no painted art. Repeating shapes are allowed; the stage is laid out by hand, not
-  generated (procedural levels are on the Not-doing list).
+- **The landforms** (clarified) are M5a's three landform bands, extended to cover the stage, using
+  M5a's colours, plus 4–6 kinds of flat, dark landmark silhouettes reused along the way; no
+  painted art. Repeating shapes are allowed; the stage is laid out by hand, not generated
+  (procedural levels are on the Not-doing list).
 - **Enemies are not pre-placed**: every enemy enters with an encounter's waves (or a debug cheat).
 - **The players' group** has one member in this milestone; how the view behaves with two players
   far apart is M7's to decide, but nothing in the view's rules may assume one.
