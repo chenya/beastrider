@@ -22,7 +22,8 @@ Exports, set in the editor: `camera: StageCamera`, `director: WaveDirector`, `wo
 ```
 
 Each physics tick, in this order: merge newer tuning; pick the camera target from `team_players`;
-`camera.follow(...)`; lock if the camera reached the next encounter; free potions left behind.
+`camera.follow(...)`; lock if the camera reached the next encounter. (Each `Potion` removes
+itself once left behind, from the view span; the `Stage` does not.)
 The node sits before `World` in the tree, so fighters clamp against this tick's view.
 
 Handlers of its signals must not call back into the `Stage`.
