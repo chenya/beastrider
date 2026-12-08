@@ -20,7 +20,7 @@ Rules-side state is Rust; presentation reads it and holds none. Field names matc
 | Item | Meaning |
 | --- | --- |
 | `PadClaims` | Device id → `PlayerId`, kept until the game closes (a re-plugged pad returns to its player) |
-| `PadPress` | `Attack` or `Other` (any other button, or a stick or D-pad move past the deadzone) |
+| `PadPress` | `Attack` or `Other` (any other button or a D-pad direction; stick motion never claims) |
 | `PadOutcome` | `Owned(PlayerId)` (claimed before: nothing changes), `Claimed(PlayerId)`, `JoinWith(PlayerId)`, `Ignored` |
 
 Rule `press(device, press, p2_joined)` (clarified):

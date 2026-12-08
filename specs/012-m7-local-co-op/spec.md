@@ -122,9 +122,9 @@ player, then cast with both at once.
    and the other hero's health and magic do not change.
 4. **Given** enemies and two living heroes, **Then** each enemy goes for the hero nearest to it;
    the Ash Warlord lines its Charge up with, and Cleaves at, the nearest living hero.
-5. **Given** two players, **Then** each encounter that starts fields the tuned extra grunts and
-   brutes in each wave, more of them attack at once, and the boss has its tuned extra health, on
-   top of its one-player content.
+5. **Given** two players, **Then** each wave that starts fields the tuned extra grunts and
+   brutes, more enemies attack at once, and a boss that appears has its tuned extra health, on
+   top of the one-player content.
 6. **Given** either hero casts, **Then** both heroes and all enemies freeze for the cast, as one
    hero's cast freezes everything today; **When** the other hero tries to cast during that freeze,
    **Then** nothing happens and their magic is not spent.
@@ -183,9 +183,9 @@ two heroes and a cast.
 **Acceptance Scenarios**:
 
 1. **Given** the owner changes a co-op value and presses F5, **Then** it applies from the next
-   encounter (the extra enemies, attacker limit and boss health) or at once (the revive share,
-   the look); a bad value is rejected with a message naming the field, keeping the previous
-   values.
+   wave (the extra enemies), at once (the attacker limit, the revive share, the look) or at the
+   next boss (its health); a bad value is rejected with a message naming the field, keeping the
+   previous values.
 2. **Given** two heroes and the overlay open, **Then** it shows each hero's position and values,
    labelled by player.
 3. **Given** two heroes, **When** F4 or F9 is pressed, **Then** both heroes' health or magic fills.
@@ -206,8 +206,9 @@ two heroes and a cast.
   the freeze ends; on the Game Over or Stage Clear screen, player 2's attack button does nothing
   (R restarts as before); during a locked encounter, player 2 enters at the left edge of the locked
   screen.
-- **Joining mid-encounter**: the waves already running are not enlarged; the two-player extra
-  enemies start from the next encounter that starts.
+- **Joining mid-encounter**: the wave already running is not enlarged; the two-player extra grunts
+  and brutes start from the next wave, the extra attacker turns at once, and the boss's extra
+  health only if player 2 joined before it appeared.
 - **Player 1 down and player 2 not joined**: Game Over, as before; player 2 cannot join to rescue
   the run.
 - **Both fall on the same frame**: Game Over.
@@ -251,8 +252,9 @@ two heroes and a cast.
   left stick and the D-pad, and attack and magic on two face buttons. A free gamepad MUST belong to
   the first player to press a button on it (clarified): while player 2 has not joined, any button
   on a free gamepad claims it for player 1 except attack, which joins player 2 with it; once player
-  2 has joined, a free gamepad goes to whichever player presses it first. Each player holds at most
-  one gamepad, and a claimed gamepad stays with its player until the game closes.
+  2 has joined, a free gamepad goes to whichever player presses it first. Buttons and the D-pad
+  claim a pad; stick motion alone never does, so a drifting stick cannot take one. Each player
+  holds at most one gamepad, and a claimed gamepad stays with its player until the game closes.
 - **FR-005**: With both players pressing several keys at once, each hero MUST act on its own
   player's inputs only, with no key stuck or missed by the game.
 - **FR-006**: The camera MUST keep both living heroes on screen at all times: it advances only as
@@ -268,8 +270,8 @@ two heroes and a cast.
 - **FR-010**: Enemies, the Ash Warlord included, MUST go for the nearest living hero; the Charge
   MUST line up with that hero's depth and hit every hero in its path, each once; the Cleave MUST
   hit every hero in its sweep.
-- **FR-011**: With two players, each encounter that starts MUST be harder by more enemies, not
-  tougher ones (clarified): each wave MUST add a tuned number of extra grunts and brutes, the
+- **FR-011**: With two players, the fight MUST be harder by more enemies, not tougher ones
+  (clarified): each wave that starts MUST add a tuned number of extra grunts and brutes, the
   number of enemies allowed to attack at once MUST grow by a tuned amount, and the boss's health
   MUST be multiplied by a tuned factor; every enemy's other values stay unchanged. With one player,
   encounters MUST be exactly as in M6b.
@@ -330,8 +332,8 @@ two heroes and a cast.
 - **SC-005**: In 20 sampled moments with two living heroes, every enemy that is approaching or
   attacking targets the hero nearest to it (with the anti-twitch margin); the Ash Warlord's
   Charges line up with the nearest living hero every time.
-- **SC-006**: With two players, every encounter that starts fields its tuned extra enemies; with
-  one player, every encounter matches M6b's content exactly.
+- **SC-006**: With two players, every wave that starts fields its tuned extra enemies; with one
+  player, every encounter matches M6b's content exactly.
 - **SC-007**: A cast attempted during another cast's freeze spends no magic and changes nothing,
   10 times out of 10.
 - **SC-008**: A fallen hero gets back up with the tuned share of health at the end of the
@@ -370,7 +372,8 @@ two heroes and a cast.
 - **Enemy scaling** (clarified): with two players, each wave in an encounter gets a tuned number
   of extra grunts and brutes, and the boss a tuned health multiplier; the attacker limit grows by
   a tuned amount so the extra enemies take part. Enemies are never made tougher individually.
-  Whether two players are present is decided when an encounter starts.
+  Whether two players are present is decided when each wave starts (extra enemies), each moment
+  (extra attacker turns) and when the boss appears (its health).
 - **Session best** (clarified): two bests are kept for the session, one for one-player runs and
   one for two-player runs, each compared against the run's total score (both players' scores
   added). A run counts as two-player if player 2 joined at any point in it; the end screens show

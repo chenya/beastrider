@@ -51,7 +51,7 @@ library is being rebuilt. M6b's check scripts live in the session scratchpad (`m
 - **Session 4**: US5 (F5, overlay and cheats, frame rate), the checks, the two-person playtest and
   retuning.
 
-If a session stalls, shrink the next step: the gamepads (T020–T023) are the part to move to a
+If a session stalls, shrink the next step: the gamepads (T021–T024) are the part to move to a
 follow-up (with the owner's agreement, research R16), never joining, the camera or the revive.
 
 ---
@@ -174,34 +174,40 @@ gamepads are claimed by the first press.
   `Run.player_joined`.
 - [ ] T019 [US1] (owner, or the agent by builder script) In `godot/stage.tscn`, add player 2's HUD
   panel at the top right, mirroring player 1's (health bar, magic meter, score, kills), hidden until
-  player 2 joins, and the join prompt in its place; player 1's pieces keep their place. The panel's
-  pieces are wired to player 2 in US3 (T037–T038); until then it stays hidden, and player 2 plays
-  without a HUD.
+  player 2 joins, and the join prompt in its place; player 1's pieces keep their place. On
+  `Run.player_joined`, the prompt hides and the panel shows; its health bar and magic meter take
+  player 2's hero from `stage.hero(2)` (T020); its score and kills labels are wired in US3.
+- [ ] T020 [US1] Per-player bar and meter: `@export var player_index: int` in
+  `godot/ui/health_bar.gd` and `godot/ui/magic_meter.gd`; with a `stage` set they take their hero
+  from `stage.hero(player_index)` (else their exported hero, for Ashen Stand); set
+  `player_index` 1 and 2 on the stage's bars and meters and 1 on the arena's (owner, or the agent
+  by builder script).
 
 ### Implementation (US1): gamepads
 
-- [ ] T020 [US1] Implement `PadClaims`, `PadPress`, `PadOutcome` in `rust/src/player.rs`. T014
+- [ ] T021 [US1] Implement `PadClaims`, `PadPress`, `PadOutcome` in `rust/src/player.rs`. T014
   passes.
-- [ ] T021 [US1] In `rust/src/run.rs`, give `RunTracker` an `input(event)` callback: a joypad
-  button (A as `Attack`, any other as `Other`) or a stick or D-pad motion past 0.5 becomes a
-  `PadPress` for its device; apply the rule; on `Claimed` or `JoinWith` emit
-  `pad_claimed(index, device)`, and on `JoinWith` record the join request; add
+- [ ] T022 [US1] In `rust/src/run.rs`, give `RunTracker` an `input(event)` callback: a joypad
+  button press (A as `Attack`, any other button or D-pad direction as `Other`) becomes a
+  `PadPress` for its device (stick motion never claims a pad); apply the rule; on `Claimed` or
+  `JoinWith` emit `pad_claimed(index, device)`, and on `JoinWith` record the join request; add
   `pad_device(index)` and `take_join_request()`; claims survive `restart()`.
-- [ ] T022 [US1] `godot/autoload/input_setup.gd` (new), registered as the `InputSetup` autoload in
+- [ ] T023 [US1] `godot/autoload/input_setup.gd` (new), registered as the `InputSetup` autoload in
   `godot/project.godot` after `Run`: on `Run.pad_claimed(index, device)` and once on ready (for
   every `Run.pad_device(i) >= 0`), add to `p<index>_left/right/up/down` the left stick axes and
   D-pad buttons, to `p<index>_attack` `JOY_BUTTON_A` and to `p<index>_magic` `JOY_BUTTON_B`, each
   event with `device` set to that pad only; never add the same event twice.
-- [ ] T023 [US1] Check script `check_m7_us1.gd` (scratchpad): join by `p2_attack` at the start,
+- [ ] T024 [US1] Check script `check_m7_us1.gd` (scratchpad): join by `p2_attack` at the start,
   while travelling and while locked (first press each time, at the left edge, full health); no
   join on Game Over or Stage Clear; a join pressed during a cast waits until it ends; for every
   combination of a diagonal plus attack or magic held by both players at once, each hero moves and
   acts on its own actions only; synthetic pad events (`Input.parse_input_event` with device 0 and
-  1): A on a free pad joins player 2 with it, a move first gives it to player 1, each pad moves
-  only its own hero.
-- [ ] T024 [US1] (owner) Quickstart 1–4 by hand: the prompt; joining; the look apart in a
+  1): A on a free pad joins player 2 with it, a D-pad press or another button first gives it to
+  player 1, a stick move alone claims nothing, each pad moves only its own hero.
+- [ ] T025 [US1] (owner) Quickstart 1–4 by hand: the prompt; joining; the look apart in a
   mid-fight screenshot; the keyboard rollover check on the real keyboard (record any combination it
-  cannot report in `research.md`); one and two real gamepads, unplugged and re-plugged.
+  cannot report in `research.md`); one and two real gamepads, unplugged and re-plugged; player 2's panel shows their health and magic on
+  joining.
 
 **Checkpoint**: two players on one keyboard (or pads); one-player play unchanged.
 
@@ -213,17 +219,17 @@ gamepads are claimed by the first press.
 
 **Independent Test**: Quickstart 5.
 
-- [ ] T025 [P] [US2] Write failing tests in `rust/src/stage.rs`: `camera_target` aims at the
+- [ ] T026 [P] [US2] Write failing tests in `rust/src/stage.rs`: `camera_target` aims at the
   midpoint of the leftmost and rightmost living hero minus `lead` (one hero: as M6a); fallen heroes
   are left out (the caller passes living ones; test the filter helper); `pair_hold(xs, half_width)`
   is the leftmost x minus `half_width`; with the hold as ceiling, `camera_step` never moves left and
   never passes the hold.
-- [ ] T026 [US2] Implement the pair rule in `Stage::step` (`rust/src/stage.rs`): target from the
-  midpoint, ceiling `min(encounter ceiling, pair_hold)`; the hero's walk clamp is unchanged. T025
+- [ ] T027 [US2] Implement the pair rule in `Stage::step` (`rust/src/stage.rs`): target from the
+  midpoint, ceiling `min(encounter ceiling, pair_hold)`; the hero's walk clamp is unchanged. T026
   passes.
-- [ ] T027 [US2] F10 and F11 in `rust/src/stage.rs` move every joined hero (living and fallen) to
+- [ ] T028 [US2] F10 and F11 in `rust/src/stage.rs` move every joined hero (living and fallen) to
   the target, spaced so neither overlaps the screen edge; extend the skip tests.
-- [ ] T028 [US2] Check script `check_m7_us2.gd`: player 1 walks right for 10 s while player 2
+- [ ] T029 [US2] Check script `check_m7_us2.gd`: player 1 walks right for 10 s while player 2
   stands: player 2 never leaves the screen and player 1 stops at the right edge; both walk right:
   the camera scrolls; an encounter locks with both inside; over 5 minutes of scripted wandering
   neither hero is ever off screen.
@@ -232,7 +238,40 @@ gamepads are claimed by the first press.
 
 ---
 
-## Phase 5: User Story 3 - Two heroes, one fight (Priority: P1)
+## Phase 5: User Story 4 - Falling and getting back up (Priority: P1)
+
+**Goal**: One hero down is not Game Over; the encounter's clear revives them; the end screens list
+both players; R keeps both joined.
+
+**Independent Test**: Quickstart 10–12.
+
+- [ ] T030 [P] [US4] Write failing tests in `rust/src/hero.rs` for `revive(share)` (pure helper):
+  health `max(1, share × max)`, magic kept, mode `Free`, invulnerability running; nothing for a
+  living hero.
+- [ ] T031 [US4] In `rust/src/hero.rs`: on `Killed`, call `Run.hero_fell(player)` instead of
+  `end_run()`; implement `revive(share)` with the `revived` signal and the clamp onto the screen;
+  remove `RunRecord::end_run` if nothing else calls it. T030 passes.
+- [ ] T032 [US4] In `rust/src/stage.rs`, on each encounter clear (not the boss's), revive every
+  joined `Dead` hero with `coop.revive_health_share` and call `Run.hero_revived(player)`; test that a
+  boss-encounter clear revives nobody.
+- [ ] T033 [P] [US4] `godot/world/hero_body.gd`: once fallen, fade to `Tuning.fallen_hero_alpha()`;
+  on `revived`, back to full and blinking as usual. `godot/world/hero_animator.gd`: play the fall
+  clip backwards on `revived`, then idle.
+- [ ] T034 [P] [US4] End screens: `godot/ui/end_screen.gd` and `godot/ui/game_over.gd` show a line
+  per joined player ("P1  Score 1200  Kills 14"), the total and the best for the run's kind
+  ("Best (2 players): …"); one-player runs read as before plus the P1 line.
+- [ ] T035 [US4] Check script `check_m7_us4.gd`: player 2 falls in an encounter, enemies ignore
+  them, player 1 clears it, player 2 gets up with half health and a blink (10 times); both down
+  gives Game Over with both lines; Stage Clear with two players lists both and the two-player best;
+  R restarts under 2 s with both joined at full health, 10 times; a one-player run afterwards keeps
+  its own best.
+- [ ] T036 [US4] Quickstart 10–12 by eye (owner).
+
+**Checkpoint**: the full two-player run, from join to either end screen and back.
+
+---
+
+## Phase 6: User Story 3 - Two heroes, one fight (Priority: P1)
 
 **Goal**: Own HUD per player, potions to whoever touches them, no friendly fire, steady targets,
 more enemies for two, the freeze rule, and credit.
@@ -241,84 +280,53 @@ more enemies for two, the freeze rule, and credit.
 
 ### Tests first (US3)
 
-- [ ] T029 [P] [US3] Write failing tests for `pick_target(current, candidates, margin)` (new pure
+- [ ] T037 [P] [US3] Write failing tests for `pick_target(current, candidates, margin)` (new pure
   function in `rust/src/fighter.rs`): the nearest living candidate; the current target kept unless
   another is nearer by more than `margin`; a fallen current target replaced; no candidates gives
   `None`.
-- [ ] T030 [P] [US3] Write failing tests in `rust/src/wave_director.rs` for
+- [ ] T038 [P] [US3] Write failing tests in `rust/src/wave_director.rs` for
   `scaled_wave(spec, wave_index, players, coop)`: one player returns `spec`; two add
   `extra_grunts_per_wave` grunts and, with `extra_brutes_every_n_waves = n > 0`, one brute on wave
   indices `n − 1, 2n − 1, …`; `n = 0` never adds a brute; token capacity
   `max_attack_tokens + extra_attack_tokens` only with two players.
-- [ ] T031 [P] [US3] Write failing tests in `rust/src/hero.rs` for the magic press: a press during
+- [ ] T039 [P] [US3] Write failing tests in `rust/src/hero.rs` for the magic press: a press during
   a cast freeze is dropped (no cast afterwards, no magic spent); a press during an impact freeze is
   kept (M4b).
 
 ### Implementation (US3)
 
-- [ ] T032 [US3] Implement `pick_target`; `Enemy` keeps `target: Option<InstanceId>` and uses it
+- [ ] T040 [US3] Implement `pick_target`; `Enemy` keeps `target: Option<InstanceId>` and uses it
   each tick (`rust/src/enemy.rs`); `Boss` re-picks on entering `Deciding` and `ChargeAlign`, or when
-  its held target falls (`rust/src/boss.rs`); the Charge aligns with the held target. T029 passes.
-- [ ] T033 [US3] Implement `scaled_wave` and the token capacity in `rust/src/wave_director.rs`,
-  reading `Run.joined_count()` when each wave starts. T030 passes.
-- [ ] T034 [US3] Boss toughness: `Boss::set_health_scale(scale)` (`rust/src/boss.rs`) multiplies its
+  its held target falls (`rust/src/boss.rs`); the Charge aligns with the held target. T037 passes.
+- [ ] T041 [US3] Implement `scaled_wave` and the token capacity in `rust/src/wave_director.rs`,
+  reading `Run.joined_count()` when each wave starts. T038 passes.
+- [ ] T042 [US3] Boss toughness: `Boss::set_health_scale(scale)` (`rust/src/boss.rs`) multiplies its
   tuned max health; `Stage::spawn_boss` sets `coop.boss_health_multiplier` with two joined, else 1.
   Test that one player gives M6b's health.
-- [ ] T035 [US3] Drop a magic press made during a cast freeze in `rust/src/hero.rs` (keep it
-  through an impact freeze). T031 passes.
-- [ ] T036 [US3] Potions: confirm by test or check that each hero collects in its own step in tree
+- [ ] T043 [US3] Drop a magic press made during a cast freeze in `rust/src/hero.rs` (keep it
+  through an impact freeze). T039 passes.
+- [ ] T044 [US3] `godot/ui/spell_flash.gd`: follow every joined hero instead of the exported
+  one: connect `spell_impact` for each hero (player 1 at ready, player 2 on `Run.player_joined`
+  through `stage.hero(2)`) and fade in by the casting hero's `cast_progress()`; keep the exported
+  hero for Ashen Stand.
+- [ ] T045 [US3] Potions: confirm by test or check that each hero collects in its own step in tree
   order, so on the same frame player 1 (added first) takes it; a potion that would do nothing for one
   hero stays for the other (M4b). No code change expected; fix if the check fails.
-- [ ] T037 [P] [US3] Per-player HUD scripts: `@export var player_index: int` in
-  `godot/ui/health_bar.gd`, `godot/ui/magic_meter.gd`, `godot/ui/score_label.gd`,
-  `godot/ui/kills_label.gd`; the bar and meter take their hero from `stage.hero(player_index)` when
-  a stage is set (else their exported hero, for Ashen Stand); the labels read
-  `Run.player_score(player_index)` and `Run.player_kills(player_index)`.
-- [ ] T038 [US3] (owner, or the agent by builder script) Set `player_index` on every HUD piece in
-  `godot/stage.tscn` (1 on the left, 2 on the right) and in `godot/arena.tscn` (1); give the stage's
-  pieces the `stage` export; show player 2's panel on `Run.player_joined` and hide the prompt.
-- [ ] T039 [US3] Check script `check_m7_us3.gd`: 50 blows and 5 casts overlapping the partner do
+- [ ] T046 [P] [US3] Per-player labels: `@export var player_index: int` in
+  `godot/ui/score_label.gd` and `godot/ui/kills_label.gd`; they read
+  `Run.player_score(player_index)` and `Run.player_kills(player_index)` (the bar and meter came in
+  T020).
+- [ ] T047 [US3] (owner, or the agent by builder script) Set `player_index` on the score and kills
+  labels in `godot/stage.tscn` (1 on the left, 2 on the right) and in `godot/arena.tscn` (1).
+- [ ] T048 [US3] Check script `check_m7_us3.gd`: 50 blows and 5 casts overlapping the partner do
   nothing to them; enemies at equal distance keep their target (no switch over 120 ticks); each
   enemy approaching or attacking targets the nearer hero in 20 sampled moments; the boss's Charge
   lines up with the nearer living hero; wave counts with one and two players match `scaled_wave`;
   a second cast (same frame and mid-freeze) spends nothing; each player's score and kills match the
-  kills they made (blows and spells); potions go to whoever touches them.
-- [ ] T040 [US3] Quickstart 6–9 by eye (owner): the two panels, potions, targets, the freeze.
+  kills they made (blows and spells); potions go to whoever touches them; player 2's cast flashes the screen as player 1's does.
+- [ ] T049 [US3] Quickstart 6–9 by eye (owner): the two panels, potions, targets, the freeze.
 
 **Checkpoint**: a fair two-hero fight with its own numbers per player.
-
----
-
-## Phase 6: User Story 4 - Falling and getting back up (Priority: P1)
-
-**Goal**: One hero down is not Game Over; the encounter's clear revives them; the end screens list
-both players; R keeps both joined.
-
-**Independent Test**: Quickstart 10–12.
-
-- [ ] T041 [P] [US4] Write failing tests in `rust/src/hero.rs` for `revive(share)` (pure helper):
-  health `max(1, share × max)`, magic kept, mode `Free`, invulnerability running; nothing for a
-  living hero.
-- [ ] T042 [US4] In `rust/src/hero.rs`: on `Killed`, call `Run.hero_fell(player)` instead of
-  `end_run()`; implement `revive(share)` with the `revived` signal and the clamp onto the screen;
-  remove `RunRecord::end_run` if nothing else calls it. T041 passes.
-- [ ] T043 [US4] In `rust/src/stage.rs`, on each encounter clear (not the boss's), revive every
-  joined `Dead` hero with `coop.revive_health_share` and call `Run.hero_revived(player)`; test that a
-  boss-encounter clear revives nobody.
-- [ ] T044 [P] [US4] `godot/world/hero_body.gd`: once fallen, fade to `Tuning.fallen_hero_alpha()`;
-  on `revived`, back to full and blinking as usual. `godot/world/hero_animator.gd`: play the fall
-  clip backwards on `revived`, then idle.
-- [ ] T045 [P] [US4] End screens: `godot/ui/end_screen.gd` and `godot/ui/game_over.gd` show a line
-  per joined player ("P1  Score 1200  Kills 14"), the total and the best for the run's kind
-  ("Best (2 players): …"); one-player runs read as before plus the P1 line.
-- [ ] T046 [US4] Check script `check_m7_us4.gd`: player 2 falls in an encounter, enemies ignore
-  them, player 1 clears it, player 2 gets up with half health and a blink (10 times); both down
-  gives Game Over with both lines; Stage Clear with two players lists both and the two-player best;
-  R restarts under 2 s with both joined at full health, 10 times; a one-player run afterwards keeps
-  its own best.
-- [ ] T047 [US4] Quickstart 10–12 by eye (owner).
-
-**Checkpoint**: the full two-player run, from join to either end screen and back.
 
 ---
 
@@ -329,19 +337,20 @@ two-person verdict.
 
 **Independent Test**: Quickstart 13–16.
 
-- [ ] T048 [US5] `godot/debug/debug_overlay.gd`: a line per joined hero (player, position, health,
+- [ ] T050 [US5] `godot/debug/debug_overlay.gd`: a line per joined hero (player, position, health,
   magic); F4 and F9 refill every joined hero (through `stage.hero(i)` on the stage, the exported
-  hero in Ashen Stand); debug builds only.
-- [ ] T049 [US5] Check script `check_m7_us5.gd`: each `coop` value and the new `look` values
+  hero in Ashen Stand); F2's hitboxes (`godot/debug/debug_hitboxes.gd`) and the origin markers
+  (`godot/debug/debug_markers.gd`) draw every joined hero the same way; debug builds only.
+- [ ] T051 [US5] Check script `check_m7_us5.gd`: each `coop` value and the new `look` values
   changed and F5 applied as [contracts/tuning-data.md](contracts/tuning-data.md) says; the bad
   values of quickstart 13 rejected with their fields named and the previous values kept.
-- [ ] T050 [US5] Rerun every check: the M7 scripts, the M6b scripts and adapted M6a stage scripts
+- [ ] T052 [US5] Rerun every check: the M7 scripts, the M6b scripts and adapted M6a stage scripts
   with one player, the M4a–M5b arena suite; 0 panics and 0 script errors in every log.
-- [ ] T051 [US5] (owner) Frame rate on the UHD 630: two heroes in encounter 3 with the extras, a
+- [ ] T053 [US5] (owner) Frame rate on the UHD 630: two heroes in encounter 3 with the extras, a
   cast, 60 s, F1 open (quickstart 14); record the result in `research.md`.
-- [ ] T052 [US5] Release export: runs cleanly; joining works; F1–F12 do nothing (owner presses
+- [ ] T054 [US5] Release export: runs cleanly; joining works; F1–F12 do nothing (owner presses
   them).
-- [ ] T053 [US5] (owner) Two-person playtest (quickstart 16): play the stage together from the
+- [ ] T055 [US5] (owner) Two-person playtest (quickstart 16): play the stage together from the
   start; both want another run. If not, find what felt unfair or confusing, retune the `coop` (or
   other) values and repeat; record each pass and the verdict in `research.md`.
 
@@ -349,23 +358,23 @@ two-person verdict.
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T054 Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` 0 warnings,
+- [ ] T056 Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` 0 warnings,
   `cargo test`; 0 GDScript warnings (language server); no tuning numbers in the new code; no code
   path names "the second hero" (grep for `TWO` outside `player.rs`, the join and tests).
-- [ ] T055 [P] A "Found while implementing" section in `research.md`; `docs/assets-log.md`
+- [ ] T057 [P] A "Found while implementing" section in `research.md`; `docs/assets-log.md`
   unchanged (no new assets) unless something was added.
-- [ ] T056 Update `docs/project-brief.md` and the live brief (M7 done, the two-person verdict, M8
+- [ ] T058 Update `docs/project-brief.md` and the live brief (M7 done, the two-person verdict, M8
   next) after the merge; commit by logical change.
 
 ---
 
 ## Dependencies & execution order
 
-- Phase 1 → Phase 2 → US1 → US2 → US4 → US3 → US5 → Polish (US4 before US3 because the revive and
-  end screens are simpler and make two-player runs testable end to end; US3's HUD wiring needs
-  US1's panel).
+- Phase 1 → Phase 2 → US1 → US2 → US4 → US3 → US5 → Polish, which is also the phase order: US4
+  comes before US3 because the revive and end screens are simpler and make two-player runs testable
+  end to end.
 - US1 needs the roster (join) and `PlayerId`. US2 needs two heroes (US1). US4 needs `hero_fell`
-  (Phase 2) and two heroes. US3 needs two heroes, the credit of Phase 2 and the HUD panel of US1.
+  (Phase 2) and two heroes. US3 needs two heroes, the credit of Phase 2 and US1's panel (its bar and meter already wired).
   US5 needs everything.
 - Within a story: failing tests → Rust → scene → GDScript → check script → by eye.
 
@@ -373,13 +382,13 @@ two-person verdict.
 
 - T003–T005: three test files.
 - T013 and T014; T017 and T018 once T015 exists.
-- T029–T031 (three files); T037 beside T032–T036.
-- T044 and T045 beside T042–T043.
+- T033 and T034 beside T031–T032.
+- T037–T039 (three files); T046 beside T040–T045.
 
 ## Implementation strategy
 
-- **MVP = US1 (keyboard part, T013–T019)**: two players on one keyboard; play it before the rest.
+- **MVP = US1 (keyboard part, T013–T020)**: two players on one keyboard; play it before the rest.
 - Then US2 keeps them on one screen, US4 makes a fall survivable, US3 makes the fight fair and
   counts each player's work, US5 tunes and proves it.
-- The two-person playtest (T053) decides the milestone; retuning is expected.
+- The two-person playtest (T055) decides the milestone; retuning is expected.
 - Commit at each checkpoint when the owner asks; push only when asked.

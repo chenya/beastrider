@@ -63,8 +63,9 @@ owner at planning time; all three follow the spec.
   one (player 1 first if neither has one); a player who already holds a pad never takes a second
   (the press is ignored). Claims are kept by device id until the game closes, so a re-plugged pad
   returns to its player.
-  - `RunTracker` (Rust, the autoload) receives pad button presses and stick moves past the
-    deadzone in its `input()` callback, applies the rule, and emits `pad_claimed(player, device)`;
+  - `RunTracker` (Rust, the autoload) receives pad button presses (D-pad included) in its
+    `input()` callback (stick motion does not claim, so a drifting stick on a resting pad never
+    takes it), applies the rule, and emits `pad_claimed(player, device)`;
     `JoinWith` also records a join request for the stage (R5).
   - `autoload/input_setup.gd` (GDScript glue) answers `pad_claimed` by adding, for that device
     only, the left stick and D-pad to `p<n>_left/right/up/down`, `JOY_BUTTON_A` to `p<n>_attack`
