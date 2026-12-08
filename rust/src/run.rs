@@ -46,6 +46,8 @@ pub struct RunRecord {
     best: i64,
     /// Seconds played this run, freezes included; stops when the run ends.
     elapsed: f64,
+    /// Whether the run ended in Stage Clear by defeating the stage's boss.
+    boss_defeated: bool,
 }
 
 impl RunRecord {
@@ -58,6 +60,7 @@ impl RunRecord {
             wave: 0,
             best: 0,
             elapsed: 0.0,
+            boss_defeated: false,
         }
     }
 
@@ -122,15 +125,21 @@ impl RunRecord {
 
     /// Ends the run in Stage Clear, folding its score into the best; true only if the run was
     /// still being played, so `stage_cleared` is announced once and never after Game Over.
-    pub fn clear_stage(&mut self) -> bool {
+    pub fn clear_stage(&mut self, boss_defeated: bool) -> bool {
         match self.state {
             RunState::Playing => {
                 self.state = RunState::StageClear;
+                self.boss_defeated = boss_defeated;
                 self.best = self.best.max(self.score);
                 true
             }
             RunState::GameOver | RunState::StageClear => false,
         }
+    }
+
+    /// Whether the run ended in Stage Clear by defeating the stage's boss.
+    pub fn boss_defeated(&self) -> bool {
+        self.boss_defeated
     }
 
     /// Seconds played this run, freezes included.
@@ -250,11 +259,11 @@ impl RunTracker {
     fn game_over(kills: i64, score: i64, wave: i64, best: i64, time: f64);
 
     /// Emitted once per run, when the stage's final encounter is cleared, with everything Stage
-    /// Clear shows: the run's kills, score and seconds played, and the session best with this run
-    /// counted. Never after Game Over. Handlers use the arguments and call nothing on `Run` during
-    /// the emit.
+    /// Clear shows: the run's kills, score and seconds played, the session best with this run
+    /// counted, and whether the stage's boss was defeated. Never after Game Over. Handlers use the
+    /// arguments and call nothing on `Run` during the emit.
     #[signal]
-    fn stage_cleared(kills: i64, score: i64, time: f64, best: i64);
+    fn stage_cleared(kills: i64, score: i64, time: f64, best: i64, boss_defeated: bool);
 
     /// Emitted when a kill adds points, with the new score. Handlers use the argument.
     #[signal]
@@ -347,6 +356,11 @@ impl RunTracker {
         self.cast_freeze.end();
     }
 
+    /// A random number from 0 to 1 from the run's generator, for the boss's pauses and choices.
+    pub fn roll(&mut self) -> f32 {
+        self.rng.randf()
+    }
+
     /// The potion a death leaves, if any: a drop at `chance`, then a health potion at
     /// `health_odds`, else a magic one (see [`drop_from_rolls`]).
     pub fn roll_drop(&mut self, chance: f32, health_odds: f32) -> Option<PotionKind> {
@@ -381,12 +395,16 @@ impl RunTracker {
 
     /// Ends the run in Stage Clear when the stage's final encounter is cleared, announcing
     /// `stage_cleared` the first time only, and never after Game Over (the stage calls it).
-    pub fn clear_stage(&mut self) {
-        if self.record.clear_stage() {
+    pub fn clear_stage(&mut self, boss_defeated: bool) {
+        if self.record.clear_stage(boss_defeated) {
             let r = self.record;
-            self.signals()
-                .stage_cleared()
-                .emit(r.kills(), r.score(), r.elapsed(), r.best());
+            self.signals().stage_cleared().emit(
+                r.kills(),
+                r.score(),
+                r.elapsed(),
+                r.best(),
+                r.boss_defeated(),
+            );
         }
     }
 }
@@ -495,7 +513,7 @@ mod tests {
         assert_eq!(run.elapsed(), 0.5, "stopped at Game Over");
         let mut cleared = RunRecord::new();
         cleared.tick(TICK);
-        cleared.clear_stage();
+        cleared.clear_stage(false);
         cleared.tick(TICK);
         assert_eq!(cleared.elapsed(), TICK, "stopped at Stage Clear");
     }
@@ -504,10 +522,10 @@ mod tests {
     fn the_stage_clears_once_and_sets_the_best() {
         let mut run = RunRecord::new();
         run.add_kill(60);
-        assert!(run.clear_stage());
+        assert!(run.clear_stage(false));
         assert_eq!(run.state(), RunState::StageClear);
         assert_eq!(run.best(), 60);
-        assert!(!run.clear_stage());
+        assert!(!run.clear_stage(false));
         assert!(!run.add_kill(10), "no kills after the clear");
         assert_eq!(run.best(), 60);
     }
@@ -518,14 +536,14 @@ mod tests {
         died_first.add_kill(30);
         assert!(died_first.end_run());
         assert!(
-            !died_first.clear_stage(),
+            !died_first.clear_stage(false),
             "a clear after the fall is ignored"
         );
         assert_eq!(died_first.state(), RunState::GameOver);
         assert_eq!(died_first.best(), 30);
         let mut cleared_first = RunRecord::new();
         cleared_first.add_kill(30);
-        assert!(cleared_first.clear_stage());
+        assert!(cleared_first.clear_stage(false));
         assert!(
             !cleared_first.end_run(),
             "a fall after the clear is ignored"
@@ -538,7 +556,7 @@ mod tests {
         let mut run = RunRecord::new();
         run.tick(TICK);
         run.add_kill(90);
-        run.clear_stage();
+        run.clear_stage(false);
         run.reset();
         assert_eq!((run.state(), run.elapsed()), (RunState::Playing, 0.0));
         assert_eq!(run.best(), 90);
@@ -546,6 +564,22 @@ mod tests {
         run.end_run();
         run.reset();
         assert_eq!(run.best(), 90);
+    }
+
+    #[test]
+    fn a_stage_cleared_by_defeating_the_boss_says_so() {
+        let mut run = RunRecord::new();
+        assert!(!run.boss_defeated());
+        assert!(run.clear_stage(true));
+        assert!(run.boss_defeated());
+        run.reset();
+        assert!(!run.boss_defeated(), "a restart clears it");
+        assert!(run.clear_stage(false));
+        assert!(!run.boss_defeated());
+        let mut fallen = RunRecord::new();
+        fallen.end_run();
+        assert!(!fallen.clear_stage(true), "nothing after Game Over");
+        assert!(!fallen.boss_defeated());
     }
 
     #[test]

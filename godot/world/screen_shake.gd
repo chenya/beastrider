@@ -33,6 +33,8 @@ func _on_node_added(node: Node) -> void:
 		(node as Enemy).was_hit.connect(_on_was_hit)
 	elif node is TrainingDummy:
 		(node as TrainingDummy).was_hit.connect(_on_was_hit)
+	elif node is Boss:
+		(node as Boss).was_hit.connect(_on_was_hit)
 
 
 func _on_was_hit(_direction: float, _strength_px: float) -> void:

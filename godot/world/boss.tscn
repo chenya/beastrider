@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://world/flash.gdshader" id="1_flash"]
+[ext_resource type="Script" path="res://world/boss_body.gd" id="2_body"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_boss"]
+resource_local_to_scene = true
+shader = ExtResource("1_flash")
+
+[node name="Boss" type="Boss"]
+
+[node name="Body" type="Polygon2D" parent="."]
+self_modulate = Color(1, 1, 1, 0)
+polygon = PackedVector2Array(-55, -230, 55, -230, 55, 0, -55, 0)
+script = ExtResource("2_body")
+authored_size = Vector2(110, 230)
+
+[node name="Rim" type="Node2D" parent="Body"]
+
+[node name="Shape" type="Node2D" parent="Body"]
+material = SubResource("ShaderMaterial_boss")
+
+[node name="Cloak" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(-34, -176, -50, -120, -62, -40, -56, -8, -44, -22, -38, -4, -26, -30, -18, -100)
+
+[node name="ArmBack" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(-30, -176, -46, -160, -52, -118, -42, -112, -36, -150)
+
+[node name="Legs" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(-36, 0, -12, 0, -10, -48, 10, -48, 12, 0, 36, 0, 30, -102, -30, -102)
+
+[node name="Torso" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(-48, -172, -34, -188, 34, -188, 52, -172, 46, -150, 32, -140, 28, -100, -28, -100, -34, -140, -50, -152)
+
+[node name="Head" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(-10, -186, -12, -198, -6, -206, 6, -206, 12, -198, 10, -186)
+
+[node name="Crown" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(-15, -202, -30, -240, -17, -224, -10, -214, -6, -234, 0, -218, 6, -234, 10, -214, 17, -224, 30, -240, 15, -202)
+
+[node name="PolearmHaft" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(42, -28, 49, -28, 73, -254, 66, -254)
+
+[node name="PolearmBlade" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(63, -250, 75, -254, 100, -300, 92, -318, 82, -290, 70, -270, 58, -262)
+
+[node name="ArmFront" type="Polygon2D" parent="Body/Shape"]
+use_parent_material = true
+polygon = PackedVector2Array(30, -176, 50, -160, 58, -120, 48, -112, 40, -148, 28, -158)

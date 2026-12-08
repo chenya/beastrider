@@ -163,12 +163,49 @@
     "vignette_strength": 0.6,
     "vignette_softness": 0.45,
     "potion_glow_alpha": 0.45,
-    "potion_glow_scale": 2.2
+    "potion_glow_scale": 2.2,
+    "boss_phase_two_rim_color": "#ff7a3c",
+    "boss_lean_degrees": 8,
+    "boss_dim": 0.15
   },
   "animation": {
     "stride_length": 48,
     "breath_rate": 0.4,
     "blend_time": 0.08
+  },
+  "boss": {
+    "max_health": 400,
+    "hurtbox_width": 110,
+    "hurtbox_height": 230,
+    "horizontal_speed": 110,
+    "vertical_speed": 70,
+    "entry_speed": 90,
+    "knockback_resistance": 0.7,
+    "points": 500,
+    "close_range": 220,
+    "approach_max_time": 3.0,
+    "phase_threshold": 0.5,
+    "max_repeat": 2,
+    "stun_time": 0.5,
+    "stagger_guard_time": 1.5,
+    "phase_shift_time": 0.8,
+    "summon_time": 1.0,
+    "summon_count": 2,
+    "death_time": 1.2,
+    "beat_time": 0.6,
+    "cleave": {
+      "wind_up_time": 1.0, "active_time": 0.15, "recovery_time": 0.7,
+      "reach": 150, "height": 120, "damage": 30,
+      "knockback_distance": 140, "knockback_time": 0.3
+    },
+    "charge": {
+      "back_off_speed": 220, "align_speed": 140, "align_max_time": 1.0,
+      "wind_up_time": 0.8, "reaction_margin": 0.4,
+      "speed": 900, "damage": 35, "knockback_distance": 160, "knockback_time": 0.3,
+      "stun_time": 1.4
+    },
+    "phase_one": { "cleave_weight": 3, "charge_weight": 1, "pause_min": 1.2, "pause_max": 2.0 },
+    "phase_two": { "cleave_weight": 2, "charge_weight": 2, "pause_min": 0.6, "pause_max": 1.2 }
   },
   "stage": {
     "stage_length": 5760,
@@ -180,7 +217,7 @@
       { "x": 640, "waves": [ { "grunts": 2, "brutes": 0 }, { "grunts": 3, "brutes": 0 } ] },
       { "x": 1920, "waves": [ { "grunts": 3, "brutes": 0 }, { "grunts": 3, "brutes": 1 } ] },
       { "x": 3200, "waves": [ { "grunts": 4, "brutes": 0 }, { "grunts": 3, "brutes": 1 }, { "grunts": 4, "brutes": 1 } ] },
-      { "x": 4480, "waves": [ { "grunts": 4, "brutes": 1 }, { "grunts": 5, "brutes": 1 }, { "grunts": 4, "brutes": 2 } ] }
+      { "x": 4480, "kind": "boss" }
     ]
   }
 }

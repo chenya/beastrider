@@ -7,6 +7,7 @@
 use godot::classes::{Node, SceneTree};
 use godot::prelude::*;
 
+use crate::boss::Boss;
 use crate::enemy::Enemy;
 use crate::fighter::{Hit, Target, Team};
 use crate::hero::Hero;
@@ -20,6 +21,8 @@ pub enum FighterRef {
     Enemy(Gd<Enemy>),
     /// A training dummy.
     Dummy(Gd<TrainingDummy>),
+    /// The stage's boss.
+    Boss(Gd<Boss>),
 }
 
 impl FighterRef {
@@ -33,7 +36,11 @@ impl FighterRef {
             Ok(enemy) => return Some(Self::Enemy(enemy)),
             Err(node) => node,
         };
-        node.try_cast::<TrainingDummy>().ok().map(Self::Dummy)
+        let node = match node.try_cast::<TrainingDummy>() {
+            Ok(dummy) => return Some(Self::Dummy(dummy)),
+            Err(node) => node,
+        };
+        node.try_cast::<Boss>().ok().map(Self::Boss)
     }
 
     /// Every fighter in `team`'s group.
@@ -51,6 +58,7 @@ impl FighterRef {
             Self::Hero(hero) => hero.instance_id(),
             Self::Enemy(enemy) => enemy.instance_id(),
             Self::Dummy(dummy) => dummy.instance_id(),
+            Self::Boss(boss) => boss.instance_id(),
         }
     }
 
@@ -61,6 +69,7 @@ impl FighterRef {
             Self::Hero(hero) => hero.bind().target(),
             Self::Enemy(enemy) => enemy.bind().target(),
             Self::Dummy(dummy) => dummy.bind().target(),
+            Self::Boss(boss) => boss.bind().target(),
         }
     }
 
@@ -70,6 +79,7 @@ impl FighterRef {
             Self::Hero(hero) => hero.bind_mut().take_hit(hit),
             Self::Enemy(enemy) => enemy.bind_mut().take_hit(hit),
             Self::Dummy(dummy) => dummy.bind_mut().take_hit(hit),
+            Self::Boss(boss) => boss.bind_mut().take_hit(hit),
         }
     }
 }

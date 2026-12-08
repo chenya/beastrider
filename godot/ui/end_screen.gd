@@ -17,6 +17,8 @@ const OVER_TITLE := "Game Over"
 const CLEAR_HINT := "Press R to play again"
 ## The hint after Game Over.
 const OVER_HINT := "Press R to restart"
+## The line after Stage Clear when the boss fell.
+const BOSS_LINE := "Ash Warlord defeated"
 
 ## The stage whose encounters Game Over counts. Set in the editor.
 @export var stage: Stage
@@ -27,6 +29,7 @@ const OVER_HINT := "Press R to restart"
 @onready var _time: Label = $Box/Time
 @onready var _best: Label = $Box/Best
 @onready var _encounter: Label = $Box/Encounter
+@onready var _boss: Label = get_node_or_null(^"Box/Boss")
 @onready var _hint: Label = $Box/Hint
 
 
@@ -36,9 +39,12 @@ func _ready() -> void:
 	Run.game_over.connect(_on_game_over)
 
 
-func _on_stage_cleared(kills: int, score: int, time: float, best: int) -> void:
+func _on_stage_cleared(kills: int, score: int, time: float, best: int, boss: bool) -> void:
 	_show(CLEAR_TITLE, CLEAR_HINT, kills, score, time, best)
 	_encounter.visible = false
+	if _boss != null:
+		_boss.text = BOSS_LINE
+		_boss.visible = boss
 
 
 func _on_game_over(kills: int, score: int, _wave: int, best: int, time: float) -> void:
@@ -46,6 +52,8 @@ func _on_game_over(kills: int, score: int, _wave: int, best: int, time: float) -
 	var reached: int = maxi(stage.encounters_reached(), 1)
 	_encounter.text = "Encounter %d of %d" % [reached, stage.encounter_count()]
 	_encounter.visible = true
+	if _boss != null:
+		_boss.visible = false
 
 
 func _show(title: String, hint: String, kills: int, score: int, time: float, best: int) -> void:

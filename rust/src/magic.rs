@@ -3,6 +3,19 @@
 
 use crate::combat::Rect;
 
+/// Something the spell can strike: an enemy (damaged and knocked down), the training dummy (it
+/// slides) and the boss (damaged only). The spell's loop treats them alike through this trait, so
+/// it needs no branch per class (research R6).
+pub trait SpellTarget {
+    /// Whether it can be struck now (an entering or dying fighter cannot).
+    fn can_take_spell(&self) -> bool {
+        true
+    }
+
+    /// Takes the spell's `damage`, cast by a hero standing at `from_x`.
+    fn take_spell(&mut self, damage: f32, from_x: f32);
+}
+
 /// One hero's magic charges, from 0 to a maximum. Each hero holds its own, so it belongs to that
 /// hero's player index. A fresh meter is empty.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

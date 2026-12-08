@@ -13,8 +13,9 @@ extends CanvasLayer
 ## [code]debug_refill_health[/code], [code]debug_spawn_dummy[/code],
 ## [code]debug_next_wave[/code] and [code]debug_refill_magic[/code]); the panel also counts hits
 ## landed. With a stage (not in Ashen Stand), the panel also shows the camera's position and the
-## current encounter, and F10 jumps to the next encounter (action
-## [code]debug_next_encounter[/code]).
+## current encounter, F10 jumps to the next encounter, F11 to the boss, and F12 brings the boss one
+## blow from its second phase (actions [code]debug_next_encounter[/code],
+## [code]debug_skip_to_boss[/code] and [code]debug_boss_threshold[/code]).
 
 ## Mirrors the Rust [code]StageStatus[/code] that [method Stage.state] returns, by value.
 enum StageStatus { TRAVELLING = 0, LOCKED = 1, FINISHED = 2 }
@@ -134,6 +135,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_next_encounter") and stage != null:
 		stage.skip_to_next_encounter()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_skip_to_boss") and stage != null:
+		stage.skip_to_boss()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_boss_threshold") and stage != null:
+		var boss := stage.boss()
+		if boss != null:
+			boss.set_health_near_threshold()
 		get_viewport().set_input_as_handled()
 
 

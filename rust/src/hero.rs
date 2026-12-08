@@ -14,6 +14,7 @@
 use godot::classes::{INode2D, Input, InputMap, Node2D, Polygon2D};
 use godot::prelude::*;
 
+use crate::boss::Boss;
 use crate::combat::{self, Facing};
 use crate::enemy::Enemy;
 use crate::fighter::{
@@ -22,7 +23,7 @@ use crate::fighter::{
 };
 use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
-use crate::magic::{MagicMeter, on_screen, spell_damage};
+use crate::magic::{MagicMeter, SpellTarget, on_screen, spell_damage};
 use crate::movement::{self, Limits, Speeds};
 use crate::potion::{POTIONS_GROUP, Potion, PotionKind, can_collect, potion_useful};
 use crate::run::RunTracker;
@@ -444,22 +445,7 @@ impl Hero {
         };
         if let Some(world) = self.base().get_parent() {
             for child in world.get_children().iter_shared() {
-                let child = match child.try_cast::<Enemy>() {
-                    Ok(mut enemy) => {
-                        let feet = enemy.get_position();
-                        if enemy.bind().is_alive() && on_screen((feet.x, feet.y), &screen) {
-                            enemy.bind_mut().take_spell(damage, x);
-                        }
-                        continue;
-                    }
-                    Err(child) => child,
-                };
-                if let Ok(mut dummy) = child.try_cast::<TrainingDummy>() {
-                    let feet = dummy.get_position();
-                    if on_screen((feet.x, feet.y), &screen) {
-                        dummy.bind_mut().take_spell(x);
-                    }
-                }
+                cast_spell_on(child, damage, x, &screen);
             }
         }
         if let Some(setup) = &self.setup {
@@ -978,7 +964,7 @@ impl Hero {
             .into_iter()
             .filter_map(|fighter| match fighter {
                 FighterRef::Dummy(dummy) => Some(dummy),
-                FighterRef::Hero(_) | FighterRef::Enemy(_) => None,
+                FighterRef::Hero(_) | FighterRef::Enemy(_) | FighterRef::Boss(_) => None,
             })
             .collect()
     }
@@ -1041,6 +1027,36 @@ impl Hero {
                 "child `{BODY_PATH}` must have a polygon wider than 0, but its width is {width}"
             ))
         }
+    }
+}
+
+/// Strikes `node` with the spell if it is a spell target (an enemy, the training dummy, the boss) whose feet
+/// are on `screen` and that can be struck now; anything else is left alone.
+fn cast_spell_on(node: Gd<Node>, damage: f32, from_x: f32, screen: &combat::Rect) {
+    let node = match node.try_cast::<Enemy>() {
+        Ok(enemy) => return strike(enemy, damage, from_x, screen),
+        Err(node) => node,
+    };
+    let node = match node.try_cast::<TrainingDummy>() {
+        Ok(dummy) => return strike(dummy, damage, from_x, screen),
+        Err(node) => node,
+    };
+    if let Ok(boss) = node.try_cast::<Boss>() {
+        strike(boss, damage, from_x, screen);
+    }
+}
+
+/// The spell on one target of class `T`: on screen and able to be struck, it takes the spell.
+fn strike<T>(mut target: Gd<T>, damage: f32, from_x: f32, screen: &combat::Rect)
+where
+    T: SpellTarget
+        + Inherits<Node2D>
+        + GodotClass
+        + godot::obj::Bounds<Declarer = godot::obj::bounds::DeclUser>,
+{
+    let feet = target.clone().upcast::<Node2D>().get_position();
+    if on_screen((feet.x, feet.y), screen) && target.bind().can_take_spell() {
+        target.bind_mut().take_spell(damage, from_x);
     }
 }
 

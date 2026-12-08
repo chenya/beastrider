@@ -11,13 +11,14 @@
 use godot::classes::{INode, Node, Node2D};
 use godot::prelude::*;
 
+use crate::boss::Boss;
 use crate::enemy::Enemy;
 use crate::fighter::Team;
 use crate::hero::Hero;
 use crate::hit_stop::HitStopTimer;
 use crate::run::RunTracker;
 use crate::stage_camera::StageCamera;
-use crate::tuning::{EncounterSpec, StageTuning};
+use crate::tuning::{EncounterContent, EncounterSpec, StageTuning};
 use crate::tuning_store::TuningStore;
 use crate::view::ViewSpan;
 use crate::wave_director::WaveDirector;
@@ -88,6 +89,8 @@ pub enum StageEvent {
     None,
     /// This encounter locked: hand its waves to the director.
     Locked(usize),
+    /// The boss encounter locked: bring the boss in (no waves).
+    BossLocked(usize),
     /// This encounter's waves are done; `finished` if it was the last.
     Cleared {
         /// The cleared encounter's index.
@@ -170,7 +173,10 @@ impl StageProgress {
                     self.state = StageState::Locked { encounter: next };
                     self.reached += 1;
                     self.last_lock_x = camera_x;
-                    StageEvent::Locked(next)
+                    match plan.encounters[next].content {
+                        EncounterContent::Waves(_) => StageEvent::Locked(next),
+                        EncounterContent::Boss => StageEvent::BossLocked(next),
+                    }
                 }
                 Some(_) => StageEvent::None,
                 None => {
@@ -214,6 +220,22 @@ impl StageProgress {
             StageState::Travelling { last_cleared: None }
             | StageState::Locked { .. }
             | StageState::Finished => false,
+        }
+    }
+
+    /// F11: while travelling, every encounter before the boss's counts as reached, so the boss
+    /// encounter is next; true if it is (then [`skip_target`](Self::skip_target) leads there).
+    pub fn prepare_boss_skip(&mut self, plan: &StagePlan) -> bool {
+        let boss = plan
+            .encounters
+            .iter()
+            .position(|e| e.content == EncounterContent::Boss);
+        match (self.state, boss) {
+            (StageState::Travelling { .. }, Some(index)) if index >= self.reached => {
+                self.reached = index;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -273,6 +295,14 @@ pub struct Stage {
     /// The Y-sorted node the fighters live in. Set in the editor.
     #[export]
     world: Option<Gd<Node2D>>,
+    /// The boss scene (`res://world/boss.tscn`), added when the boss encounter locks. Set in the
+    /// editor.
+    #[export]
+    boss_scene: Option<Gd<PackedScene>>,
+    /// The boss while it is in the scene.
+    boss: Option<Gd<Boss>>,
+    /// The boss has fallen: the stage finishes once it is gone.
+    boss_defeated: bool,
     /// The stage values in use; `None` until the first tick with tuning.
     plan: Option<StagePlan>,
     progress: StageProgress,
@@ -295,6 +325,9 @@ impl INode for Stage {
             camera: None,
             director: None,
             world: None,
+            boss_scene: None,
+            boss: None,
+            boss_defeated: false,
             plan: None,
             progress: StageProgress::default(),
             links: None,
@@ -422,6 +455,30 @@ impl Stage {
             .map_or(0.0, |camera| camera.get_position().x)
     }
 
+    /// The boss while it is in the scene (entering, fighting or falling), else null.
+    #[func]
+    pub fn boss(&self) -> Option<Gd<Boss>> {
+        // Checked before cloning: cloning a freed boss panics, and the fallen boss frees itself
+        // a frame before `check_boss_gone` forgets it, while the HUD still asks every frame.
+        self.boss
+            .as_ref()
+            .filter(|boss| boss.is_instance_valid())
+            .cloned()
+    }
+
+    /// F11 (the debug overlay calls it; absent from release builds): while travelling, every
+    /// encounter before the boss's counts as reached and the camera and players jump to the boss
+    /// encounter, as F10 does to the next. Nothing while locked, finished, or with no boss.
+    #[func]
+    pub fn skip_to_boss(&mut self) {
+        let Some(plan) = self.plan.clone() else {
+            return;
+        };
+        if self.progress.prepare_boss_skip(&plan) {
+            self.skip_to_next_encounter();
+        }
+    }
+
     /// Whether the GO sign shows: after a clear, until the camera has moved on.
     #[func]
     pub fn is_go_shown(&self) -> bool {
@@ -468,6 +525,7 @@ impl Stage {
 impl Stage {
     /// One tick: aim and move the camera, then lock the next encounter if it was reached.
     fn step(&mut self, plan: &StagePlan, delta: f32) {
+        self.check_boss_gone(plan);
         let Some(mut camera) = self.camera.clone() else {
             return;
         };
@@ -498,11 +556,19 @@ impl Stage {
         match event {
             StageEvent::None => {}
             StageEvent::Locked(index) => {
-                if let (Some(mut director), Some(encounter)) =
-                    (self.director.clone(), plan.encounters.get(index))
-                {
-                    director.bind_mut().run_waves(encounter.waves.clone());
+                match plan.encounters.get(index).map(|e| &e.content) {
+                    Some(EncounterContent::Waves(waves)) => {
+                        if let Some(mut director) = self.director.clone() {
+                            director.bind_mut().run_waves(waves.clone());
+                        }
+                    }
+                    // The boss arrives in US1 (T017); until then a boss encounter brings nothing.
+                    Some(EncounterContent::Boss) | None => {}
                 }
+                self.signals().encounter_locked().emit(index as i64);
+            }
+            StageEvent::BossLocked(index) => {
+                self.spawn_boss();
                 self.signals().encounter_locked().emit(index as i64);
             }
             StageEvent::Cleared { index, finished } => {
@@ -522,10 +588,84 @@ impl Stage {
             let mut run = links.run.clone();
             let playing = run.bind().is_playing();
             if playing {
-                run.bind_mut().clear_stage();
+                run.bind_mut().clear_stage(self.boss_defeated);
             }
         }
         self.signals().stage_finished().emit();
+    }
+
+    /// Brings the boss in just beyond the right edge, at the lane's middle depth, before the
+    /// hero in the world; it walks in by itself.
+    fn spawn_boss(&mut self) {
+        let (Some(scene), Some(mut world), Some(links)) = (
+            self.boss_scene.clone(),
+            self.world.clone(),
+            self.links.as_ref(),
+        ) else {
+            godot_error!("Stage: `boss_scene` must be set in the editor for a boss encounter");
+            return;
+        };
+        let Some(values) = links.tuning.bind().values() else {
+            return;
+        };
+        let Some(mut boss) = scene
+            .instantiate()
+            .and_then(|node| node.try_cast::<Boss>().ok())
+        else {
+            godot_error!("Stage: the boss scene does not have a Boss at its root");
+            return;
+        };
+        let half = values.boss().hurtbox_width() / 2.0;
+        let x = self.camera_x() + self.screen_width() + half;
+        let y = (values.lane_top() + values.lane_bottom()) / 2.0;
+        boss.set_position(Vector2::new(x, y));
+        if let Some(director) = self.director.clone() {
+            boss.bind_mut().set_director(director);
+        }
+        boss.signals()
+            .boss_defeated()
+            .connect_other(&self.to_gd(), Self::on_boss_defeated);
+        world.add_child(&boss);
+        // Before the first hero, so a hero still wins depth ties, as enemies do.
+        let first_hero = world
+            .get_children()
+            .iter_shared()
+            .position(|child| child.try_cast::<Hero>().is_ok());
+        if let Some(index) = first_hero {
+            world.move_child(&boss, index as i32);
+        }
+        self.boss = Some(boss);
+    }
+
+    /// The boss started to fall: the grunts fall with it (no points), and the action freezes
+    /// for a beat. The stage finishes once the boss is gone.
+    fn on_boss_defeated(&mut self) {
+        self.boss_defeated = true;
+        for mut enemy in self.enemies() {
+            enemy.queue_free();
+        }
+        if let Some(links) = &self.links
+            && let Some(values) = links.tuning.bind().values()
+        {
+            links
+                .hit_stop
+                .clone()
+                .bind_mut()
+                .freeze(values.boss().beat_time());
+        }
+    }
+
+    /// Once the fallen boss has faded away, its encounter is cleared and the stage finishes.
+    fn check_boss_gone(&mut self, plan: &StagePlan) {
+        let gone = self
+            .boss
+            .as_ref()
+            .is_some_and(|boss| !boss.is_instance_valid());
+        if self.boss_defeated && gone {
+            self.boss = None;
+            let event = self.progress.waves_finished(plan);
+            self.handle(plan, event);
+        }
     }
 
     /// The director's `waves_finished`.
@@ -587,7 +727,7 @@ mod tests {
     fn encounter(x: f32, grunts: u32) -> EncounterSpec {
         EncounterSpec {
             x,
-            waves: vec![WaveSpec { grunts, brutes: 0 }],
+            content: EncounterContent::Waves(vec![WaveSpec { grunts, brutes: 0 }]),
         }
     }
 
@@ -609,7 +749,11 @@ mod tests {
         let mut progress = StageProgress::new();
         for i in 0..=index {
             let x = plan.encounters[i].x;
-            assert_eq!(progress.after_camera(plan, x), StageEvent::Locked(i));
+            let event = progress.after_camera(plan, x);
+            assert!(
+                event == StageEvent::Locked(i) || event == StageEvent::BossLocked(i),
+                "{event:?}"
+            );
             if i < index {
                 progress.waves_finished(plan);
             }
@@ -733,6 +877,69 @@ mod tests {
             camera_target(&[], LEAD, 650.0),
             650.0,
             "holds with none alive"
+        );
+    }
+
+    // --- The boss encounter (M6b, T015, T040, T044). ---
+
+    /// The test plan with its last encounter made the boss.
+    fn boss_plan() -> StagePlan {
+        let mut plan = plan();
+        if let Some(last) = plan.encounters.last_mut() {
+            last.content = EncounterContent::Boss;
+        }
+        plan
+    }
+
+    #[test]
+    fn the_boss_encounter_asks_for_the_boss_never_for_waves() {
+        let plan = boss_plan();
+        let mut progress = locked_at(1, &plan);
+        progress.waves_finished(&plan);
+        assert_eq!(
+            progress.after_camera(&plan, LENGTH - WIDTH),
+            StageEvent::BossLocked(2)
+        );
+        assert_eq!(progress.state(), StageState::Locked { encounter: 2 });
+        // Waves encounters still lock as before.
+        assert_eq!(
+            StageProgress::new().after_camera(&plan, 800.0),
+            StageEvent::Locked(0)
+        );
+    }
+
+    #[test]
+    fn the_boss_gone_finishes_the_stage() {
+        let plan = boss_plan();
+        let mut progress = locked_at(2, &plan);
+        assert_eq!(
+            progress.waves_finished(&plan),
+            StageEvent::Cleared {
+                index: 2,
+                finished: true
+            }
+        );
+        assert_eq!(progress.state(), StageState::Finished);
+    }
+
+    #[test]
+    fn f11_marks_the_encounters_before_the_boss_as_reached() {
+        let plan = boss_plan();
+        let mut progress = StageProgress::new();
+        assert!(progress.prepare_boss_skip(&plan));
+        assert_eq!(progress.reached(), 2);
+        assert_eq!(progress.next_encounter(&plan), Some(2));
+        assert_eq!(
+            progress.skip_target(&plan, WIDTH, HALF),
+            Some((LENGTH - WIDTH, LENGTH - WIDTH + LEAD))
+        );
+        let mut locked = locked_at(0, &plan);
+        assert!(!locked.prepare_boss_skip(&plan), "nothing while locked");
+        assert_eq!(locked.reached(), 1);
+        let waves_only = super::tests::plan();
+        assert!(
+            !StageProgress::new().prepare_boss_skip(&waves_only),
+            "no boss, nothing"
         );
     }
 

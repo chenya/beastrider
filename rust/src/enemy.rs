@@ -20,6 +20,7 @@ use crate::fighter::{
 };
 use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
+use crate::magic::SpellTarget;
 use crate::movement::Speeds;
 use crate::potion::PotionKind;
 use crate::run::RunTracker;
@@ -134,6 +135,23 @@ impl EnemyMode {
             | Self::KnockedDown(_)
             | Self::Dying(_) => false,
         }
+    }
+}
+
+/// The mode after the boss takes back an enemy's turn before it swings (research R8): one still
+/// approaching goes back to its spot; one already winding up, striking or recovering finishes.
+pub fn enemy_after_revoke(mode: EnemyMode) -> EnemyMode {
+    match mode {
+        EnemyMode::Approaching => EnemyMode::Retreating,
+        EnemyMode::Entering
+        | EnemyMode::Waiting(_)
+        | EnemyMode::Retreating
+        | EnemyMode::WindUp(_)
+        | EnemyMode::Active(_)
+        | EnemyMode::Recovery(_)
+        | EnemyMode::HitStun(_)
+        | EnemyMode::KnockedDown(_)
+        | EnemyMode::Dying(_) => mode,
     }
 }
 
@@ -633,6 +651,11 @@ impl Enemy {
         Some(values.enemy(self.kind).attack_token_cost())
     }
 
+    /// The boss is attacking: a turn not yet swung is taken back (see [`enemy_after_revoke`]).
+    pub fn revoke_turn(&mut self) {
+        self.mode = enemy_after_revoke(self.mode);
+    }
+
     /// The director granted it a turn: a waiting enemy starts approaching. Does nothing in any
     /// other mode (the director then frees the token on its next pass).
     pub fn grant_turn(&mut self) {
@@ -683,64 +706,6 @@ impl Enemy {
             // Downed by the spell: blows cannot land, so it cannot be juggled.
             invulnerable: self.is_knocked_down(),
         })
-    }
-
-    /// Takes the spell's impact from a caster at `from_x` (research R6, R7): health drops by
-    /// `damage`; a kill counts like a blow's (points, a kill, a potion roll); a survivor is knocked
-    /// down for `magic.knockdown_time` and slides `magic.knockdown_push_distance` away from the
-    /// caster, its resistance and armor ignored. `was_hit` is emitted with that slide, so the
-    /// flash and shake play as for a blow.
-    pub fn take_spell(&mut self, damage: f32, from_x: f32) {
-        let Some(links) = &self.links else {
-            return;
-        };
-        let Some(values) = links.tuning.bind().values() else {
-            return;
-        };
-        let mut run = links.run.clone();
-        let Some(health) = &mut self.health else {
-            return;
-        };
-        let damage = health.damage(damage);
-        let magic = values.magic();
-        let was_entering = self.mode == EnemyMode::Entering;
-        self.mode = enemy_after_spell(
-            self.mode,
-            damage,
-            magic.knockdown_time(),
-            values.run().death_fade_time(),
-        );
-        let x = self.base().get_position().x;
-        let direction = if x >= from_x { 1.0 } else { -1.0 };
-        let strength = match self.mode {
-            EnemyMode::KnockedDown(_) => {
-                let push = KnockbackSpec {
-                    distance: magic.knockdown_push_distance(),
-                    time: magic.knockdown_push_time(),
-                };
-                self.knockback = Knockback::start(x, direction, push);
-                // An enemy floored while still walking in joins the enemies now, so blows can
-                // reach it once it rises.
-                if was_entering {
-                    self.base_mut().add_to_group(Team::Enemies.group());
-                }
-                push.distance
-            }
-            EnemyMode::Entering
-            | EnemyMode::Waiting(_)
-            | EnemyMode::Retreating
-            | EnemyMode::Approaching
-            | EnemyMode::WindUp(_)
-            | EnemyMode::Active(_)
-            | EnemyMode::Recovery(_)
-            | EnemyMode::HitStun(_)
-            | EnemyMode::Dying(_) => 0.0,
-        };
-        self.signals().was_hit().emit(direction, strength);
-        match damage {
-            Damage::Killed => self.count_death(&values, &mut run),
-            Damage::Survived | Damage::AlreadyDead => {}
-        }
     }
 
     /// Takes a blow from a hero: health drops and `was_hit` is emitted with the push it takes (0
@@ -1039,6 +1004,71 @@ impl Enemy {
     }
 }
 
+impl SpellTarget for Enemy {
+    /// Only a living enemy (entering ones included, as before) is struck.
+    fn can_take_spell(&self) -> bool {
+        self.is_alive()
+    }
+
+    /// Takes the spell's impact from a caster at `from_x` (research R6, R7): health drops by
+    /// `damage`; a kill counts like a blow's (points, a kill, a potion roll); a survivor is knocked
+    /// down for `magic.knockdown_time` and slides `magic.knockdown_push_distance` away from the
+    /// caster, its resistance and armor ignored. `was_hit` is emitted with that slide, so the
+    /// flash and shake play as for a blow.
+    fn take_spell(&mut self, damage: f32, from_x: f32) {
+        let Some(links) = &self.links else {
+            return;
+        };
+        let Some(values) = links.tuning.bind().values() else {
+            return;
+        };
+        let mut run = links.run.clone();
+        let Some(health) = &mut self.health else {
+            return;
+        };
+        let damage = health.damage(damage);
+        let magic = values.magic();
+        let was_entering = self.mode == EnemyMode::Entering;
+        self.mode = enemy_after_spell(
+            self.mode,
+            damage,
+            magic.knockdown_time(),
+            values.run().death_fade_time(),
+        );
+        let x = self.base().get_position().x;
+        let direction = if x >= from_x { 1.0 } else { -1.0 };
+        let strength = match self.mode {
+            EnemyMode::KnockedDown(_) => {
+                let push = KnockbackSpec {
+                    distance: magic.knockdown_push_distance(),
+                    time: magic.knockdown_push_time(),
+                };
+                self.knockback = Knockback::start(x, direction, push);
+                // An enemy floored while still walking in joins the enemies now, so blows can
+                // reach it once it rises.
+                if was_entering {
+                    self.base_mut().add_to_group(Team::Enemies.group());
+                }
+                push.distance
+            }
+            EnemyMode::Entering
+            | EnemyMode::Waiting(_)
+            | EnemyMode::Retreating
+            | EnemyMode::Approaching
+            | EnemyMode::WindUp(_)
+            | EnemyMode::Active(_)
+            | EnemyMode::Recovery(_)
+            | EnemyMode::HitStun(_)
+            | EnemyMode::Dying(_) => 0.0,
+        };
+        self.signals().was_hit().emit(direction, strength);
+        match damage {
+            Damage::Killed => self.count_death(&values, &mut run),
+            Damage::Survived | Damage::AlreadyDead => {}
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1297,5 +1327,21 @@ mod tests {
             position = spot_step(position, (800.0, 600.0), WALK, 0.0, 0.0, 0.1);
         }
         assert_eq!(position, (800.0, 600.0));
+    }
+
+    #[test]
+    fn the_boss_takes_back_only_turns_not_yet_swung() {
+        assert_eq!(
+            enemy_after_revoke(EnemyMode::Approaching),
+            EnemyMode::Retreating
+        );
+        for mode in [
+            EnemyMode::Waiting(1.0),
+            EnemyMode::Retreating,
+            EnemyMode::Entering,
+            EnemyMode::HitStun(Countdown::new(0.2)),
+        ] {
+            assert_eq!(enemy_after_revoke(mode), mode);
+        }
     }
 }

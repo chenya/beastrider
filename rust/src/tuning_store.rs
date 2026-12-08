@@ -100,6 +100,28 @@ impl TuningStore {
         self.values.map_or(0.0, |v| v.stage().stage_length())
     }
 
+    /// The boss's rim in phase two (`look.boss_phase_two_rim_color`); black without values.
+    #[func]
+    pub fn boss_phase_two_rim_color(&self) -> Color {
+        self.values.map_or(Color::BLACK, |v| {
+            v.look().boss_phase_two_rim_color().to_color()
+        })
+    }
+
+    /// How far the boss leans at the height of a warning, in degrees (`look.boss_lean_degrees`),
+    /// or `0.0` without values.
+    #[func]
+    pub fn boss_lean_degrees(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().boss_lean_degrees())
+    }
+
+    /// How much stronger the vignette is while the boss is alive (`look.boss_dim`), or `0.0`
+    /// without values.
+    #[func]
+    pub fn boss_dim(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().boss_dim())
+    }
+
     /// Whether any load has succeeded; `false` means the game has no tuning to run with yet.
     #[func]
     pub fn has_values(&self) -> bool {
