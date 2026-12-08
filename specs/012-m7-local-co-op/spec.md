@@ -17,6 +17,21 @@ as given by the owner in the `/speckit-specify` request)
 > constitution (the Rust/GDScript split, a player index instead of one hard-coded player) and from
 > the owner's acceptance check 13, not choices made by this spec. Every *how* is left to the plan.
 
+## Clarifications
+
+### Session 2026-12-08
+
+- Q: When a gamepad is plugged in, how does the game decide which player it belongs to? → A: A
+  free gamepad belongs to the first player to press a button on it: player 1's movement or attack
+  claims it for player 1, and attack on a free gamepad joins player 2 with it (or claims it for
+  player 2 if already joined). A claimed gamepad stays with that player until the game closes.
+- Q: With two players, how do encounters get harder? → A: More enemies, not tougher ones: tuned
+  extra grunts and brutes per wave, a larger attacker limit, and a boss health multiplier; enemy
+  stats are unchanged.
+- Q: In a two-player run, what score does the session best compare against? → A: Two bests,
+  one for one-player runs and one for two-player runs, each compared against the run's total
+  score (both players' scores added).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A friend joins (Priority: P1)
@@ -48,7 +63,10 @@ then play with both players pressing several keys at once, and with a gamepad fo
    **Then** each hero does exactly what their own player pressed, with no key stuck or missed.
 5. **Given** a gamepad assigned to a player, **When** that player uses it, **Then** only their hero
    responds, and their keyboard keys still work too.
-6. **Given** player 2 has joined, **When** player 2 presses the attack button again, **Then** the
+6. **Given** one free gamepad and player 2 not joined, **When** attack is pressed on it, **Then**
+   player 2 joins and the gamepad is theirs; **When** instead player 1 presses a button on it
+   first, **Then** it is player 1's.
+7. **Given** player 2 has joined, **When** player 2 presses the attack button again, **Then** the
    hero attacks; nobody joins twice, and no third hero ever appears.
 
 ---
@@ -104,8 +122,9 @@ player, then cast with both at once.
    and the other hero's health and magic do not change.
 4. **Given** enemies and two living heroes, **Then** each enemy goes for the hero nearest to it;
    the Ash Warlord lines its Charge up with, and Cleaves at, the nearest living hero.
-5. **Given** two players, **Then** each encounter that starts fields the tuned extra enemies (and
-   the boss its tuned extra toughness) on top of its one-player content.
+5. **Given** two players, **Then** each encounter that starts fields the tuned extra grunts and
+   brutes in each wave, more of them attack at once, and the boss has its tuned extra health, on
+   top of its one-player content.
 6. **Given** either hero casts, **Then** both heroes and all enemies freeze for the cast, as one
    hero's cast freezes everything today; **When** the other hero tries to cast during that freeze,
    **Then** nothing happens and their magic is not spent.
@@ -138,7 +157,8 @@ screen.
 3. **Given** both heroes are down, **Then** Game Over appears, showing each player's score and
    kills and the encounter reached.
 4. **Given** the stage is cleared with two players, **Then** Stage Clear shows each player's score
-   and kills, the time, and "Ash Warlord defeated" if the boss fell.
+   and kills, the total, the time, the two-player session best, and "Ash Warlord defeated" if
+   the boss fell.
 5. **Given** either end screen after a two-player run, **When** R is pressed, **Then** the stage
    restarts from its start in under two seconds with both heroes joined, at full health.
 
@@ -146,8 +166,9 @@ screen.
 
 ### User Story 5 - Tunable, testable, and a good night with a friend (Priority: P2)
 
-The owner tunes the co-op values (the extra enemies per encounter with two players, the boss's
-extra toughness, the revive share and player 2's look) from the tuning data, and F5 applies them.
+The owner tunes the co-op values (the extra grunts and brutes per wave with two players, the
+larger attacker limit, the boss's health multiplier, the revive share and player 2's look) from
+the tuning data, and F5 applies them.
 The debug overlay shows both heroes' values; F4 and F9 refill both heroes. Then two people play the
 stage together from the start, and both want another run. The game holds 60 fps with two animated
 heroes, the largest encounter and a spell.
@@ -162,8 +183,9 @@ two heroes and a cast.
 **Acceptance Scenarios**:
 
 1. **Given** the owner changes a co-op value and presses F5, **Then** it applies from the next
-   encounter (the extra enemies and boss toughness) or at once (the revive share, the look); a bad
-   value is rejected with a message naming the field, keeping the previous values.
+   encounter (the extra enemies, attacker limit and boss health) or at once (the revive share,
+   the look); a bad value is rejected with a message naming the field, keeping the previous
+   values.
 2. **Given** two heroes and the overlay open, **Then** it shows each hero's position and values,
    labelled by player.
 3. **Given** two heroes, **When** F4 or F9 is pressed, **Then** both heroes' health or magic fills.
@@ -225,9 +247,12 @@ two heroes and a cast.
   with the arrow keys, Numpad 1 to attack and Numpad 2 for magic. No key or gamepad input MUST ever
   control both heroes. Player 1's former extra keys (the arrow keys, Z and X) move to player 2 or
   are dropped, so no key is shared.
-- **FR-004**: Each player MUST be able to use a gamepad as well as their keys: the first connected
-  gamepad MUST belong to player 1 and the second to player 2, with movement on the left stick and
-  the D-pad, and attack and magic on two face buttons.
+- **FR-004**: Each player MUST be able to use a gamepad as well as their keys, with movement on the
+  left stick and the D-pad, and attack and magic on two face buttons. A free gamepad MUST belong to
+  the first player to press a button on it (clarified): while player 2 has not joined, any button
+  on a free gamepad claims it for player 1 except attack, which joins player 2 with it; once player
+  2 has joined, a free gamepad goes to whichever player presses it first. Each player holds at most
+  one gamepad, and a claimed gamepad stays with its player until the game closes.
 - **FR-005**: With both players pressing several keys at once, each hero MUST act on its own
   player's inputs only, with no key stuck or missed by the game.
 - **FR-006**: The camera MUST keep both living heroes on screen at all times: it advances only as
@@ -243,22 +268,26 @@ two heroes and a cast.
 - **FR-010**: Enemies, the Ash Warlord included, MUST go for the nearest living hero; the Charge
   MUST line up with that hero's depth and hit every hero in its path, each once; the Cleave MUST
   hit every hero in its sweep.
-- **FR-011**: With two players, each encounter that starts MUST field extra enemies by tuned
-  amounts, and the boss MUST be tougher by a tuned amount; with one player, encounters MUST be
-  exactly as in M6b.
+- **FR-011**: With two players, each encounter that starts MUST be harder by more enemies, not
+  tougher ones (clarified): each wave MUST add a tuned number of extra grunts and brutes, the
+  number of enemies allowed to attack at once MUST grow by a tuned amount, and the boss's health
+  MUST be multiplied by a tuned factor; every enemy's other values stay unchanged. With one player,
+  encounters MUST be exactly as in M6b.
 - **FR-012**: Either hero's spell MUST freeze both heroes and all enemies as one cast does today;
   a cast attempted during a running freeze MUST do nothing and spend no magic.
 - **FR-013**: Points and kills MUST go to the hero whose blow or spell defeated the enemy.
 - **FR-014**: A fallen hero MUST lie faded where they fell, be ignored by enemies, take no hits and
   collect nothing; when the current encounter is cleared, they MUST get back up with a tuned share
   of their maximum health. Game Over MUST appear only when every joined hero is down.
-- **FR-015**: Game Over and Stage Clear MUST show each joined player's score and kills, along with
-  what they show today; R MUST restart the stage from its start in under two seconds with the same
+- **FR-015**: Game Over and Stage Clear MUST show each joined player's score and kills, the run's
+  total score, and the session best for that kind of run: one-player and two-player runs keep
+  separate bests, each compared against the run's total (clarified), along with the rest of what
+  they show today; R MUST restart the stage from its start in under two seconds with the same
   players joined, all at full health.
-- **FR-016**: The co-op values (extra enemies per encounter with two players, the boss's extra
-  toughness, the revive share, player 2's rim and weapon colours) MUST come from the tuning data,
-  checked on load and applied by F5 (the M2a reload rules, all or nothing); a bad value MUST be
-  rejected with a message naming the field.
+- **FR-016**: The co-op values (extra grunts and brutes per wave with two players, the larger
+  attacker limit, the boss's health multiplier, the revive share, player 2's rim and weapon
+  colours) MUST come from the tuning data, checked on load and applied by F5 (the M2a reload
+  rules, all or nothing); a bad value MUST be rejected with a message naming the field.
 - **FR-017**: The debug overlay MUST show both heroes' values, labelled by player; F4 and F9 MUST
   refill both heroes; F10 and F11 MUST move both heroes; all debug tools MUST stay absent from
   release builds.
@@ -279,8 +308,8 @@ two heroes and a cast.
   look (rim and weapon colours).
 - **Team camera**: the stage camera, now following the pair of living heroes under the both-on-
   screen rule.
-- **Co-op tuning**: the extra enemies per encounter with two players, the boss's extra toughness,
-  the revive share, and player 2's look.
+- **Co-op tuning**: the extra grunts and brutes per wave with two players, the larger attacker
+  limit, the boss's health multiplier, the revive share, and player 2's look.
 - **Revive**: a fallen hero getting back up when the current encounter is cleared, with the tuned
   share of health.
 
@@ -326,8 +355,9 @@ two heroes and a cast.
 - **Join only during play on the stage**: not on end screens; Ashen Stand stays one-player.
   Leaving mid-run is out of scope, so once joined, player 2 stays joined until the game is closed,
   across restarts.
-- **Gamepads** are assigned by connection order (first to player 1, second to player 2). With a
-  single gamepad, it belongs to player 1; player 2 then plays on the keyboard.
+- **Gamepads** (clarified) are claimed by the first player to press a button on them, not by
+  connection order, so a single gamepad can go to either player (FR-004). A gamepad unplugged and
+  plugged back in returns to the same player; a player whose gamepad is unplugged keeps their keys.
 - **Player 1's keys change**: the arrow keys, Z and X were extra keys for player 1 until now; the
   arrows go to player 2 and Z and X are dropped, so no input is shared (FR-003).
 - **Keyboard hardware**: some keyboards cannot report certain key combinations at all (rollover);
@@ -337,12 +367,14 @@ two heroes and a cast.
   always the locked one; a hero fallen in the boss fight is not revived (clearing the boss ends the
   stage). The revived hero keeps their magic, gets the tuned share of health (half by default) and
   the usual short invulnerability after getting up.
-- **Enemy scaling**: with two players, each wave in an encounter gets a tuned number of extra
-  grunts and brutes, and the boss a tuned health multiplier; the attacker limit grows by a tuned
-  amount so the extra enemies take part. Whether two players are present is decided when an
-  encounter starts.
-- **Session best**: kept as today for the run's total score (both players' scores added); the end
-  screens show each player's score and the total.
+- **Enemy scaling** (clarified): with two players, each wave in an encounter gets a tuned number
+  of extra grunts and brutes, and the boss a tuned health multiplier; the attacker limit grows by
+  a tuned amount so the extra enemies take part. Enemies are never made tougher individually.
+  Whether two players are present is decided when an encounter starts.
+- **Session best** (clarified): two bests are kept for the session, one for one-player runs and
+  one for two-player runs, each compared against the run's total score (both players' scores
+  added). A run counts as two-player if player 2 joined at any point in it; the end screens show
+  each player's score, the total, and the best for that kind of run.
 - **Time** is shared: one stage time for the run.
 - **The freeze**: the caster's own cast plays as today; the other hero is frozen like the enemies.
 - **Look**: player 2's rim and weapon colours live in the look data with player 1's; the HUD's

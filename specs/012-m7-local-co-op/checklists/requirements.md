@@ -39,3 +39,6 @@
   order), how the session best counts in two-player runs (the total), and how enemy scaling works
   (extra enemies per wave, a boss health multiplier, a larger attacker limit).
 - Validation passed on the first iteration.
+- `/speckit-clarify` (2026-12-08) settled all three: gamepads go to the first player to press
+  them, two players bring more enemies (not tougher ones), and one-player and two-player runs keep
+  separate session bests. Every item still passes.
