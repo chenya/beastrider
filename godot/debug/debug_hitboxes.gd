@@ -44,6 +44,10 @@ func _draw() -> void:
 			var color := WAITING_HURTBOX_COLOR if enemy.is_waiting() else ENEMY_HURTBOX_COLOR
 			_outline(enemy.hurtbox(), color)
 			_outline(enemy.attack_box(), ENEMY_ATTACK_COLOR)
+		elif child is Boss:
+			var boss := child as Boss
+			_outline(boss.hurtbox(), ENEMY_HURTBOX_COLOR)
+			_outline(boss.attack_box(), ENEMY_ATTACK_COLOR)
 		elif child is Potion:
 			_outline((child as Potion).pickup_box(), POTION_COLOR)
 	_outline(hero.hurtbox(), HERO_HURTBOX_COLOR)

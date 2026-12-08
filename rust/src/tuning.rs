@@ -74,6 +74,41 @@ const ENCOUNTERS_KEY: &str = "encounters";
 /// Keys inside each entry of `stage.encounters`.
 const ENCOUNTER_X_KEY: &str = "x";
 const ENCOUNTER_WAVES_KEY: &str = "waves";
+const ENCOUNTER_KIND_KEY: &str = "kind";
+/// The values of `stage.encounters[i].kind`.
+const KIND_WAVES: &str = "waves";
+const KIND_BOSS: &str = "boss";
+
+/// Section holding the boss: the Ash Warlord's values (M6b).
+const BOSS_SECTION: &str = "boss";
+/// Keys inside [`BOSS_SECTION`] (it also uses the fighters' size, speed and resistance keys).
+const ENTRY_SPEED_KEY: &str = "entry_speed";
+const CLOSE_RANGE_KEY: &str = "close_range";
+const APPROACH_MAX_TIME_KEY: &str = "approach_max_time";
+const PHASE_THRESHOLD_KEY: &str = "phase_threshold";
+const MAX_REPEAT_KEY: &str = "max_repeat";
+const STUN_TIME_KEY: &str = "stun_time";
+const STAGGER_GUARD_TIME_KEY: &str = "stagger_guard_time";
+const PHASE_SHIFT_TIME_KEY: &str = "phase_shift_time";
+const SUMMON_TIME_KEY: &str = "summon_time";
+const SUMMON_COUNT_KEY: &str = "summon_count";
+const DEATH_TIME_KEY: &str = "death_time";
+const BEAT_TIME_KEY: &str = "beat_time";
+const CLEAVE_KEY: &str = "cleave";
+const CHARGE_KEY: &str = "charge";
+const PHASE_ONE_KEY: &str = "phase_one";
+const PHASE_TWO_KEY: &str = "phase_two";
+/// Keys inside `boss.charge`.
+const BACK_OFF_SPEED_KEY: &str = "back_off_speed";
+const ALIGN_SPEED_KEY: &str = "align_speed";
+const ALIGN_MAX_TIME_KEY: &str = "align_max_time";
+const REACTION_MARGIN_KEY: &str = "reaction_margin";
+const SPEED_KEY: &str = "speed";
+/// Keys inside `boss.phase_one` and `boss.phase_two`.
+const CLEAVE_WEIGHT_KEY: &str = "cleave_weight";
+const CHARGE_WEIGHT_KEY: &str = "charge_weight";
+const PAUSE_MIN_KEY: &str = "pause_min";
+const PAUSE_MAX_KEY: &str = "pause_max";
 
 /// Key of the attack object nested in each fighter's section.
 const ATTACK_KEY: &str = "attack";
@@ -446,6 +481,8 @@ pub struct RawTuning {
     pub animation: RawAnimation,
     /// The `stage` section.
     pub stage: RawStage,
+    /// The `boss` section.
+    pub boss: RawBoss,
 }
 
 /// The `animation` section, as read from the file.
@@ -490,8 +527,99 @@ pub enum RawEncounters {
 pub struct RawEncounter {
     /// `x`, the camera's left edge while the encounter is locked, in pixels.
     pub x: f64,
-    /// `waves`, the encounter's waves in order.
-    pub waves: RawList,
+    /// `kind`, `"waves"` or `"boss"`; `None` when absent (waves).
+    pub kind: Option<RawText>,
+    /// `waves`, the encounter's waves in order; `None` when absent (a boss has none).
+    pub waves: Option<RawList>,
+}
+
+/// The `boss` section, as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RawBoss {
+    /// `max_health`.
+    pub max_health: f64,
+    /// `hurtbox_width`, in pixels.
+    pub hurtbox_width: f64,
+    /// `hurtbox_height`, in pixels.
+    pub hurtbox_height: f64,
+    /// `horizontal_speed`, in pixels per second.
+    pub horizontal_speed: f64,
+    /// `vertical_speed`, in pixels per second.
+    pub vertical_speed: f64,
+    /// `entry_speed`, in pixels per second.
+    pub entry_speed: f64,
+    /// `knockback_resistance`, a fraction.
+    pub knockback_resistance: f64,
+    /// `points`.
+    pub points: f64,
+    /// `close_range`, in pixels.
+    pub close_range: f64,
+    /// `approach_max_time`, in seconds.
+    pub approach_max_time: f64,
+    /// `phase_threshold`, a fraction of the maximum health.
+    pub phase_threshold: f64,
+    /// `max_repeat`.
+    pub max_repeat: f64,
+    /// `stun_time`, in seconds.
+    pub stun_time: f64,
+    /// `stagger_guard_time`, in seconds.
+    pub stagger_guard_time: f64,
+    /// `phase_shift_time`, in seconds.
+    pub phase_shift_time: f64,
+    /// `summon_time`, in seconds.
+    pub summon_time: f64,
+    /// `summon_count`.
+    pub summon_count: f64,
+    /// `death_time`, in seconds.
+    pub death_time: f64,
+    /// `beat_time`, in seconds.
+    pub beat_time: f64,
+    /// `cleave`, an attack object.
+    pub cleave: RawAttack,
+    /// `charge`.
+    pub charge: RawCharge,
+    /// `phase_one`.
+    pub phase_one: RawPhase,
+    /// `phase_two`.
+    pub phase_two: RawPhase,
+}
+
+/// `boss.charge`, as read from the file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawCharge {
+    /// `back_off_speed`, in pixels per second.
+    pub back_off_speed: f64,
+    /// `align_speed`, in pixels per second.
+    pub align_speed: f64,
+    /// `align_max_time`, in seconds.
+    pub align_max_time: f64,
+    /// `wind_up_time`, in seconds.
+    pub wind_up_time: f64,
+    /// `reaction_margin`, in seconds.
+    pub reaction_margin: f64,
+    /// `speed`, in pixels per second.
+    pub speed: f64,
+    /// `damage`.
+    pub damage: f64,
+    /// `knockback_distance`, in pixels.
+    pub knockback_distance: f64,
+    /// `knockback_time`, in seconds.
+    pub knockback_time: f64,
+    /// `stun_time`, in seconds.
+    pub stun_time: f64,
+}
+
+/// `boss.phase_one` or `boss.phase_two`, as read from the file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawPhase {
+    /// `cleave_weight`.
+    pub cleave_weight: f64,
+    /// `charge_weight`.
+    pub charge_weight: f64,
+    /// `pause_min`, in seconds.
+    pub pause_min: f64,
+    /// `pause_max`, in seconds.
+    pub pause_max: f64,
 }
 
 /// The size of the screen the rules that depend on it are checked against, in pixels.
@@ -555,6 +683,187 @@ value_group! {
         /// How far the camera moves past a cleared encounter before the GO sign hides, in pixels;
         /// always above 0.
         go_sign_distance,
+    }
+}
+
+value_group! {
+    /// The boss's Charge (`boss.charge`).
+    ChargeTuning {
+        /// How fast it backs off to the far edge, in pixels per second; always above 0.
+        back_off_speed,
+        /// How fast it moves to the target's depth, in pixels per second; always above 0.
+        align_speed,
+        /// The longest it lines up before the warning starts anyway, in seconds; always above 0.
+        align_max_time,
+        /// How long the warning lasts with depth and direction locked, in seconds; always long
+        /// enough to step out of the charge's depth band plus `boss.charge.reaction_margin`
+        /// (checked on load; the margin itself is not needed after).
+        wind_up_time,
+        /// How fast it charges, in pixels per second; always above 0.
+        speed,
+        /// Health points the charge takes from a hero in its path.
+        damage,
+        /// How far a hero it hits slides, in pixels.
+        knockback_distance,
+        /// How long that slide takes, in seconds; above 0 whenever there is a distance.
+        knockback_time,
+        /// How long it stands stunned at the far edge, in seconds; always above 0.
+        stun_time,
+    }
+}
+
+value_group! {
+    /// How the boss behaves in one phase (`boss.phase_one` or `boss.phase_two`).
+    PhaseTuning {
+        /// The Cleave's weight in the far-range choice; at least one weight is above 0.
+        cleave_weight,
+        /// The Charge's weight in the far-range choice.
+        charge_weight,
+        /// The shortest pause between attacks, in seconds; always above 0.
+        pause_min,
+        /// The longest pause between attacks, in seconds; never below `pause_min`.
+        pause_max,
+    }
+}
+
+impl PhaseTuning {
+    /// Builds a phase's values directly, for unit tests elsewhere in the crate.
+    #[cfg(test)]
+    pub fn for_tests(
+        cleave_weight: f32,
+        charge_weight: f32,
+        pause_min: f32,
+        pause_max: f32,
+    ) -> Self {
+        Self {
+            cleave_weight,
+            charge_weight,
+            pause_min,
+            pause_max,
+        }
+    }
+}
+
+/// The boss's values (`boss` section). Built only by [`validate`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BossTuning {
+    max_health: f32,
+    hurtbox_width: f32,
+    hurtbox_height: f32,
+    horizontal_speed: f32,
+    vertical_speed: f32,
+    entry_speed: f32,
+    knockback_resistance: f32,
+    points: i64,
+    close_range: f32,
+    approach_max_time: f32,
+    phase_threshold: f32,
+    max_repeat: u32,
+    stun_time: f32,
+    stagger_guard_time: f32,
+    phase_shift_time: f32,
+    summon_time: f32,
+    summon_count: u32,
+    death_time: f32,
+    beat_time: f32,
+    cleave: AttackTuning,
+    charge: ChargeTuning,
+    phase_one: PhaseTuning,
+    phase_two: PhaseTuning,
+}
+
+impl BossTuning {
+    /// Its health when it enters; always above 0.
+    pub fn max_health(&self) -> f32 {
+        self.max_health
+    }
+    /// Width of its hurtbox, centred on its feet, in pixels.
+    pub fn hurtbox_width(&self) -> f32 {
+        self.hurtbox_width
+    }
+    /// Height of its hurtbox above its feet, in pixels.
+    pub fn hurtbox_height(&self) -> f32 {
+        self.hurtbox_height
+    }
+    /// Its walking speed along the lane, in pixels per second.
+    pub fn horizontal_speed(&self) -> f32 {
+        self.horizontal_speed
+    }
+    /// Its walking speed in depth, in pixels per second.
+    pub fn vertical_speed(&self) -> f32 {
+        self.vertical_speed
+    }
+    /// How fast it walks in from the right edge, in pixels per second.
+    pub fn entry_speed(&self) -> f32 {
+        self.entry_speed
+    }
+    /// How much of a stagger's knockback it ignores, from 0 to 1.
+    pub fn knockback_resistance(&self) -> f32 {
+        self.knockback_resistance
+    }
+    /// Points its defeat adds to the score; at least 1.
+    pub fn points(&self) -> i64 {
+        self.points
+    }
+    /// Within this horizontal distance of its target it always walks in to Cleave, in pixels.
+    pub fn close_range(&self) -> f32 {
+        self.close_range
+    }
+    /// The longest an approach lasts before it chooses again, in seconds.
+    pub fn approach_max_time(&self) -> f32 {
+        self.approach_max_time
+    }
+    /// The fraction of its maximum health at which phase two begins, between 0 and 1.
+    pub fn phase_threshold(&self) -> f32 {
+        self.phase_threshold
+    }
+    /// The most times the far-range choice may repeat itself in a row; at least 1.
+    pub fn max_repeat(&self) -> u32 {
+        self.max_repeat
+    }
+    /// How long a stagger between attacks lasts, in seconds.
+    pub fn stun_time(&self) -> f32 {
+        self.stun_time
+    }
+    /// How long after a stagger hits cannot stagger it again, in seconds.
+    pub fn stagger_guard_time(&self) -> f32 {
+        self.stagger_guard_time
+    }
+    /// How long the armoured phase shift lasts, in seconds.
+    pub fn phase_shift_time(&self) -> f32 {
+        self.phase_shift_time
+    }
+    /// How long the Summon lasts, in seconds.
+    pub fn summon_time(&self) -> f32 {
+        self.summon_time
+    }
+    /// How many grunts the Summon brings.
+    pub fn summon_count(&self) -> u32 {
+        self.summon_count
+    }
+    /// How long it flashes, sinks and fades when it falls, in seconds.
+    pub fn death_time(&self) -> f32 {
+        self.death_time
+    }
+    /// How long the action freezes when it falls, in seconds.
+    pub fn beat_time(&self) -> f32 {
+        self.beat_time
+    }
+    /// Its Cleave, an attack like any fighter's.
+    pub fn cleave(&self) -> AttackTuning {
+        self.cleave
+    }
+    /// Its Charge.
+    pub fn charge(&self) -> ChargeTuning {
+        self.charge
+    }
+    /// How it behaves in phase one.
+    pub fn phase_one(&self) -> PhaseTuning {
+        self.phase_one
+    }
+    /// How it behaves in phase two.
+    pub fn phase_two(&self) -> PhaseTuning {
+        self.phase_two
     }
 }
 
@@ -966,6 +1275,8 @@ look_section! {
         windup_rim_color,
         /// The torches' light.
         torch_color,
+        /// The boss's rim in phase two, burning brighter.
+        boss_phase_two_rim_color,
     }
     numbers {
         /// The glow's centre across the screen, from 0 (left) to 1 (right).
@@ -994,6 +1305,10 @@ look_section! {
         potion_glow_alpha: fraction,
         /// The potions' halo size relative to the flask; at least 1.
         potion_glow_scale: at_least_one,
+        /// How far the boss leans at the height of a warning, in degrees, from 0 to 45.
+        boss_lean_degrees: lean_angle,
+        /// How much stronger the vignette is while the boss is alive, from 0 to 1.
+        boss_dim: fraction,
     }
 }
 
@@ -1018,6 +1333,7 @@ pub struct TuningValues {
     look: LookTuning,
     animation: AnimationTuning,
     stage: StageTuning,
+    boss: BossTuning,
 }
 
 impl TuningValues {
@@ -1098,6 +1414,11 @@ impl TuningValues {
     pub fn stage(&self) -> StageTuning {
         self.stage
     }
+
+    /// The boss's values.
+    pub fn boss(&self) -> BossTuning {
+        self.boss
+    }
 }
 
 /// How many grunts and brutes one wave brings.
@@ -1138,14 +1459,23 @@ impl StageTuning {
 }
 
 /// One checked encounter of the stage. Built only by [`validate`]: its `x` lies inside the stage
-/// and is greater than the previous encounter's, and it holds at least one wave, each with at
-/// least one enemy.
+/// and is greater than the previous encounter's; a waves encounter holds at least one wave, each
+/// with at least one enemy; a boss encounter is the last.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EncounterSpec {
     /// The camera's left edge while the encounter is locked, in pixels.
     pub x: f32,
-    /// The encounter's waves, in order; never empty.
-    pub waves: Vec<WaveSpec>,
+    /// What the encounter brings.
+    pub content: EncounterContent,
+}
+
+/// What an encounter brings once it locks.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EncounterContent {
+    /// These waves, in order; never empty.
+    Waves(Vec<WaveSpec>),
+    /// The boss (only ever the last encounter).
+    Boss,
 }
 
 /// Everything [`validate`] accepted, in the three shapes the game reads it in.
@@ -1415,6 +1745,7 @@ pub fn validate(raw: &RawTuning, screen: ScreenSize) -> Result<CheckedTuning, Tu
         look,
         animation,
         stage: stage_values(&raw.stage, screen.width)?,
+        boss: boss_values(&raw.boss, depth_tolerance, hero.vertical_speed)?,
     };
     let encounters = encounters(&raw.stage, values.stage.stage_length, screen.width)?;
     Ok(CheckedTuning {
@@ -1618,10 +1949,183 @@ fn encounters(
                 ),
             ));
         }
-        let waves = wave_list(&entry.waves, &field_path(&entry_path, ENCOUNTER_WAVES_KEY))?;
-        encounters.push(EncounterSpec { x, waves });
+        let waves_path = field_path(&entry_path, ENCOUNTER_WAVES_KEY);
+        let kind_path = field_path(&entry_path, ENCOUNTER_KIND_KEY);
+        let is_boss = match &entry.kind {
+            None => false,
+            Some(RawText::Text(kind)) if kind == KIND_WAVES => false,
+            Some(RawText::Text(kind)) if kind == KIND_BOSS => true,
+            Some(RawText::Text(kind)) => {
+                return Err(invalid_value(
+                    &kind_path,
+                    format!("{kind:?}"),
+                    format!("must be \"{KIND_WAVES}\" or \"{KIND_BOSS}\""),
+                ));
+            }
+            Some(RawText::NotText(shown)) => {
+                return Err(invalid_value(
+                    &kind_path,
+                    shown.clone(),
+                    format!("must be \"{KIND_WAVES}\" or \"{KIND_BOSS}\""),
+                ));
+            }
+        };
+        let content = if is_boss {
+            if entry.waves.is_some() {
+                return Err(invalid_value(
+                    &waves_path,
+                    "a list".to_string(),
+                    "must be absent: a boss encounter has no waves".to_string(),
+                ));
+            }
+            if index + 1 != entries.len() {
+                return Err(invalid_value(
+                    &kind_path,
+                    format!("{KIND_BOSS:?}"),
+                    "is allowed only on the last encounter".to_string(),
+                ));
+            }
+            EncounterContent::Boss
+        } else {
+            let Some(list) = &entry.waves else {
+                return Err(TuningError::MissingField {
+                    path: TUNING_PATH.to_string(),
+                    field: waves_path,
+                });
+            };
+            EncounterContent::Waves(wave_list(list, &waves_path)?)
+        };
+        encounters.push(EncounterSpec { x, content });
     }
     Ok(encounters)
+}
+
+/// Checks the `boss` section. The Charge's warning must leave the time to step out of its depth
+/// band (`depth_tolerance` at the hero's `hero_vertical_speed`) plus its reaction margin (FR-005).
+fn boss_values(
+    raw: &RawBoss,
+    depth_tolerance: f32,
+    hero_vertical_speed: f32,
+) -> Result<BossTuning, TuningError> {
+    let s = BOSS_SECTION;
+    let charge_path = field_path(s, CHARGE_KEY);
+    let c = &charge_path;
+    let charge_knockback_distance =
+        non_negative(raw.charge.knockback_distance, c, KNOCKBACK_DISTANCE_KEY)?;
+    let charge_knockback_time = non_negative(raw.charge.knockback_time, c, KNOCKBACK_TIME_KEY)?;
+    if charge_knockback_distance > 0.0 && charge_knockback_time == 0.0 {
+        return Err(invalid_value(
+            &field_path(c, KNOCKBACK_TIME_KEY),
+            raw.charge.knockback_time.to_string(),
+            format!(
+                "must be greater than 0 while {} is {}",
+                field_path(c, KNOCKBACK_DISTANCE_KEY),
+                raw.charge.knockback_distance
+            ),
+        ));
+    }
+    let reaction_margin = non_negative(raw.charge.reaction_margin, c, REACTION_MARGIN_KEY)?;
+    let floor = depth_tolerance / hero_vertical_speed + reaction_margin;
+    let wind_up_time = checked(
+        raw.charge.wind_up_time,
+        c,
+        WIND_UP_TIME_KEY,
+        &format!(
+            "must be at least {floor} (the time to step out of the charge's depth band, \
+             lane.depth_tolerance / hero.vertical_speed, plus {})",
+            field_path(c, REACTION_MARGIN_KEY)
+        ),
+        |v| v >= floor,
+    )?;
+    let charge = ChargeTuning {
+        back_off_speed: positive(raw.charge.back_off_speed, c, BACK_OFF_SPEED_KEY)?,
+        align_speed: positive(raw.charge.align_speed, c, ALIGN_SPEED_KEY)?,
+        align_max_time: positive(raw.charge.align_max_time, c, ALIGN_MAX_TIME_KEY)?,
+        wind_up_time,
+        speed: positive(raw.charge.speed, c, SPEED_KEY)?,
+        damage: non_negative(raw.charge.damage, c, DAMAGE_KEY)?,
+        knockback_distance: charge_knockback_distance,
+        knockback_time: charge_knockback_time,
+        stun_time: positive(raw.charge.stun_time, c, STUN_TIME_KEY)?,
+    };
+    let phase_one = phase_values(&raw.phase_one, &field_path(s, PHASE_ONE_KEY))?;
+    let phase_two = phase_values(&raw.phase_two, &field_path(s, PHASE_TWO_KEY))?;
+    if phase_two.pause_max > phase_one.pause_max {
+        return Err(invalid_value(
+            &field_path(&field_path(s, PHASE_TWO_KEY), PAUSE_MAX_KEY),
+            raw.phase_two.pause_max.to_string(),
+            format!(
+                "must be at most {} ({}): phase two attacks more often",
+                field_path(&field_path(s, PHASE_ONE_KEY), PAUSE_MAX_KEY),
+                raw.phase_one.pause_max
+            ),
+        ));
+    }
+    Ok(BossTuning {
+        max_health: positive(raw.max_health, s, MAX_HEALTH_KEY)?,
+        hurtbox_width: positive(raw.hurtbox_width, s, HURTBOX_WIDTH_KEY)?,
+        hurtbox_height: positive(raw.hurtbox_height, s, HURTBOX_HEIGHT_KEY)?,
+        horizontal_speed: positive(raw.horizontal_speed, s, HORIZONTAL_SPEED_KEY)?,
+        vertical_speed: positive(raw.vertical_speed, s, VERTICAL_SPEED_KEY)?,
+        entry_speed: positive(raw.entry_speed, s, ENTRY_SPEED_KEY)?,
+        knockback_resistance: fraction(raw.knockback_resistance, s, KNOCKBACK_RESISTANCE_KEY)?,
+        points: i64::from(whole(raw.points, s, POINTS_KEY, 1)?),
+        close_range: positive(raw.close_range, s, CLOSE_RANGE_KEY)?,
+        approach_max_time: positive(raw.approach_max_time, s, APPROACH_MAX_TIME_KEY)?,
+        phase_threshold: checked(
+            raw.phase_threshold,
+            s,
+            PHASE_THRESHOLD_KEY,
+            "must be a finite number above 0 and below 1",
+            |v| v > 0.0 && v < 1.0,
+        )?,
+        max_repeat: whole(raw.max_repeat, s, MAX_REPEAT_KEY, 1)?,
+        stun_time: positive(raw.stun_time, s, STUN_TIME_KEY)?,
+        stagger_guard_time: non_negative(raw.stagger_guard_time, s, STAGGER_GUARD_TIME_KEY)?,
+        phase_shift_time: positive(raw.phase_shift_time, s, PHASE_SHIFT_TIME_KEY)?,
+        summon_time: positive(raw.summon_time, s, SUMMON_TIME_KEY)?,
+        summon_count: whole(raw.summon_count, s, SUMMON_COUNT_KEY, 0)?,
+        death_time: positive(raw.death_time, s, DEATH_TIME_KEY)?,
+        beat_time: positive(raw.beat_time, s, BEAT_TIME_KEY)?,
+        cleave: attack(&raw.cleave, &field_path(s, CLEAVE_KEY))?,
+        charge,
+        phase_one,
+        phase_two,
+    })
+}
+
+/// Checks one of the boss's phases; `path` is `boss.phase_one` or `boss.phase_two`.
+fn phase_values(raw: &RawPhase, path: &str) -> Result<PhaseTuning, TuningError> {
+    let cleave_weight = non_negative(raw.cleave_weight, path, CLEAVE_WEIGHT_KEY)?;
+    let charge_weight = non_negative(raw.charge_weight, path, CHARGE_WEIGHT_KEY)?;
+    if cleave_weight == 0.0 && charge_weight == 0.0 {
+        return Err(invalid_value(
+            &field_path(path, CLEAVE_WEIGHT_KEY),
+            "0".to_string(),
+            format!(
+                "must be above 0 while {} is 0",
+                field_path(path, CHARGE_WEIGHT_KEY)
+            ),
+        ));
+    }
+    let pause_min = positive(raw.pause_min, path, PAUSE_MIN_KEY)?;
+    let pause_max = checked(
+        raw.pause_max,
+        path,
+        PAUSE_MAX_KEY,
+        &format!(
+            "must be a finite number >= {} ({})",
+            field_path(path, PAUSE_MIN_KEY),
+            raw.pause_min
+        ),
+        |v| v >= pause_min,
+    )?;
+    Ok(PhaseTuning {
+        cleave_weight,
+        charge_weight,
+        pause_min,
+        pause_max,
+    })
 }
 
 /// Checks the `waves` section.
@@ -1750,6 +2254,17 @@ fn fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     )
 }
 
+/// Accepts a finite angle from 0 to 45 degrees, naming `section.key` otherwise.
+fn lean_angle(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
+    checked(
+        raw,
+        section,
+        key,
+        "must be a finite number from 0 to 45",
+        |v| (0.0..=45.0).contains(&v),
+    )
+}
+
 /// Accepts a finite value `>= 1`, naming `section.key` otherwise.
 fn at_least_one(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     checked(raw, section, key, "must be a finite number >= 1", |v| {
@@ -1844,6 +2359,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
     let look = object_field(&root, LOOK_SECTION, LOOK_SECTION)?;
     let animation = object_field(&root, ANIMATION_SECTION, ANIMATION_SECTION)?;
     let stage = object_field(&root, STAGE_SECTION, STAGE_SECTION)?;
+    let boss = object_field(&root, BOSS_SECTION, BOSS_SECTION)?;
     Ok(RawTuning {
         hero: read_fighter(&hero, HERO_SECTION)?,
         invulnerability_time: number_in(&hero, HERO_SECTION, INVULNERABILITY_TIME_KEY)?,
@@ -1892,6 +2408,63 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
             blend_time: number_in(&animation, ANIMATION_SECTION, BLEND_TIME_KEY)?,
         },
         stage: read_stage(&stage)?,
+        boss: read_boss(&boss)?,
+    })
+}
+
+/// Reads the `boss` section, including its `cleave`, `charge` and phase objects.
+fn read_boss(object: &VarDictionary) -> Result<RawBoss, TuningError> {
+    let s = BOSS_SECTION;
+    let cleave_path = field_path(s, CLEAVE_KEY);
+    let cleave = object_field(object, CLEAVE_KEY, &cleave_path)?;
+    let charge_path = field_path(s, CHARGE_KEY);
+    let charge = object_field(object, CHARGE_KEY, &charge_path)?;
+    let phase = |key: &str| -> Result<RawPhase, TuningError> {
+        let path = field_path(s, key);
+        let phase = object_field(object, key, &path)?;
+        Ok(RawPhase {
+            cleave_weight: number_in(&phase, &path, CLEAVE_WEIGHT_KEY)?,
+            charge_weight: number_in(&phase, &path, CHARGE_WEIGHT_KEY)?,
+            pause_min: number_in(&phase, &path, PAUSE_MIN_KEY)?,
+            pause_max: number_in(&phase, &path, PAUSE_MAX_KEY)?,
+        })
+    };
+    let c = &charge_path;
+    Ok(RawBoss {
+        max_health: number_in(object, s, MAX_HEALTH_KEY)?,
+        hurtbox_width: number_in(object, s, HURTBOX_WIDTH_KEY)?,
+        hurtbox_height: number_in(object, s, HURTBOX_HEIGHT_KEY)?,
+        horizontal_speed: number_in(object, s, HORIZONTAL_SPEED_KEY)?,
+        vertical_speed: number_in(object, s, VERTICAL_SPEED_KEY)?,
+        entry_speed: number_in(object, s, ENTRY_SPEED_KEY)?,
+        knockback_resistance: number_in(object, s, KNOCKBACK_RESISTANCE_KEY)?,
+        points: number_in(object, s, POINTS_KEY)?,
+        close_range: number_in(object, s, CLOSE_RANGE_KEY)?,
+        approach_max_time: number_in(object, s, APPROACH_MAX_TIME_KEY)?,
+        phase_threshold: number_in(object, s, PHASE_THRESHOLD_KEY)?,
+        max_repeat: number_in(object, s, MAX_REPEAT_KEY)?,
+        stun_time: number_in(object, s, STUN_TIME_KEY)?,
+        stagger_guard_time: number_in(object, s, STAGGER_GUARD_TIME_KEY)?,
+        phase_shift_time: number_in(object, s, PHASE_SHIFT_TIME_KEY)?,
+        summon_time: number_in(object, s, SUMMON_TIME_KEY)?,
+        summon_count: number_in(object, s, SUMMON_COUNT_KEY)?,
+        death_time: number_in(object, s, DEATH_TIME_KEY)?,
+        beat_time: number_in(object, s, BEAT_TIME_KEY)?,
+        cleave: read_attack(&cleave, &cleave_path)?,
+        charge: RawCharge {
+            back_off_speed: number_in(&charge, c, BACK_OFF_SPEED_KEY)?,
+            align_speed: number_in(&charge, c, ALIGN_SPEED_KEY)?,
+            align_max_time: number_in(&charge, c, ALIGN_MAX_TIME_KEY)?,
+            wind_up_time: number_in(&charge, c, WIND_UP_TIME_KEY)?,
+            reaction_margin: number_in(&charge, c, REACTION_MARGIN_KEY)?,
+            speed: number_in(&charge, c, SPEED_KEY)?,
+            damage: number_in(&charge, c, DAMAGE_KEY)?,
+            knockback_distance: number_in(&charge, c, KNOCKBACK_DISTANCE_KEY)?,
+            knockback_time: number_in(&charge, c, KNOCKBACK_TIME_KEY)?,
+            stun_time: number_in(&charge, c, STUN_TIME_KEY)?,
+        },
+        phase_one: phase(PHASE_ONE_KEY)?,
+        phase_two: phase(PHASE_TWO_KEY)?,
     })
 }
 
@@ -1912,13 +2485,22 @@ fn read_stage(object: &VarDictionary) -> Result<RawStage, TuningError> {
                         "must be a JSON object".into(),
                     )
                 })?;
-                entries.push(RawEncounter {
-                    x: number_in(&entry, &entry_path, ENCOUNTER_X_KEY)?,
-                    waves: list_in(
+                let kind = match entry.get(&ENCOUNTER_KIND_KEY.to_variant()) {
+                    None => None,
+                    Some(_) => Some(text_in(&entry, &entry_path, ENCOUNTER_KIND_KEY)?),
+                };
+                let waves = match entry.get(&ENCOUNTER_WAVES_KEY.to_variant()) {
+                    None => None,
+                    Some(_) => Some(list_in(
                         &entry,
                         ENCOUNTER_WAVES_KEY,
                         &field_path(&entry_path, ENCOUNTER_WAVES_KEY),
-                    )?,
+                    )?),
+                };
+                entries.push(RawEncounter {
+                    x: number_in(&entry, &entry_path, ENCOUNTER_X_KEY)?,
+                    kind,
+                    waves,
                 });
             }
             RawEncounters::Entries(entries)
@@ -1945,16 +2527,21 @@ fn read_fighter(object: &VarDictionary, section: &str) -> Result<RawFighter, Tun
         hurtbox_width: number_in(object, section, HURTBOX_WIDTH_KEY)?,
         hurtbox_height: number_in(object, section, HURTBOX_HEIGHT_KEY)?,
         hit_stun_time: number_in(object, section, HIT_STUN_TIME_KEY)?,
-        attack: RawAttack {
-            wind_up_time: number_in(&attack, &attack_section, WIND_UP_TIME_KEY)?,
-            active_time: number_in(&attack, &attack_section, ACTIVE_TIME_KEY)?,
-            recovery_time: number_in(&attack, &attack_section, RECOVERY_TIME_KEY)?,
-            reach: number_in(&attack, &attack_section, REACH_KEY)?,
-            height: number_in(&attack, &attack_section, ATTACK_HEIGHT_KEY)?,
-            damage: number_in(&attack, &attack_section, DAMAGE_KEY)?,
-            knockback_distance: number_in(&attack, &attack_section, KNOCKBACK_DISTANCE_KEY)?,
-            knockback_time: number_in(&attack, &attack_section, KNOCKBACK_TIME_KEY)?,
-        },
+        attack: read_attack(&attack, &attack_section)?,
+    })
+}
+
+/// Reads an attack object (a fighter's `attack`, the boss's `cleave`); `path` is its full path.
+fn read_attack(attack: &VarDictionary, path: &str) -> Result<RawAttack, TuningError> {
+    Ok(RawAttack {
+        wind_up_time: number_in(attack, path, WIND_UP_TIME_KEY)?,
+        active_time: number_in(attack, path, ACTIVE_TIME_KEY)?,
+        recovery_time: number_in(attack, path, RECOVERY_TIME_KEY)?,
+        reach: number_in(attack, path, REACH_KEY)?,
+        height: number_in(attack, path, ATTACK_HEIGHT_KEY)?,
+        damage: number_in(attack, path, DAMAGE_KEY)?,
+        knockback_distance: number_in(attack, path, KNOCKBACK_DISTANCE_KEY)?,
+        knockback_time: number_in(attack, path, KNOCKBACK_TIME_KEY)?,
     })
 }
 
@@ -2285,6 +2872,59 @@ mod tests {
                     raw_encounter(3000.0, &[(4.0, 2.0)]),
                 ]),
             },
+            boss: raw_boss(),
+        }
+    }
+
+    /// A valid `boss` section, deliberately unlike `tuning.json`. With the fixture's hero
+    /// (vertical speed 150) and lane (depth tolerance 15), the Charge's fairness floor is
+    /// 15 / 150 + 0.25 = 0.35 s.
+    fn raw_boss() -> RawBoss {
+        RawBoss {
+            max_health: 300.0,
+            hurtbox_width: 100.0,
+            hurtbox_height: 200.0,
+            horizontal_speed: 90.0,
+            vertical_speed: 50.0,
+            entry_speed: 80.0,
+            knockback_resistance: 0.5,
+            points: 400.0,
+            close_range: 180.0,
+            approach_max_time: 2.5,
+            phase_threshold: 0.4,
+            max_repeat: 3.0,
+            stun_time: 0.4,
+            stagger_guard_time: 1.0,
+            phase_shift_time: 0.6,
+            summon_time: 0.9,
+            summon_count: 3.0,
+            death_time: 1.0,
+            beat_time: 0.5,
+            cleave: raw_attack(0.9),
+            charge: RawCharge {
+                back_off_speed: 200.0,
+                align_speed: 120.0,
+                align_max_time: 0.8,
+                wind_up_time: 0.7,
+                reaction_margin: 0.25,
+                speed: 800.0,
+                damage: 25.0,
+                knockback_distance: 100.0,
+                knockback_time: 0.2,
+                stun_time: 1.2,
+            },
+            phase_one: RawPhase {
+                cleave_weight: 2.0,
+                charge_weight: 1.0,
+                pause_min: 1.0,
+                pause_max: 1.8,
+            },
+            phase_two: RawPhase {
+                cleave_weight: 1.0,
+                charge_weight: 3.0,
+                pause_min: 0.5,
+                pause_max: 1.0,
+            },
         }
     }
 
@@ -2292,12 +2932,13 @@ mod tests {
     fn raw_encounter(x: f64, waves: &[(f64, f64)]) -> RawEncounter {
         RawEncounter {
             x,
-            waves: RawList::Entries(
+            kind: None,
+            waves: Some(RawList::Entries(
                 waves
                     .iter()
                     .map(|&(grunts, brutes)| RawWave { grunts, brutes })
                     .collect(),
-            ),
+            )),
         }
     }
 
@@ -2337,6 +2978,9 @@ mod tests {
             vignette_softness: 0.4,
             potion_glow_alpha: 0.4,
             potion_glow_scale: 2.0,
+            boss_phase_two_rim_color: colour("#ff8040"),
+            boss_lean_degrees: 10.0,
+            boss_dim: 0.2,
         }
     }
 
@@ -2682,6 +3326,8 @@ mod tests {
     fn validate_positive_fields_must_be_above_zero_and_finite() {
         for (path, set) in positive_fields() {
             let mut ok = raw();
+            // A slow hero raises the Charge's fairness floor; a long warning keeps it met.
+            ok.boss.charge.wind_up_time = 100.0;
             set(&mut ok, 1.0);
             assert!(validate(&ok, SCREEN).is_ok(), "{path} = 1 should pass");
             for bad in [0.0, -5.0, 1e300].into_iter().chain(NOT_FINITE) {
@@ -3073,6 +3719,9 @@ mod tests {
             ("look.enemy_rim_color", |r, v| r.look.enemy_rim_color = v),
             ("look.windup_rim_color", |r, v| r.look.windup_rim_color = v),
             ("look.torch_color", |r, v| r.look.torch_color = v),
+            ("look.boss_phase_two_rim_color", |r, v| {
+                r.look.boss_phase_two_rim_color = v
+            }),
         ]
     }
 
@@ -3231,14 +3880,14 @@ mod tests {
             vec![
                 EncounterSpec {
                     x: 500.0,
-                    waves: vec![WaveSpec {
+                    content: EncounterContent::Waves(vec![WaveSpec {
                         grunts: 2,
                         brutes: 0
-                    }],
+                    }]),
                 },
                 EncounterSpec {
                     x: 2000.0,
-                    waves: vec![
+                    content: EncounterContent::Waves(vec![
                         WaveSpec {
                             grunts: 1,
                             brutes: 1
@@ -3247,14 +3896,14 @@ mod tests {
                             grunts: 3,
                             brutes: 0
                         },
-                    ],
+                    ]),
                 },
                 EncounterSpec {
                     x: 3000.0,
-                    waves: vec![WaveSpec {
+                    content: EncounterContent::Waves(vec![WaveSpec {
                         grunts: 4,
                         brutes: 2
-                    }],
+                    }]),
                 },
             ]
         );
@@ -3367,10 +4016,10 @@ mod tests {
     #[test]
     fn validate_encounter_waves_are_checked_like_the_wave_list() {
         let mut no_waves = raw();
-        encounters_of(&mut no_waves)[1].waves = RawList::Entries(vec![]);
+        encounters_of(&mut no_waves)[1].waves = Some(RawList::Entries(vec![]));
         assert_eq!(rejected(no_waves).field(), "stage.encounters[1].waves");
         let mut not_array = raw();
-        encounters_of(&mut not_array)[1].waves = RawList::NotArray("3".to_string());
+        encounters_of(&mut not_array)[1].waves = Some(RawList::NotArray("3".to_string()));
         assert_eq!(rejected(not_array).field(), "stage.encounters[1].waves");
         let mut empty_wave = raw();
         encounters_of(&mut empty_wave)[1] = raw_encounter(2000.0, &[(1.0, 0.0), (0.0, 0.0)]);
@@ -3381,5 +4030,260 @@ mod tests {
             rejected(fraction).field(),
             "stage.encounters[1].waves[0].grunts"
         );
+    }
+
+    // --- The boss (M6b). ---
+
+    /// The fixture with its last encounter made the boss.
+    fn with_boss() -> RawTuning {
+        let mut raw = raw();
+        let last = encounters_of(&mut raw).last_mut().expect("encounters");
+        last.kind = Some(RawText::Text("boss".to_string()));
+        last.waves = None;
+        raw
+    }
+
+    #[test]
+    fn validate_accepts_the_boss_and_keeps_its_values() {
+        let checked = validate(&with_boss(), SCREEN).expect("should be accepted");
+        let boss = checked.values.boss();
+        assert_eq!(boss.max_health(), 300.0);
+        assert_eq!(boss.points(), 400);
+        assert_eq!(boss.max_repeat(), 3);
+        assert_eq!(boss.summon_count(), 3);
+        assert_eq!(boss.phase_threshold(), 0.4);
+        assert_eq!(boss.cleave().wind_up_time(), 0.9);
+        assert_eq!(boss.charge().wind_up_time(), 0.7);
+        assert_eq!(boss.phase_two().charge_weight(), 3.0);
+        assert_eq!(
+            checked.encounters.last().map(|e| e.content.clone()),
+            Some(EncounterContent::Boss)
+        );
+        let look = checked.values.look();
+        assert_eq!(look.boss_lean_degrees(), 10.0);
+        assert_eq!(look.boss_dim(), 0.2);
+    }
+
+    #[test]
+    fn validate_boss_positive_fields_must_be_above_zero() {
+        let fields: Vec<(&str, Setter)> = vec![
+            ("boss.max_health", |r, v| r.boss.max_health = v),
+            ("boss.hurtbox_width", |r, v| r.boss.hurtbox_width = v),
+            ("boss.hurtbox_height", |r, v| r.boss.hurtbox_height = v),
+            ("boss.horizontal_speed", |r, v| r.boss.horizontal_speed = v),
+            ("boss.vertical_speed", |r, v| r.boss.vertical_speed = v),
+            ("boss.entry_speed", |r, v| r.boss.entry_speed = v),
+            ("boss.close_range", |r, v| r.boss.close_range = v),
+            ("boss.approach_max_time", |r, v| {
+                r.boss.approach_max_time = v
+            }),
+            ("boss.stun_time", |r, v| r.boss.stun_time = v),
+            ("boss.phase_shift_time", |r, v| r.boss.phase_shift_time = v),
+            ("boss.summon_time", |r, v| r.boss.summon_time = v),
+            ("boss.death_time", |r, v| r.boss.death_time = v),
+            ("boss.beat_time", |r, v| r.boss.beat_time = v),
+            ("boss.charge.back_off_speed", |r, v| {
+                r.boss.charge.back_off_speed = v
+            }),
+            ("boss.charge.align_speed", |r, v| {
+                r.boss.charge.align_speed = v
+            }),
+            ("boss.charge.align_max_time", |r, v| {
+                r.boss.charge.align_max_time = v
+            }),
+            ("boss.charge.speed", |r, v| r.boss.charge.speed = v),
+            ("boss.charge.stun_time", |r, v| r.boss.charge.stun_time = v),
+            ("boss.phase_one.pause_min", |r, v| {
+                r.boss.phase_one.pause_min = v
+            }),
+            ("boss.phase_two.pause_min", |r, v| {
+                r.boss.phase_two.pause_min = v
+            }),
+        ];
+        for (path, set) in fields {
+            for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+                let mut wrong = raw();
+                set(&mut wrong, bad);
+                assert_eq!(rejected(wrong).field(), path, "{bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_boss_fields_that_may_be_zero_but_not_negative() {
+        let fields: Vec<(&str, Setter)> = vec![
+            ("boss.stagger_guard_time", |r, v| {
+                r.boss.stagger_guard_time = v
+            }),
+            ("boss.charge.reaction_margin", |r, v| {
+                r.boss.charge.reaction_margin = v
+            }),
+            ("boss.charge.damage", |r, v| r.boss.charge.damage = v),
+        ];
+        for (path, set) in fields {
+            let mut ok = raw();
+            set(&mut ok, 0.0);
+            assert!(validate(&ok, SCREEN).is_ok(), "{path} = 0 should pass");
+            for bad in [-1.0, f64::NAN] {
+                let mut wrong = raw();
+                set(&mut wrong, bad);
+                assert_eq!(rejected(wrong).field(), path, "{bad}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_boss_whole_numbers_fractions_and_threshold() {
+        let cases: Vec<(&str, Setter, f64, f64)> = vec![
+            ("boss.points", |r, v| r.boss.points = v, 1.0, 0.0),
+            ("boss.points", |r, v| r.boss.points = v, 1.0, 2.5),
+            ("boss.max_repeat", |r, v| r.boss.max_repeat = v, 1.0, 0.0),
+            (
+                "boss.summon_count",
+                |r, v| r.boss.summon_count = v,
+                0.0,
+                1.5,
+            ),
+            (
+                "boss.knockback_resistance",
+                |r, v| r.boss.knockback_resistance = v,
+                1.0,
+                1.1,
+            ),
+            (
+                "boss.phase_threshold",
+                |r, v| r.boss.phase_threshold = v,
+                0.01,
+                0.0,
+            ),
+            (
+                "boss.phase_threshold",
+                |r, v| r.boss.phase_threshold = v,
+                0.99,
+                1.0,
+            ),
+        ];
+        for (path, set, ok_value, bad) in cases {
+            let mut ok = raw();
+            set(&mut ok, ok_value);
+            assert!(
+                validate(&ok, SCREEN).is_ok(),
+                "{path} = {ok_value} should pass"
+            );
+            let mut wrong = raw();
+            set(&mut wrong, bad);
+            assert_eq!(rejected(wrong).field(), path, "{bad}");
+        }
+    }
+
+    #[test]
+    fn validate_boss_cleave_is_checked_like_any_attack() {
+        let mut wrong = raw();
+        wrong.boss.cleave.reach = 0.0;
+        assert_eq!(rejected(wrong).field(), "boss.cleave.reach");
+        let mut wrong = raw();
+        wrong.boss.cleave.knockback_time = 0.0;
+        assert_eq!(rejected(wrong).field(), "boss.cleave.knockback_time");
+    }
+
+    #[test]
+    fn validate_boss_charge_knockback_needs_a_time_while_it_has_a_distance() {
+        let mut ok = raw();
+        ok.boss.charge.knockback_distance = 0.0;
+        ok.boss.charge.knockback_time = 0.0;
+        assert!(validate(&ok, SCREEN).is_ok());
+        let mut wrong = raw();
+        wrong.boss.charge.knockback_time = 0.0;
+        assert_eq!(rejected(wrong).field(), "boss.charge.knockback_time");
+    }
+
+    #[test]
+    fn validate_the_charge_warning_must_leave_time_to_step_aside() {
+        // Floor: 15 / 150 + 0.25 = 0.35 s.
+        let mut ok = raw();
+        ok.boss.charge.wind_up_time = 0.35;
+        assert!(validate(&ok, SCREEN).is_ok(), "exactly the floor");
+        let mut wrong = raw();
+        wrong.boss.charge.wind_up_time = 0.34;
+        let error = rejected(wrong);
+        assert_eq!(error.field(), "boss.charge.wind_up_time");
+        assert!(error.reason().contains("0.35"), "{}", error.reason());
+        let mut slower_margin = raw();
+        slower_margin.boss.charge.reaction_margin = 0.7;
+        assert_eq!(
+            rejected(slower_margin).field(),
+            "boss.charge.wind_up_time",
+            "a bigger margin raises the floor"
+        );
+    }
+
+    #[test]
+    fn validate_boss_phase_weights_and_pauses() {
+        let mut none = raw();
+        none.boss.phase_one.cleave_weight = 0.0;
+        none.boss.phase_one.charge_weight = 0.0;
+        assert_eq!(rejected(none).field(), "boss.phase_one.cleave_weight");
+        let mut only_charges = raw();
+        only_charges.boss.phase_two.cleave_weight = 0.0;
+        assert!(validate(&only_charges, SCREEN).is_ok());
+        let mut negative = raw();
+        negative.boss.phase_two.charge_weight = -1.0;
+        assert_eq!(rejected(negative).field(), "boss.phase_two.charge_weight");
+        let mut reversed = raw();
+        reversed.boss.phase_one.pause_max = 0.9;
+        assert_eq!(rejected(reversed).field(), "boss.phase_one.pause_max");
+        let mut slower_second = raw();
+        slower_second.boss.phase_two.pause_max = 1.9;
+        let error = rejected(slower_second);
+        assert_eq!(error.field(), "boss.phase_two.pause_max");
+        assert!(error.reason().contains("phase_one"), "{}", error.reason());
+    }
+
+    #[test]
+    fn validate_boss_look_keys() {
+        for (bad, path) in [
+            (46.0, "look.boss_lean_degrees"),
+            (-1.0, "look.boss_lean_degrees"),
+        ] {
+            let mut wrong = raw();
+            wrong.look.boss_lean_degrees = bad;
+            assert_eq!(rejected(wrong).field(), path, "{bad}");
+        }
+        let mut wrong = raw();
+        wrong.look.boss_dim = 1.1;
+        assert_eq!(rejected(wrong).field(), "look.boss_dim");
+    }
+
+    #[test]
+    fn validate_encounter_kinds() {
+        assert!(validate(&with_boss(), SCREEN).is_ok());
+        let mut unknown = raw();
+        encounters_of(&mut unknown)[0].kind = Some(RawText::Text("dragon".to_string()));
+        assert_eq!(rejected(unknown).field(), "stage.encounters[0].kind");
+        let mut waves_kind = raw();
+        encounters_of(&mut waves_kind)[0].kind = Some(RawText::Text("waves".to_string()));
+        assert!(
+            validate(&waves_kind, SCREEN).is_ok(),
+            "\"waves\" is the default spelled out"
+        );
+        let mut boss_with_waves = with_boss();
+        encounters_of(&mut boss_with_waves)
+            .last_mut()
+            .expect("encounters")
+            .waves = Some(RawList::Entries(vec![RawWave {
+            grunts: 1.0,
+            brutes: 0.0,
+        }]));
+        assert_eq!(
+            rejected(boss_with_waves).field(),
+            "stage.encounters[2].waves"
+        );
+        let mut boss_first = raw();
+        encounters_of(&mut boss_first)[0].kind = Some(RawText::Text("boss".to_string()));
+        encounters_of(&mut boss_first)[0].waves = None;
+        assert_eq!(rejected(boss_first).field(), "stage.encounters[0].kind");
+        let mut no_waves = raw();
+        encounters_of(&mut no_waves)[1].waves = None;
+        assert_eq!(rejected(no_waves).field(), "stage.encounters[1].waves");
     }
 }

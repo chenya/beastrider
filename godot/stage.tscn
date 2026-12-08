@@ -4,10 +4,12 @@
 [ext_resource type="Shader" path="res://world/sky.gdshader" id="2_q1fqd"]
 [ext_resource type="Script" path="res://world/ground.gd" id="3_2ca7c"]
 [ext_resource type="PackedScene" path="res://world/torch.tscn" id="4_3uafb"]
+[ext_resource type="PackedScene" path="res://world/boss.tscn" id="4_usvpt"]
 [ext_resource type="PackedScene" path="res://world/hero.tscn" id="5_usvpt"]
 [ext_resource type="Script" path="res://world/look_applier.gd" id="6_xu6hf"]
 [ext_resource type="PackedScene" path="res://world/grunt.tscn" id="7_nwiv4"]
 [ext_resource type="PackedScene" path="res://world/brute.tscn" id="8_3alpg"]
+[ext_resource type="Script" path="res://ui/boss_mood.gd" id="8_xu6hf"]
 [ext_resource type="PackedScene" path="res://world/potion.tscn" id="9_8go55"]
 [ext_resource type="Script" path="res://debug/debug_markers.gd" id="10_xsfcc"]
 [ext_resource type="Script" path="res://debug/debug_hitboxes.gd" id="11_kht6t"]
@@ -23,6 +25,8 @@
 [ext_resource type="Script" path="res://ui/spell_flash.gd" id="21_hfd5n"]
 [ext_resource type="Script" path="res://ui/end_screen.gd" id="22_534wv"]
 [ext_resource type="Script" path="res://debug/debug_overlay.gd" id="23_fqutd"]
+[ext_resource type="Script" path="res://ui/boss_bar.gd" id="23_nwiv4"]
+[ext_resource type="Script" path="res://ui/boss_banner.gd" id="24_3alpg"]
 [ext_resource type="PackedScene" path="res://world/training_dummy.tscn" id="24_0057m"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1u8w0"]
@@ -33,6 +37,12 @@ light_mode = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lswn8"]
 shader = ExtResource("12_282u1")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_usvpt"]
+bg_color = Color(0.08, 0.04, 0.035, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xu6hf"]
+bg_color = Color(0.62, 0.1, 0.07, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7mycd"]
 content_margin_left = 8.0
@@ -202,6 +212,7 @@ spans_stage = true
 camera = NodePath("../StageCamera")
 director = NodePath("../WaveDirector")
 world = NodePath("../World")
+boss_scene = ExtResource("4_usvpt")
 
 [node name="GroundLandmarks" type="Node2D" parent="." unique_id=1768388456]
 
@@ -279,6 +290,11 @@ vignette = NodePath("../Vignette/VignetteRect")
 landmarks_far = NodePath("../Landforms/FarLandmarks")
 landmarks_middle = NodePath("../Landforms/MiddleLandmarks")
 landmarks_near = NodePath("../Landforms/NearLandmarks")
+
+[node name="BossMood" type="Node" parent="." unique_id=1079928577 node_paths=PackedStringArray("stage", "vignette")]
+script = ExtResource("8_xu6hf")
+stage = NodePath("../Stage")
+vignette = NodePath("../Vignette/VignetteRect")
 
 [node name="WaveDirector" type="WaveDirector" parent="." unique_id=395351920 node_paths=PackedStringArray("world")]
 grunt_scene = ExtResource("7_nwiv4")
@@ -403,6 +419,55 @@ horizontal_alignment = 2
 script = ExtResource("20_ysy03")
 stage = NodePath("../../Stage")
 
+[node name="BossBar" type="Control" parent="Hud" unique_id=1765748099 node_paths=PackedStringArray("stage")]
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -86.0
+offset_right = 360.0
+offset_bottom = -40.0
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+script = ExtResource("23_nwiv4")
+stage = NodePath("../../Stage")
+
+[node name="Name" type="Label" parent="Hud/BossBar" unique_id=649104903]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 26.0
+horizontal_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="Hud/BossBar" unique_id=963391309]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -18.0
+theme_override_styles/background = SubResource("StyleBoxFlat_usvpt")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xu6hf")
+show_percentage = false
+
+[node name="BossBanner" type="Label" parent="Hud" unique_id=1956396409 node_paths=PackedStringArray("stage")]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 96.0
+offset_right = 240.0
+offset_bottom = 151.0
+grow_horizontal = 2
+theme = ExtResource("13_ole1w")
+theme_override_font_sizes/font_size = 40
+text = "Wave 1"
+horizontal_alignment = 1
+script = ExtResource("24_3alpg")
+stage = NodePath("../../Stage")
+
 [node name="SpellFlash" type="CanvasLayer" parent="." unique_id=1460028873]
 layer = 3
 
@@ -456,6 +521,10 @@ layout_mode = 2
 horizontal_alignment = 1
 
 [node name="Encounter" type="Label" parent="EndScreen/Box" unique_id=1667157739]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Boss" type="Label" parent="EndScreen/Box" unique_id=1480679733]
 layout_mode = 2
 horizontal_alignment = 1
 

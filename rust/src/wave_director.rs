@@ -541,6 +541,29 @@ impl WaveDirector {
         }
     }
 
+    /// The boss (`owner`) is attacking: no turn is granted, and turns not yet swung are taken back,
+    /// until [`release_turns`](Self::release_turns) (research R8).
+    pub fn reserve_turns(&mut self, owner: InstanceId) {
+        self.tokens.reserve(owner);
+        // At once, not at the director's own step later this frame: a grunt stepping in between
+        // could otherwise start a swing while the boss attacks (SC-006).
+        self.revoke_unstarted_turns();
+    }
+
+    /// Takes back every turn not yet swung (research R8).
+    fn revoke_unstarted_turns(&mut self) {
+        for mut enemy in self.living_enemies() {
+            if enemy.bind().has_turn() {
+                enemy.bind_mut().revoke_turn();
+            }
+        }
+    }
+
+    /// The boss (`owner`) has finished attacking: turns are granted again.
+    pub fn release_turns(&mut self, owner: InstanceId) {
+        self.tokens.release(owner);
+    }
+
     /// Finite mode: starts running `waves` (an encounter's list, never empty), wave 1's banner
     /// first, reported on the next tick; emits nothing itself, so the stage may call it while it
     /// is bound. Ignored in endless mode, before the director is ready, and while not playing.
@@ -580,6 +603,10 @@ impl WaveDirector {
             .map(|enemy| enemy.instance_id())
             .collect();
         self.tokens.reconcile(&holding);
+        if self.tokens.is_reserved() {
+            // The boss is attacking: turns not yet swung go back (research R8).
+            self.revoke_unstarted_turns();
+        }
         let waiting: Vec<TurnRequest<InstanceId>> = enemies
             .iter()
             .filter_map(|enemy| {
@@ -707,9 +734,23 @@ impl WaveDirector {
         }
     }
 
+    /// The boss's Summon: one enemy of `kind` enters at once from `edge` (no wave, no banner),
+    /// with its usual values, drops and points.
+    pub fn spawn_from(&mut self, kind: EnemyKind, edge: Facing) {
+        if self.is_playing() {
+            self.spawn_at(kind, Some(edge));
+        }
+    }
+
     /// Adds one enemy of `kind` just off a random edge at a random lane depth, before the hero in
     /// the world, so the hero still wins depth ties.
     fn spawn(&mut self, kind: EnemyKind) {
+        self.spawn_at(kind, None);
+    }
+
+    /// Adds one enemy of `kind` just off `edge` (a random one with `None`) at a random lane depth,
+    /// before the hero in the world.
+    fn spawn_at(&mut self, kind: EnemyKind, edge: Option<Facing>) {
         let Some(values) = self
             .links
             .as_ref()
@@ -735,10 +776,16 @@ impl WaveDirector {
         let half_width = values.enemy(kind).hurtbox_width() / 2.0;
         // Just beyond an edge of the screen as it is now, the locked screen during an encounter.
         let span = view::current_span(&world);
-        let (edge, x) = if self.rng.randi_range(0, 1) == 0 {
-            (Facing::Left, span.left - half_width)
-        } else {
-            (Facing::Right, span.right + half_width)
+        let edge = edge.unwrap_or_else(|| {
+            if self.rng.randi_range(0, 1) == 0 {
+                Facing::Left
+            } else {
+                Facing::Right
+            }
+        });
+        let x = match edge {
+            Facing::Left => span.left - half_width,
+            Facing::Right => span.right + half_width,
         };
         let depth = self
             .rng

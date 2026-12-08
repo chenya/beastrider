@@ -1,5 +1,6 @@
 //! Beastrider's game rules and state, exposed to Godot as a GDExtension library.
 
+mod boss;
 mod combat;
 mod crowd;
 mod enemy;

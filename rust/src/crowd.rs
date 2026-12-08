@@ -10,6 +10,8 @@
 pub struct AttackTokens<T> {
     capacity: u32,
     holders: Vec<(T, u32)>,
+    /// Who holds the whole pool back (the boss while it attacks); no token is granted meanwhile.
+    reserved_by: Option<T>,
 }
 
 impl<T: Copy + PartialEq + Ord> AttackTokens<T> {
@@ -18,6 +20,7 @@ impl<T: Copy + PartialEq + Ord> AttackTokens<T> {
         Self {
             capacity,
             holders: Vec::new(),
+            reserved_by: None,
         }
     }
 
@@ -43,11 +46,33 @@ impl<T: Copy + PartialEq + Ord> AttackTokens<T> {
         self.holders.retain(|(id, _)| still_holding.contains(id));
     }
 
+    /// `owner` holds the pool back: until it releases it, [`grant`](Self::grant) gives no token.
+    /// Tokens already held stay held, so a swing already started finishes.
+    pub fn reserve(&mut self, owner: T) {
+        self.reserved_by = Some(owner);
+    }
+
+    /// `owner` lets the pool go again; a release by anyone else does nothing.
+    pub fn release(&mut self, owner: T) {
+        if self.reserved_by == Some(owner) {
+            self.reserved_by = None;
+        }
+    }
+
+    /// Whether someone holds the pool back.
+    pub fn is_reserved(&self) -> bool {
+        self.reserved_by.is_some()
+    }
+
     /// Hands free tokens to `waiting` enemies in turn order (see [`turn_order`]). Granting stops
     /// at the first enemy whose whole cost does not fit, so nobody jumps ahead of a near or
-    /// overdue brute. Returns the enemies granted a turn, in order.
+    /// overdue brute. Returns the enemies granted a turn, in order. Nothing while the pool is
+    /// reserved.
     pub fn grant(&mut self, waiting: &[TurnRequest<T>], max_wait: f32) -> Vec<T> {
         let mut granted = Vec::new();
+        if self.is_reserved() {
+            return granted;
+        }
         for request in turn_order(waiting, max_wait) {
             if self.holds(request.id) {
                 continue;
@@ -173,6 +198,24 @@ mod tests {
     const SCALE: f32 = 1.5;
 
     // --- Attack tokens. ---
+
+    #[test]
+    fn a_reservation_holds_every_new_grant_back() {
+        let mut tokens = AttackTokens::new(4);
+        assert_eq!(tokens.grant(&asks(&[(1, 1, 100.0)]), PATIENT), vec![1]);
+        tokens.reserve(99);
+        assert!(tokens.is_reserved());
+        assert!(tokens.grant(&asks(&[(2, 1, 50.0)]), PATIENT).is_empty());
+        assert!(tokens.holds(1), "a token already held stays held");
+        tokens.release(7);
+        assert!(
+            tokens.grant(&asks(&[(2, 1, 50.0)]), PATIENT).is_empty(),
+            "a release by someone else does nothing"
+        );
+        tokens.release(99);
+        assert!(!tokens.is_reserved());
+        assert_eq!(tokens.grant(&asks(&[(2, 1, 50.0)]), PATIENT), vec![2]);
+    }
 
     /// A long max wait, so these tests see the nearest-first order alone.
     const PATIENT: f32 = 1000.0;
