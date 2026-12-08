@@ -318,7 +318,7 @@ dims; it can be hit.
   `cargo test`; 0 GDScript warnings (language server); no tuning numbers in the new code.
 - [X] T052 [P] `docs/assets-log.md` (the boss's shapes are made in the project) and a "Found while
   implementing" section in `research.md`.
-- [ ] T053 Update `docs/project-brief.md` and the live brief (M6b done, the owner's verdict, M7 next)
+- [X] T053 Update `docs/project-brief.md` and the live brief (M6b done, the owner's verdict, M7 next)
   after the merge; commit by logical change.
 
 ---
