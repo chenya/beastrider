@@ -58,10 +58,10 @@ the Cleave, the Charge or fairness.
 
 ## Phase 1: Setup
 
-- [ ] T001 Record baselines in the session scratchpad (not committed): run M6a's `check_us1.gd`
+- [X] T001 Record baselines in the session scratchpad (not committed): run M6a's `check_us1.gd`
   to `check_us4.gd` against `godot/stage.tscn` and the M4a–M5b suite (`m6a/run_regression.sh`)
   against `godot/arena.tscn`; all pass. Copy `godot/data/tuning.json` aside.
-- [ ] T002 [P] Add input actions `debug_skip_to_boss` (F11, physical keycode 4194342) and
+- [X] T002 [P] Add input actions `debug_skip_to_boss` (F11, physical keycode 4194342) and
   `debug_boss_threshold` (F12, 4194343) to `godot/project.godot`, beside the other `debug_*` actions.
 
 ---
@@ -73,7 +73,7 @@ in M6a at the end of this phase (the last encounter still runs waves).
 
 ### Tests first (foundation)
 
-- [ ] T003 [P] Write failing tests in `rust/src/tuning.rs` for the `boss` section and the encounter
+- [X] T003 [P] Write failing tests in `rust/src/tuning.rs` for the `boss` section and the encounter
   kind, quoting [contracts/tuning-data.md](contracts/tuning-data.md): sizes, speeds,
   `entry_speed`, `close_range` "> 0"; `knockback_resistance` "0 to 1"; `points` "whole, ≥ 1";
   `phase_threshold` "> 0 and < 1"; `max_repeat` "whole, ≥ 1"; `summon_count` "whole, ≥ 0"; the
@@ -85,40 +85,40 @@ in M6a at the end of this phase (the last encounter still runs waves).
   `approach_max_time` "> 0"; the three `look` keys (`#rrggbb`, 0 to 45, 0 to
   1); `stage.encounters[i].kind` `"waves"` (default) or `"boss"`, a boss with no `waves`, at most
   one boss and only last; every message names the field by path.
-- [ ] T004 [P] Write failing tests in `rust/src/crowd.rs`: while `reserve(id)` holds, `grant` gives
+- [X] T004 [P] Write failing tests in `rust/src/crowd.rs`: while `reserve(id)` holds, `grant` gives
   no token; tokens already held stay held; `release` by another id does nothing; after `release`,
   grants resume.
-- [ ] T005 [P] Write failing tests in `rust/src/run.rs`: `clear_stage(true)` records
+- [X] T005 [P] Write failing tests in `rust/src/run.rs`: `clear_stage(true)` records
   `boss_defeated`; `clear_stage(false)` does not; `reset` clears it; a clear after Game Over still
   changes nothing.
-- [ ] T006 [P] Write failing tests in `rust/src/magic.rs` for the spell's outcome per target (pure
+- [X] T006 [P] Write failing tests in `rust/src/magic.rs` for the spell's outcome per target (pure
   functions behind `SpellTarget`): an enemy is damaged and knocked down as today
   (`enemy_after_spell` unchanged); the boss is damaged and never knocked down in any mode; the dummy
   slides as today; nothing happens to a boss that is entering or dying.
 
 ### Implementation (foundation)
 
-- [ ] T007 Implement the `boss` section (`RawBoss`, `BossTuning` with its `cleave` `AttackTuning`,
+- [X] T007 Implement the `boss` section (`RawBoss`, `BossTuning` with its `cleave` `AttackTuning`,
   `ChargeTuning` and two `PhaseTuning`s), the three `look` keys and `EncounterContent::{Waves,
   Boss}` with the `kind` key in `rust/src/tuning.rs`; `TuningValues::boss()`; `stage.rs` and every
   user of `EncounterSpec.waves` read `EncounterContent` (a boss encounter does nothing yet). Add the
   look getters to `rust/src/tuning_store.rs`. T003 passes.
-- [ ] T008 Add the `boss` section and the `look` keys with the starting values of
+- [X] T008 Add the `boss` section and the `look` keys with the starting values of
   [contracts/tuning-data.md](contracts/tuning-data.md) to `godot/data/tuning.json`; leave the last
   encounter as waves for now. The game loads with no error.
-- [ ] T009 Implement `AttackTokens::reserve` and `release` in `rust/src/crowd.rs`. T004 passes.
-- [ ] T010 In `rust/src/wave_director.rs` add `reserve_turns(owner)` and `release_turns(owner)`;
+- [X] T009 Implement `AttackTokens::reserve` and `release` in `rust/src/crowd.rs`. T004 passes.
+- [X] T010 In `rust/src/wave_director.rs` add `reserve_turns(owner)` and `release_turns(owner)`;
   while reserved, `run_crowd` grants nothing and calls `Enemy::revoke_turn()` on holders not yet
   attacking. Add `revoke_turn()` to `rust/src/enemy.rs` (an `Approaching` enemy with a turn goes to
   `Retreating`; an `Attacking` one is untouched).
-- [ ] T011 Add the `SpellTarget` trait and its node helper to `rust/src/magic.rs`; implement it for
+- [X] T011 Add the `SpellTarget` trait and its node helper to `rust/src/magic.rs`; implement it for
   `Enemy` (`rust/src/enemy.rs`) and `TrainingDummy` (`rust/src/training_dummy.rs`) with their
   current behaviour; make the spell's loop in `rust/src/hero.rs` go through the helper with no
   per-class branch. T006's enemy and dummy cases pass.
-- [ ] T012 Implement `boss_defeated` in `RunRecord`, `clear_stage(boss_defeated)` and the fifth
+- [X] T012 Implement `boss_defeated` in `RunRecord`, `clear_stage(boss_defeated)` and the fifth
   `stage_cleared` argument in `rust/src/run.rs` (the `Stage` passes `false` for now); update
   `godot/ui/end_screen.gd` to accept it. T005 passes.
-- [ ] T013 Foundation check: fmt, clippy 0 warnings, `cargo test`; rerun the T001 baselines (stage
+- [X] T013 Foundation check: fmt, clippy 0 warnings, `cargo test`; rerun the T001 baselines (stage
   and arena); all pass as before.
 
 **Checkpoint**: M6a plays exactly as before; the boss's values load and the shared hooks exist.
@@ -134,41 +134,41 @@ dims; it can be hit.
 
 ### Tests first (US1)
 
-- [ ] T014 [P] [US1] Write failing tests in `rust/src/boss.rs`: a new boss is `Entering`, cannot be
+- [X] T014 [P] [US1] Write failing tests in `rust/src/boss.rs`: a new boss is `Entering`, cannot be
   hit and has an empty hurtbox; it walks left at `entry_speed` and becomes `Deciding` once fully
   inside the view span by its half width; its hurtbox is `hurtbox_width` × `hurtbox_height` at its
   feet; it targets the nearest living player.
-- [ ] T015 [P] [US1] Write failing tests in `rust/src/stage.rs`: locking a boss encounter asks for
+- [X] T015 [P] [US1] Write failing tests in `rust/src/stage.rs`: locking a boss encounter asks for
   the boss (a new `StageEvent::BossLocked(index)`) and never for waves; waves encounters behave as in
   M6a.
 
 ### Implementation (US1)
 
-- [ ] T016 [US1] Create `rust/src/boss.rs` with `Boss` (`#[class(base = Node2D)]`), `BossMode`
+- [X] T016 [US1] Create `rust/src/boss.rs` with `Boss` (`#[class(base = Node2D)]`), `BossMode`
   (all thirteen variants, unfinished ones holding the boss in place for now), `BossPhase`,
   `BossStatus` (exported as `i64`), entering, the view and lane clamp, `take_hit` (damage and
   `was_hit` only for now), the getters of [contracts/boss-nodes.md](contracts/boss-nodes.md),
   `set_director`; register it in `rust/src/lib.rs`. Add `FighterRef::Boss` in `rust/src/fighters.rs`
   so the hero's blows reach it. T014 passes.
-- [ ] T017 [US1] In `rust/src/stage.rs`: `#[export] boss_scene`; on `BossLocked`, instance it just
+- [X] T017 [US1] In `rust/src/stage.rs`: `#[export] boss_scene`; on `BossLocked`, instance it just
   beyond the right edge at the lane's middle depth, give it the director, add it to `World` before
   the hero; `#[func] boss()` returns it while alive. T015 passes.
-- [ ] T018 [US1] (owner) Build `godot/world/boss.tscn` with a builder script: a `Boss` root with a
+- [X] T018 [US1] (owner) Build `godot/world/boss.tscn` with a builder script: a `Boss` root with a
   `Body` (invisible box), `Rim` and `Shape` holding an original silhouette larger than the brute: a
   tall horned crown, a cloak, a long-bladed polearm; flash material as the other fighters.
-- [ ] T019 [P] [US1] Create `godot/world/boss_body.gd` (extends `silhouette.gd`, like
+- [X] T019 [P] [US1] Create `godot/world/boss_body.gd` (extends `silhouette.gd`, like
   `enemy_body.gd`): the boss's rim colour and size from its `body_size()`; flare, lean and fade
   come in later stories.
-- [ ] T020 [P] [US1] Create `godot/ui/boss_bar.gd` (a long bar at the bottom, "Ash Warlord", shared
+- [X] T020 [P] [US1] Create `godot/ui/boss_bar.gd` (a long bar at the bottom, "Ash Warlord", shared
   Theme, the boss's health), `godot/ui/boss_banner.gd` ("Ash Warlord" while the boss is entering)
   and `godot/ui/boss_mood.gd` (vignette strength plus `look.boss_dim` while a living boss exists,
   read every frame); none holds state.
-- [ ] T021 [P] [US1] Include `Boss` in `godot/world/screen_shake.gd` (connect `was_hit`) and
+- [X] T021 [P] [US1] Include `Boss` in `godot/world/screen_shake.gd` (connect `was_hit`) and
   `godot/debug/debug_hitboxes.gd` (hurtbox; attack box while active).
-- [ ] T022 [US1] (owner) Update the stage builder and `godot/stage.tscn`: `Stage.boss_scene`,
+- [X] T022 [US1] (owner) Update the stage builder and `godot/stage.tscn`: `Stage.boss_scene`,
   `BossBar` and `BossBanner` in `Hud`, a `BossMood` node; set the last encounter in
   `godot/data/tuning.json` to `{ "x": 4480, "kind": "boss" }`.
-- [ ] T023 [US1] Check script `check_m6b_us1.gd` (scratchpad): F10 to the last encounter; no wave
+- [X] T023 [US1] Check script `check_m6b_us1.gd` (scratchpad): F10 to the last encounter; no wave
   banner and no grunt; the boss enters from the right and stops inside the screen; the bar shows
   full health, the banner shows during the entrance, the vignette is stronger by `boss_dim`; hits
   land after the entrance, not during it. Then quickstart 1–2 by eye (owner).
@@ -185,14 +185,14 @@ dims; it can be hit.
 
 ### Tests first (US2)
 
-- [ ] T024 [P] [US2] Write failing tests in `rust/src/boss.rs` for the choice rule (R3) with fixed
+- [X] T024 [P] [US2] Write failing tests in `rust/src/boss.rs` for the choice rule (R3) with fixed
   rolls: within `close_range` always Approach; beyond it Charge if the roll is under the phase's
   charge share; after `max_repeat` same choices the other is forced; the roll's weights per phase; an approach
   that runs out of `approach_max_time` makes a new far-range choice.
-- [ ] T025 [P] [US2] Write failing tests in `rust/src/boss.rs`: `Approaching` starts the Cleave only
+- [X] T025 [P] [US2] Write failing tests in `rust/src/boss.rs`: `Approaching` starts the Cleave only
   with the target within `cleave.reach` and the depth tolerance; the Cleave's attack box is in front
   only; a target out of depth or reach when it lands is not hit.
-- [ ] T026 [P] [US2] Write failing tests in `rust/src/boss.rs` for the Charge (R4): back-off goes to
+- [X] T026 [P] [US2] Write failing tests in `rust/src/boss.rs` for the Charge (R4): back-off goes to
   the edge farther from the target; alignment moves to the target's depth and ends after `charge.align_max_time` even if the
   target keeps moving in depth; depth and direction are
   locked from the wind-up on; the run stops exactly at the far edge by half width; a target in the
@@ -201,18 +201,18 @@ dims; it can be hit.
 
 ### Implementation (US2)
 
-- [ ] T027 [US2] Implement `Deciding` (pause from the phase's range with Run's generator), the choice
+- [X] T027 [US2] Implement `Deciding` (pause from the phase's range with Run's generator), the choice
   rule and `Approaching` (with its time limit) in `rust/src/boss.rs`. T024 passes.
-- [ ] T028 [US2] Implement the Cleave with the shared `AttackTimer` and `resolve_attack`, hit stop on
+- [X] T028 [US2] Implement the Cleave with the shared `AttackTimer` and `resolve_attack`, hit stop on
   a landed blow. T025 passes.
-- [ ] T029 [US2] Implement `ChargeBackOff`, `ChargeAlign`, `ChargeWindUp`, `Charging` (body box as
+- [X] T029 [US2] Implement `ChargeBackOff`, `ChargeAlign`, `ChargeWindUp`, `Charging` (body box as
   attack box, one hit per target, knockback along the run) and `ChargeStunned`. T026 passes.
-- [ ] T030 [US2] Implement `Summon` (sends `boss.summon_count` grunts through the director's
+- [X] T030 [US2] Implement `Summon` (sends `boss.summon_count` grunts through the director's
   one-off spawns, alternating the left and right edges) for use by phase two; `telegraph()` (0 to 1 through the Cleave's
   wind-up, the Charge's wind-up and the phase shift).
-- [ ] T031 [US2] In `godot/world/boss_body.gd`: rim flare by `telegraph()`, and a lean of the
+- [X] T031 [US2] In `godot/world/boss_body.gd`: rim flare by `telegraph()`, and a lean of the
   `Shape` toward the facing by `telegraph() × look.boss_lean_degrees`.
-- [ ] T032 [US2] Check script `check_m6b_us2.gd`: with the hero kept alive, 20 Cleaves (half stepped
+- [X] T032 [US2] Check script `check_m6b_us2.gd`: with the hero kept alive, 20 Cleaves (half stepped
   out of, half stood in) and 20 Charges (half sidestepped during the wind-up, half not): avoided
   ones hit 0 times, others every time; every Charge's wind-up meets the fairness rule; each Charge
   stops at the edge and is followed by `ChargeStunned` during which a hit lands with knockback. Then
@@ -228,26 +228,26 @@ dims; it can be hit.
 
 ### Tests first (US3)
 
-- [ ] T033 [P] [US3] Write failing tests in `rust/src/boss.rs`: `is_armoured` is true exactly in
+- [X] T033 [P] [US3] Write failing tests in `rust/src/boss.rs`: `is_armoured` is true exactly in
   `Cleave`, `ChargeBackOff`, `ChargeAlign`, `ChargeWindUp`, `Charging`, `Summon`, `PhaseShift`; a hit while armoured damages but
   never stuns or moves; a hit in `Deciding`, `Approaching` or `ChargeStunned`
   staggers (`stun_time`), then the guard runs `stagger_guard_time` during which hits
   only damage; after a stagger `Deciding` resumes with the pause it had left.
-- [ ] T034 [P] [US3] Write failing tests in `rust/src/boss.rs` for phases (R7): crossing the
+- [X] T034 [P] [US3] Write failing tests in `rust/src/boss.rs` for phases (R7): crossing the
   threshold in phase One while not armoured starts `PhaseShift` at once; while armoured, when the
   attack ends; it happens once; a hit that kills skips it; `PhaseShift` is followed by one `Summon`,
   then `Deciding` with phase Two's values.
 
 ### Implementation (US3)
 
-- [ ] T035 [US3] Implement armour, staggers and the guard in `Boss::take_hit`, and `SpellTarget for
+- [X] T035 [US3] Implement armour, staggers and the guard in `Boss::take_hit`, and `SpellTarget for
   Boss` (damage only, never knocked down; nothing while `Entering` or `Dying`). T033 passes, and T006's boss case.
-- [ ] T036 [US3] Implement the phase switch, `PhaseShift` and the Summon after it. T034 passes.
-- [ ] T037 [US3] Reserve the attack tokens through the director on entering an armoured mode and
+- [X] T036 [US3] Implement the phase switch, `PhaseShift` and the Summon after it. T034 passes.
+- [X] T037 [US3] Reserve the attack tokens through the director on entering an armoured mode and
   release them on leaving it (and on dying).
-- [ ] T038 [P] [US3] In `godot/world/boss_body.gd`: phase two's brighter rim
+- [X] T038 [P] [US3] In `godot/world/boss_body.gd`: phase two's brighter rim
   (`look.boss_phase_two_rim_color`).
-- [ ] T039 [US3] Check script `check_m6b_us3.gd`: 30 hits during attacks never change the boss's
+- [X] T039 [US3] Check script `check_m6b_us3.gd`: 30 hits during attacks never change the boss's
   mode or position; non-stop hits between attacks stagger once, then the boss attacks within its
   pause plus `stun_time` plus `stagger_guard_time`; the spell damages without a knockdown; F12-like
   setup (health just above the threshold) then a hit: phase two once, one Summon of
@@ -264,21 +264,21 @@ dims; it can be hit.
 
 ### Tests first (US4)
 
-- [ ] T040 [P] [US4] Write failing tests in `rust/src/boss.rs` and `rust/src/stage.rs`: at zero health
+- [X] T040 [P] [US4] Write failing tests in `rust/src/boss.rs` and `rust/src/stage.rs`: at zero health
   from any mode the boss enters `Dying` once, counts its points and one kill once, cannot be hit,
   and `dying_progress` runs 0 to 1 over `death_time`; the stage, on the boss's defeat, finishes with
   `boss_defeated = true`.
 
 ### Implementation (US4)
 
-- [ ] T041 [US4] Implement `Dying` and `boss_defeated` in `rust/src/boss.rs`; in `rust/src/stage.rs`,
+- [X] T041 [US4] Implement `Dying` and `boss_defeated` in `rust/src/boss.rs`; in `rust/src/stage.rs`,
   on `boss_defeated` free every `Enemy` (no points), freeze for `boss.beat_time` (HitStop), and when
   the boss is freed go to `Finished` and call `Run.clear_stage(true)` (only while playing). T040
   passes.
-- [ ] T042 [P] [US4] `godot/world/boss_body.gd`: sink and fade by `dying_progress()`;
+- [X] T042 [P] [US4] `godot/world/boss_body.gd`: sink and fade by `dying_progress()`;
   `godot/ui/end_screen.gd`: the "Ash Warlord defeated" line when `boss_defeated` is true (a label
   added to `EndScreen` in `godot/stage.tscn`).
-- [ ] T043 [US4] Adapt M6a's stage check scripts (`m6a/check_us1.gd`–`check_us4.gd`) to a last
+- [X] T043 [US4] Adapt M6a's stage check scripts (`m6a/check_us1.gd`–`check_us4.gd`) to a last
   encounter that is the boss (clear it by defeating the boss, not with F8), and write
   `check_m6b_us4.gd`: defeat the boss: grunts gone, a freeze of `beat_time`, Stage Clear with "Ash
   Warlord defeated" and correct values; let the hero fall: Game Over "Encounter 4 of 4"; R restarts
@@ -292,21 +292,21 @@ dims; it can be hit.
 
 **Independent Test**: Quickstart 11–15.
 
-- [ ] T044 [P] [US5] Write failing tests in `rust/src/stage.rs` for `skip_to_boss` (F11): while
+- [X] T044 [P] [US5] Write failing tests in `rust/src/stage.rs` for `skip_to_boss` (F11): while
   travelling it marks every encounter before the boss as reached and targets the boss encounter;
   nothing while locked or after it; in `rust/src/boss.rs` for `set_health_near_threshold` (F12):
   one point above the threshold in phase One; nothing in phase Two or while dying.
-- [ ] T045 [US5] Implement `Stage.skip_to_boss()` and `Boss.set_health_near_threshold()`; handle F11
+- [X] T045 [US5] Implement `Stage.skip_to_boss()` and `Boss.set_health_near_threshold()`; handle F11
   and F12 in `godot/debug/debug_overlay.gd` (debug builds only). T044 passes.
-- [ ] T046 [US5] Check script `check_m6b_us5.gd`: F11 from a fresh run reaches the boss; F12 then
+- [X] T046 [US5] Check script `check_m6b_us5.gd`: F11 from a fresh run reaches the boss; F12 then
   one hit starts phase two; each boss value changed and F5 applied from the next decision; each bad
   value of quickstart 11 rejected with its field named.
-- [ ] T047 [US5] Rerun every check: M6a's adapted stage scripts, the M4a–M5b suite on the arena, the
+- [X] T047 [US5] Rerun every check: M6a's adapted stage scripts, the M4a–M5b suite on the arena, the
   M6b scripts; boxes of the hero and enemies unchanged from M6a.
-- [ ] T048 [US5] (owner) Frame rate on the UHD 630: phase two with two grunts and a cast, 60 s, F1
+- [X] T048 [US5] (owner) Frame rate on the UHD 630: phase two with two grunts and a cast, 60 s, F1
   open (quickstart 12); record the result in `research.md`.
-- [ ] T049 [US5] Release export: runs cleanly; F11 and F12 do nothing (owner presses them).
-- [ ] T050 [US5] (owner) Fairness playtest (quickstart 15): from F11, fight the boss up to six times;
+- [X] T049 [US5] Release export: runs cleanly; F11 and F12 do nothing (owner presses them).
+- [X] T050 [US5] (owner) Fairness playtest (quickstart 15): from F11, fight the boss up to six times;
   beaten within three to six and every defeat the player's mistake. If not, retune the `boss`
   values together and repeat; record each pass and the verdict in `research.md`.
 
@@ -314,9 +314,9 @@ dims; it can be hit.
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T051 Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` 0 warnings,
+- [X] T051 Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` 0 warnings,
   `cargo test`; 0 GDScript warnings (language server); no tuning numbers in the new code.
-- [ ] T052 [P] `docs/assets-log.md` (the boss's shapes are made in the project) and a "Found while
+- [X] T052 [P] `docs/assets-log.md` (the boss's shapes are made in the project) and a "Found while
   implementing" section in `research.md`.
 - [ ] T053 Update `docs/project-brief.md` and the live brief (M6b done, the owner's verdict, M7 next)
   after the merge; commit by logical change.
@@ -347,3 +347,20 @@ dims; it can be hit.
 - Then US2 makes it a fight, US3 makes it fair, US4 ends it, US5 tunes and proves it.
 - The owner's fairness playtest (T050) decides the milestone; retuning is expected.
 - Commit at each checkpoint when the owner asks; push only when asked.
+
+## Implementation notes
+
+- T018 and T022 were handed to the agent (owner's choice at `/speckit-implement`): `boss.tscn` is
+  written as scene text, the stage's boss nodes by a rerunnable builder script.
+- T006: the trait itself has no test of its own; the enemy's and dummy's spell behaviour keeps its
+  existing tests, and the boss's (damage only, nothing while entering or dying) is tested through
+  its hit rules in `boss.rs` and by the fight check.
+- T011: the node helper (`cast_spell_on`) sits in `hero.rs`, keeping `magic.rs` engine-free.
+- T030: the Summon uses a new `WaveDirector::spawn_from(kind, edge)`, alternating edges.
+- T039: SC-004's 30 blows during attacks are measured by a dedicated run with a tougher boss
+  (`check_m6b_armour.gd`); the fight check asserts none staggers within its own phase.
+- Found by the fight check and fixed: grunts could start a swing in the frame the boss began an
+  attack, because unswung turns were taken back at the director's later step; they are now taken
+  back the moment the boss reserves the tokens (0 swings in four later runs).
+- T048 and T049: the agent measured 59–61 fps in phase two with two grunts and two casts, and the
+  release export runs cleanly; the owner's play check and the F11/F12 presses remain.

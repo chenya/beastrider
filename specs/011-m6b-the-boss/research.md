@@ -221,3 +221,39 @@ About three sessions: (1) rules: tuning, armour, choice, Charge, phases, tokens,
 tests; (2) the boss node, scene, stage integration and HUD; (3) checks, frame rate and the owner's
 fairness playtest with retuning. If the playtest needs many passes, retuning is the part to grow;
 no new attacks.
+
+## Found while implementing
+
+- **The spell's helper lives in `hero.rs`.** The `SpellTarget` trait is in `magic.rs`, which has no
+  Godot types; the helper that finds a node's class and strikes it (`cast_spell_on`) sits beside
+  the spell in `hero.rs`, so `magic.rs` stays engine-free. The loop has no per-class branch.
+- **The Summon's edges.** The director gained `spawn_from(kind, edge)`, a one-off spawn from a
+  given edge; the Summon alternates left and right (analysis A2), instead of the random edge of
+  F3/F7's one-offs.
+- **Run's generator.** `RunTracker::roll()` gives the boss its pauses and choices, as potion drops
+  already use the run's generator; the choice rule itself takes the roll as a number, so its tests
+  use fixed rolls.
+- **The charge's reaction margin is checked, not kept.** `boss.charge.reaction_margin` only enters
+  the fairness rule on load; the checked values do not carry it (clippy flagged the unused
+  getter).
+- **A ceiling and the stagger.** A stagger keeps the pause the boss had left, so it attacks on
+  schedule after its stun and guard (SC-004); a hit that crosses the threshold while not armoured
+  starts the phase shift at once instead of a stagger.
+- **The lean and the mirror.** The boss's body is mirrored to its facing, so the `Shape`'s lean is a
+  positive turn either way (a facing factor would have leaned it backwards facing left).
+- **Check scripts.** Phase D's spells once crossed the threshold early, and the following casts
+  killed the two summoned grunts before phase E counted them; the check now keeps the boss above
+  the threshold until phase E. A dedicated run with a 2000-health boss measured SC-004's 30 blows
+  during attacks: none staggered or moved it. M6a's stage checks were adapted to a boss finale
+  (spells bring the boss down where F8 cleared waves), and M6a's US3 check now faces the nearest
+  enemy before swinging (one baseline run had scored no kills facing away).
+- **A rebuild during a run.** An early `cargo build` replaced the library while the baseline suite
+  was still running, so its last four arena checks loaded the new library before the tuning file had
+  the `boss` section; their results were discarded and the suite was rerun in full at T047.
+- **A freed boss read by the HUD (found in the owner's first launch).** The fallen boss frees
+  itself a frame before the stage's physics tick forgets it, and the bar, banner and mood ask
+  `Stage.boss()` every frame. The getter cloned the reference before checking it, and cloning a
+  freed object panics under gdext's strict safeguards. It now checks first and clones only a live
+  boss. The fight check's phase C also holds its swings while the boss attacks once it has three
+  armoured hits, since its small health budget once went entirely to blows during one long attack
+  and left no chance for a stagger.
