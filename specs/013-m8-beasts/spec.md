@@ -18,6 +18,19 @@ as given by the owner in the `/speckit-specify` request)
 > constitution (the Rust/GDScript split, a player index instead of one hard-coded player) and from
 > the owner's acceptance check 13, not choices made by this spec. Every *how* is left to the plan.
 
+## Clarifications
+
+### Session 2026-12-10
+
+- Q: Should a hero who is riding the beast keep it into the boss fight with the Ash Warlord? → A:
+  Yes. A mounted hero rides into the boss fight; the tail sweep hits the boss under its usual
+  armour rules, and the boss's attacks knock the rider off.
+- Q: When does a hero count as "beside" the beast for mounting? → A: Within the tuned mount reach
+  left-to-right and within a tuned mount depth tolerance of the beast, like attack hit checks.
+- Q: Should the tail sweep have one damage and knockback value for both kinds of rider, or
+  separate ones? → A: Two sets of damage and knockback, one when a grunt rides (hitting heroes)
+  and one when a hero rides (hitting enemies); the timing, reach and depth tolerance are shared.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The beast rides in (Priority: P1)
@@ -72,10 +85,11 @@ from it; ride around; sweep a group of enemies; cast while mounted; dismount.
 
 **Acceptance Scenarios**:
 
-1. **Given** an idle beast within the mount reach of a hero, **When** that hero presses mount,
-   **Then** the hero is on the beast in a riding pose, and moves at the tuned mounted speed.
-2. **Given** a hero beyond the mount reach of every idle beast, **When** the hero presses mount,
-   **Then** nothing happens.
+1. **Given** an idle beast within the mount reach and depth tolerance of a hero, **When** that hero
+   presses mount, **Then** the hero is on the beast in a riding pose, and moves at the tuned mounted
+   speed.
+2. **Given** a hero beyond the mount reach or depth tolerance of every idle beast, **When** the hero
+   presses mount, **Then** nothing happens.
 3. **Given** a mounted hero, **When** the hero presses attack, **Then** the beast performs the tail
    sweep (wind-up, swing, recovery) and the axe is not swung; every enemy within its arc is hit
    once per sweep with the usual hit effects, and the points and kills go to the rider.
@@ -121,13 +135,14 @@ press mount by the same beast; leave a riderless beast behind and travel on.
 ### User Story 4 - Tunable, testable, and worth stealing (Priority: P2)
 
 The owner tunes the beast from the data: its size, its walk speed with its grunt rider and with a
-hero riding, the tail sweep's wind-up, active time, recovery, reach, depth tolerance, damage and
-knockback, the mount reach, and which encounter and wave bring the beast. F5 applies them. F2 shows
-the boxes while mounted: the mounted hero's hurtbox is the rider's own, and the beast's body has
-none. A new cheat, Shift+F3, spawns a riderless beast beside player 1; every existing debug key
-keeps working as before. Then the owner plays the stage solo and in co-op, and stealing the beast
-feels like a reward, not a chore, and the tail sweep is satisfying to use. The game holds 60 fps
-with the beast, two heroes, the largest encounter and a spell.
+hero riding, the tail sweep's wind-up, active time, recovery, reach, depth tolerance, and its damage
+and knockback for each kind of rider, the mount reach and depth tolerance, and which encounter and
+wave bring the beast. F5 applies them. F2 shows the boxes while mounted: the mounted hero's hurtbox
+is the rider's own, and the beast's body has none. A new cheat, Shift+F3, spawns a riderless beast
+beside player 1; every existing debug key keeps working as before. Then the owner plays the stage
+solo and in co-op, and stealing the beast feels like a reward, not a chore, and the tail sweep is
+satisfying to use. The game holds 60 fps with the beast, two heroes, the largest encounter and a
+spell.
 
 **Why this priority**: The beast will need tuning passes like the boss and co-op did, and the
 playtest is what decides the milestone is done.
@@ -172,9 +187,9 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
   does not knock the hero off.
 - **The mounted hero and the camera**: the mounted hero is held inside the screen like any hero,
   with the beast's body kept on screen as well; the camera follows the hero as before.
-- **Riding into the next encounter or the boss**: a mounted hero keeps the beast as the stage moves
-  on, into later encounters and the boss fight; the tail sweep hits the boss like any blow, under
-  the boss's usual armour rules, and the boss's attacks knock the rider off.
+- **Riding into the next encounter or the boss** (clarified): a mounted hero keeps the beast as the
+  stage moves on, into later encounters and the boss fight; the tail sweep hits the boss like any
+  blow, under the boss's usual armour rules, and the boss's attacks knock the rider off.
 - **The ridden beast and attack turns**: the beast with its enemy rider takes turns to attack like
   any enemy, and the grunt rider does not swing its own weapon while mounted.
 - **The encounter clear**: the enemy rider counts as one of the wave's enemies; the beast itself
@@ -202,7 +217,9 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
 - **FR-003**: The tail sweep MUST have a wind-up with a rim flare, an active swing and a recovery,
   each of tuned length; during the swing it MUST hit, once per sweep, every target of the other
   side within its tuned reach in front of and behind the beast and within its tuned depth
-  tolerance, with the tuned damage and knockback and the usual hit effects.
+  tolerance, with the usual hit effects. Its damage and knockback MUST come from one of two tuned
+  sets (clarified): one when a grunt rides it, one when a hero rides it; its wind-up, active time,
+  recovery, reach and depth tolerance MUST be the same for both.
 - **FR-004**: Any hit that lands on an enemy rider MUST deal its damage and knock the rider off to
   land beside the beast as a grunt on foot; the beast MUST then stand idle, bobbing slowly. A
   riderless beast MUST stay where it was left and never move on its own. No enemy MUST ever mount
@@ -210,12 +227,15 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
 - **FR-005**: A beast MUST NOT take damage, knockback or hit effects from anything, and MUST have
   no hurtbox.
 - **FR-006**: A hero MUST mount an idle beast by pressing their mount button (L for player 1,
-  Numpad 3 for player 2, a face button on their gamepad) within the tuned mount reach; a mount
-  press with no idle beast in reach MUST do nothing. The mount actions MUST be named per player
+  Numpad 3 for player 2, a face button on their gamepad) while within the tuned mount reach
+  left-to-right and within the tuned mount depth tolerance of it (clarified); a mount press with
+  no idle beast in reach MUST do nothing. The mount actions MUST be named per player
   (`p1_mount`, `p2_mount`), and no key or button MUST be shared between the players.
 - **FR-007**: A mounted hero MUST move at the tuned mounted speed, MUST attack with the tail sweep
-  instead of the axe, and MUST still cast the spell by the usual rules. Kills and points from a
-  hero's tail sweep MUST go to that hero's player.
+  instead of the axe, and MUST still cast the spell by the usual rules. A mounted hero MUST keep
+  the beast as the stage moves on, into the boss fight (clarified), where the tail sweep hits the
+  boss under its usual armour rules. Kills and points from a hero's tail sweep MUST go to that
+  hero's player.
 - **FR-008**: Pressing mount while mounted MUST dismount the hero to land on foot beside the beast,
   inside the screen and the lane, leaving the beast idle and mountable.
 - **FR-009**: Any hit that lands on a mounted hero MUST deal its damage and knock the hero off to
@@ -228,10 +248,11 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
 - **FR-012**: While mounted, the hero's hurtbox MUST be the rider's own; the tail sweep's hitbox
   MUST match its tuned reach and depth tolerance; F2 MUST show these boxes and no beast body box.
 - **FR-013**: The beast values (size, walk speed ridden by its grunt, walk speed ridden by a hero,
-  tail sweep wind-up, active time, recovery, reach, depth tolerance, damage and knockback, mount
-  reach) MUST come from the tuning data and the beast's encounter and wave from the stage data, all
-  checked on load and applied by F5 (the M2a reload rules, all or nothing); a bad value MUST be
-  rejected with a message naming the field.
+  tail sweep wind-up, active time, recovery, reach, depth tolerance, damage and knockback with a
+  grunt riding and with a hero riding, mount reach, mount depth tolerance) MUST come from the
+  tuning data and the beast's encounter and wave from the stage data, all checked on load and
+  applied by F5 (the M2a reload rules, all or nothing); a bad value MUST be rejected with a message
+  naming the field.
 - **FR-014**: In debug builds, Shift+F3 MUST spawn a riderless beast beside player 1, inside the
   screen and the lane; every existing debug key (F1 to F12) MUST keep its current action; all
   debug tools MUST stay absent from release builds.
@@ -249,12 +270,13 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
   enemy, or a hero by player index), whether an enemy has been knocked off it, and its tail sweep
   timing.
 - **Tail sweep**: the beast's attack, described like every other attack: wind-up, active time,
-  recovery, reach in front and behind, depth tolerance, damage and knockback.
+  recovery, reach in front and behind, depth tolerance (shared), and damage and knockback (one
+  set with a grunt riding, one with a hero riding).
 - **Rider**: the fighter on a beast: the grunt it arrives with, or a hero; the rider keeps their own
   health and hurtbox.
-- **Beast tuning**: the beast's size, its walk speed ridden by its grunt and ridden by a hero,
-  the tail sweep's values and the mount reach; with the stage data's encounter and wave that
-  bring the beast.
+- **Beast tuning**: the beast's size, its walk speed ridden by its grunt and ridden by a hero, the
+  tail sweep's values, and the mount reach and depth tolerance; with the stage data's encounter and
+  wave that bring the beast.
 
 ## Success Criteria *(mandatory)*
 
@@ -303,8 +325,9 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
   add beasts.
 - **Mounting is immediate**: climbing on and off is a pose change with no tuned delay; the hero
   keeps the usual post-hit invulnerability after a knock-off.
-- **The tail sweep values** are one set, used by both kinds of rider; the beast's size sets its
-  drawn size, not a hurtbox (it has none).
+- **The tail sweep values** (clarified): the timing, reach and depth tolerance are one set for both
+  kinds of rider; the damage and knockback are two sets, one per kind of rider. The beast's size
+  sets its drawn size, not a hurtbox (it has none).
 - **Score**: knocking a rider off scores nothing; defeating the rider scores as a grunt.
 - **Target hardware is the Intel UHD 630**, with the Compatibility renderer and V-Sync on.
 - **Milestone size**: one creature, mount and dismount, one new attack, knock-offs, a cheat and a
