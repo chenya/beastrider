@@ -250,3 +250,32 @@ owner at planning time; all three follow the spec.
   checks and the playtest.
 - **Split point if it grows**: pads (R4) can move to a follow-up with keyboard co-op complete
   without them; the spec's gamepad checks would move with it, which needs the owner's agreement.
+
+## Found while implementing
+
+- **The overlay's line order.** M6a's stage check reads the overlay's last two lines as the stage's;
+  the new per-player lines are added before them, so the older check keeps working unchanged.
+- **Typed reads from autoloads.** GDScript cannot infer a type from a `Tuning` call that returns
+  through the autoload, so `hero_body.gd` types its colours explicitly (`var rim: Color = ...`).
+- **A boss's target and its own doc comment.** Inserting `retargets_on_entry` above `back_off_x`
+  first stole that function's doc comment (the slip M6b also met); the comment was moved back.
+- **Felling one hero in a check.** A tuning reload lowers current health to a smaller maximum but
+  never heals, so the check scripts take both heroes to 1 point by lowering `hero.max_health` for two
+  ticks and restoring it, then refill whichever hero should stay up.
+- **Check-script timing.** The second `p2_attack` press of the join check starts a swing that holds
+  player 2 still for a moment; the input-separation check waits it out. The travelling-join check
+  walks only until the camera has scrolled, since four seconds reached encounter 1's lock. A grunt
+  mid-wind-up at player 1 stands still before it turns to player 2; the turn check waits two seconds
+  and measures the gap instead of the first frames' movement.
+- **Not changed: `game_over.gd`.** It serves only Ashen Stand, which stays one-player; the stage's
+  end screen (`end_screen.gd`) carries the per-player lines.
+- **Potions with two heroes** needed no code change: each hero collects in its own step, player 1
+  steps first (it is earlier in `World`), and a potion that would do nothing for a full hero stays
+  for the other (`check_m7_potions.gd`).
+- **An unexplained batch in the fight check.** In one batch of five consecutive runs, M6b's fight
+  check went wrong in phase B, where the hero only stands or steps aside: the boss lost health and
+  fell (or a run stalled until its timeout), and some stood-in attacks missed. Only a hero's blow or
+  spell can lower the boss's health, and phase B presses neither. Every run before and after was
+  clean (nine full runs at 26 of 26, four phase-B probes with no damage to the boss). The windowed
+  check runs take the keyboard focus, so an outside key press is the likeliest cause, but this was
+  not confirmed; the owner's sitting should watch the boss fight for it.
