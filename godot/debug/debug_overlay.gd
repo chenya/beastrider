@@ -15,7 +15,8 @@ extends CanvasLayer
 ## landed. With a stage (not in Ashen Stand), the panel also shows the camera's position and the
 ## current encounter, F10 jumps to the next encounter, F11 to the boss, and F12 brings the boss one
 ## blow from its second phase (actions [code]debug_next_encounter[/code],
-## [code]debug_skip_to_boss[/code] and [code]debug_boss_threshold[/code]).
+## [code]debug_skip_to_boss[/code] and [code]debug_boss_threshold[/code]). With a stage it also
+## shows a line per joined hero (M7), and F4 and F9 refill every joined hero.
 
 ## Mirrors the Rust [code]StageStatus[/code] that [method Stage.state] returns, by value.
 enum StageStatus { TRAVELLING = 0, LOCKED = 1, FINISHED = 2 }
@@ -24,6 +25,8 @@ enum StageStatus { TRAVELLING = 0, LOCKED = 1, FINISHED = 2 }
 const RELOADED_MESSAGE_SECONDS := 2.0
 ## Shown after a successful reload.
 const RELOADED_MESSAGE := "Tuning reloaded"
+## The Godot group every hero is in (the Rust [code]Team::Players[/code] group).
+const PLAYERS_GROUP := &"team_players"
 
 ## The hero whose values the panel shows. Set in the editor.
 @export var hero: Hero
@@ -45,6 +48,7 @@ var _message_timer := Timer.new()
 # The stage's lines, added only when there is a stage.
 var _stage_line: Label
 var _encounter_line: Label
+var _player_lines: Array[Label] = []
 
 @onready var _panel: PanelContainer = $Panel
 @onready var _fps_line: Label = $Panel/Lines/FpsLine
@@ -68,6 +72,11 @@ func _ready() -> void:
 	if stage != null:
 		_stage_line = Label.new()
 		_encounter_line = Label.new()
+		# The player lines first, so the stage's two lines stay last.
+		for _player: int in [1, 2]:
+			var line := Label.new()
+			_lines.add_child(line)
+			_player_lines.append(line)
 		_lines.add_child(_stage_line)
 		_lines.add_child(_encounter_line)
 	_set_shown(false)
@@ -125,10 +134,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		director.skip_wave()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_refill_magic"):
-		hero.refill_magic()
+		for each: Hero in _heroes():
+			each.refill_magic()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_refill_health"):
-		hero.refill_health()
+		for each: Hero in _heroes():
+			each.refill_health()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_spawn_dummy"):
 		_spawn_dummy()
@@ -146,7 +157,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Every hero in the players' group: both joined players' on the stage, the one in Ashen Stand.
+func _heroes() -> Array[Hero]:
+	var heroes: Array[Hero] = []
+	for node: Node in get_tree().get_nodes_in_group(PLAYERS_GROUP):
+		if node is Hero:
+			heroes.append(node as Hero)
+	return heroes
+
+
 func _show_stage() -> void:
+	for index: int in _player_lines.size():
+		var each := stage.hero(index + 1)
+		if each == null:
+			_player_lines[index].text = "P%d: not joined" % (index + 1)
+			continue
+		_player_lines[index].text = "P%d: (%d, %d)  health %d/%d  magic %d/%d" % [
+			index + 1, roundi(each.position.x), roundi(each.position.y),
+			roundi(each.health()), roundi(each.max_health()), each.charges(), each.max_charges(),
+		]
 	var status := stage.state() as StageStatus
 	var state: String = StageStatus.find_key(status).to_lower()
 	_stage_line.text = "Camera x: %d  Stage: %s" % [roundi(stage.camera_x()), state]

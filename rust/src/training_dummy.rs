@@ -12,6 +12,7 @@ use crate::combat;
 use crate::fighter::{Hit, Knockback, Target, Team};
 use crate::hit_stop::HitStopTimer;
 use crate::magic::SpellTarget;
+use crate::player::PlayerId;
 use crate::run::RunTracker;
 use crate::tuning_store::TuningStore;
 use crate::view;
@@ -196,7 +197,7 @@ pub fn rect_size(rect: &combat::Rect) -> Vector2 {
 impl SpellTarget for TrainingDummy {
     /// Takes the spell's impact: it has no health (so `_damage` is unused) and is not knocked down, so it only flashes and
     /// shakes the screen, as a blow does, with no push.
-    fn take_spell(&mut self, _damage: f32, from_x: f32) {
+    fn take_spell(&mut self, _damage: f32, from_x: f32, _caster: PlayerId) {
         let direction = if self.base().get_position().x >= from_x {
             1.0
         } else {

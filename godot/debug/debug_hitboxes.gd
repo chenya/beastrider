@@ -1,7 +1,7 @@
 extends Node2D
-## Debug drawing of the hit areas: every fighter's hurtbox (hero, enemies, training dummies; an
-## enemy waiting for a turn in grey), each attack box while its blow can land, and each potion's
-## pickup box.
+## Debug drawing of the hit areas: every fighter's hurtbox (each hero, enemies, training dummies;
+## an enemy waiting for a turn in grey), each attack box while its blow can land, and each potion's
+## pickup box. Every hero in the world is drawn, so player 2's boxes show too (M7).
 ##
 ## Shown and hidden with F2 by the debug overlay. Holds no game state: each frame it is shown, it
 ## reads the boxes from the Rust classes, which decide every hit. Sits outside the Y-sorted
@@ -24,7 +24,7 @@ const POTION_COLOR := Color(1.0, 1.0, 1.0, 1.0)
 ## Outline width, in pixels.
 const LINE_WIDTH := 2.0
 
-## The hero whose boxes are drawn. Set in the editor.
+## Player 1's hero, set in the editor; every hero in [member world] is drawn, this one included.
 @export var hero: Hero
 ## The node holding the enemies, training dummies and potions. Set in the editor.
 @export var world: Node2D
@@ -50,10 +50,12 @@ func _draw() -> void:
 			_outline(boss.attack_box(), ENEMY_ATTACK_COLOR)
 		elif child is Potion:
 			_outline((child as Potion).pickup_box(), POTION_COLOR)
-	_outline(hero.hurtbox(), HERO_HURTBOX_COLOR)
-	var attack := hero.attack_box()
-	if attack.has_area():
-		_outline(attack, ATTACK_COLOR)
+		elif child is Hero:
+			var each := child as Hero
+			_outline(each.hurtbox(), HERO_HURTBOX_COLOR)
+			var attack := each.attack_box()
+			if attack.has_area():
+				_outline(attack, ATTACK_COLOR)
 
 
 func _outline(box: Rect2, color: Color) -> void:

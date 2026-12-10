@@ -25,6 +25,7 @@ use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
 use crate::magic::{MagicMeter, SpellTarget, on_screen, spell_damage};
 use crate::movement::{self, Limits, Speeds};
+use crate::player::PlayerId;
 use crate::potion::{POTIONS_GROUP, Potion, PotionKind, can_collect, potion_useful};
 use crate::run::RunTracker;
 use crate::training_dummy::{TrainingDummy, rect_size, to_rect2};
@@ -235,8 +236,22 @@ fn can_cast(mode: &HeroMode) -> bool {
     }
 }
 
+/// Whether a magic press is kept for the next step: yes through an impact freeze (the panic cast
+/// right after a hit, M4b), never during a cast freeze, so a cast during another cast does nothing
+/// and spends nothing (FR-012, research R10).
+fn keep_magic_press(cast_frozen: bool) -> bool {
+    !cast_frozen
+}
+
+/// The health a fallen hero gets back up with: `share` of `max`, at least one point.
+fn revived_health(share: f32, max: f32) -> f32 {
+    (share * max).max(1.0).min(max)
+}
+
 /// What a hero checks once in `ready()`: the parts that a tuning reload cannot fix.
 struct Setup {
+    /// The player controlling this hero, checked from `player_index`.
+    player: PlayerId,
     actions: PlayerActions,
     /// Half the `Body` width: keeps the hero on screen and is where its swing starts.
     half_width: f32,
@@ -259,8 +274,9 @@ struct PlayerActions {
 }
 
 impl PlayerActions {
-    /// Builds the action names for `player_index` and checks each exists in the Input Map.
-    fn try_new(player_index: i32) -> Result<Self, String> {
+    /// Builds the action names for `player` and checks each exists in the Input Map.
+    fn try_new(player: PlayerId) -> Result<Self, String> {
+        let player_index = player.index();
         let name = |action_kind: &str| -> Result<StringName, String> {
             let action = format!("p{player_index}_{action_kind}");
             if InputMap::singleton().has_action(&action) {
@@ -321,11 +337,13 @@ impl INode2D for Hero {
         let Some(setup) = &self.setup else {
             return;
         };
-        // Read before any freeze check, so a press during a freeze is kept for the next step.
+        // Read before any freeze check, so a press during an impact freeze is kept for the next
+        // step. A press during a cast freeze (another hero's spell, or this hero's own) is dropped:
+        // a cast during a cast does nothing and spends nothing (FR-012, research R10).
         if setup.run.bind().is_playing()
             && Input::singleton().is_action_just_pressed(&setup.actions.magic)
         {
-            self.magic_pressed = true;
+            self.magic_pressed = keep_magic_press(setup.run.bind().is_cast_frozen());
         }
         if setup.hit_stop.bind().is_frozen() {
             return;
@@ -443,9 +461,10 @@ impl Hero {
             top: rect.position.y,
             bottom: rect.position.y + rect.size.y,
         };
-        if let Some(world) = self.base().get_parent() {
+        let caster = self.setup.as_ref().map(|setup| setup.player);
+        if let (Some(world), Some(caster)) = (self.base().get_parent(), caster) {
             for child in world.get_children().iter_shared() {
-                cast_spell_on(child, damage, x, &screen);
+                cast_spell_on(child, damage, x, caster, &screen);
             }
         }
         if let Some(setup) = &self.setup {
@@ -551,6 +570,18 @@ impl Hero {
     /// back into the hero.
     #[signal]
     fn cast_failed_empty();
+
+    /// Emitted when a fallen hero gets back up (its encounter was cleared). Handlers must not call
+    /// back into the hero.
+    #[signal]
+    fn revived();
+
+    /// The number of the player controlling this hero: 1 or 2 (as set in the scene or by the
+    /// stage before the hero is added).
+    #[func]
+    pub fn player_index(&self) -> i64 {
+        i64::from(self.player_index)
+    }
 
     /// Whether the hero is casting the spell.
     #[func]
@@ -756,6 +787,47 @@ impl Hero {
 }
 
 impl Hero {
+    /// Sets who controls this hero; the stage calls it before adding a joining hero to the scene,
+    /// since the input actions are chosen in `ready()`.
+    pub fn set_player(&mut self, player: PlayerId) {
+        self.player_index = player.index() as i32;
+    }
+
+    /// The player controlling this hero, once `ready()` has checked it.
+    pub fn player(&self) -> Option<PlayerId> {
+        self.setup.as_ref().map(|setup| setup.player)
+    }
+
+    /// Gets a fallen hero back up (its encounter was cleared, FR-014): `share` of its maximum
+    /// health (at least one point), its magic kept, walking again, briefly unhittable, put back
+    /// onto the screen, and `revived` emitted. A living hero is left as it is; returns whether it
+    /// got up.
+    pub fn revive(&mut self, share: f32) -> bool {
+        if !self.is_dead() {
+            return false;
+        }
+        let Some(values) = self
+            .setup
+            .as_ref()
+            .and_then(|setup| setup.tuning.bind().values())
+        else {
+            return false;
+        };
+        let Some(health) = &mut self.health else {
+            return false;
+        };
+        let points = revived_health(share, health.max());
+        health.revive(points);
+        self.mode = HeroMode::Free;
+        self.knockback = None;
+        self.invulnerable = Countdown::new(values.invulnerability_time());
+        let position = self.base().get_position();
+        let clamped = self.clamped(position, &values);
+        self.base_mut().set_position(clamped);
+        self.signals().revived().emit();
+        true
+    }
+
     /// How the hit rule sees the hero, or `None` while there is no tuning.
     pub fn target(&self) -> Option<Target<InstanceId>> {
         Some(Target {
@@ -782,6 +854,7 @@ impl Hero {
             return;
         };
         let mut run = setup.run.clone();
+        let player = setup.player;
         let Some(health) = &mut self.health else {
             return;
         };
@@ -803,7 +876,8 @@ impl Hero {
             Damage::Killed => {
                 self.mode = HeroMode::Dead;
                 self.signals().died().emit();
-                run.bind_mut().end_run();
+                // Not the run's end unless every joined hero is down (FR-014).
+                run.bind_mut().hero_fell(player);
             }
             Damage::AlreadyDead => {}
         }
@@ -851,6 +925,19 @@ impl Hero {
             self.velocity = Vector2::new(x - position.x, y - position.y) / delta;
         }
         self.base_mut().set_position(Vector2::new(x, y));
+    }
+
+    /// `position` kept inside the lane and the current screen by the hero's half width.
+    fn clamped(&self, position: Vector2, values: &TuningValues) -> Vector2 {
+        let half_width = self.setup.as_ref().map_or(0.0, |setup| setup.half_width);
+        let (x, y) = combat::clamp_to_area(
+            (position.x, position.y),
+            half_width,
+            view::current_span(&self.base()),
+            values.lane_top(),
+            values.lane_bottom(),
+        );
+        Vector2::new(x, y)
     }
 
     /// Moves any knockback slide on by one tick, keeping the hero inside the lane and the screen.
@@ -944,6 +1031,7 @@ impl Hero {
             half_width: self.setup.as_ref()?.half_width,
             spec: *spec,
             depth_tolerance,
+            by: Some(self.setup.as_ref()?.player),
         })
     }
 
@@ -973,13 +1061,9 @@ impl Hero {
     /// returns a ready-to-print message for the first problem. Tuning values are not checked
     /// here: they are read when needed, so a later reload can still fix them.
     fn set_up(&self) -> Result<Setup, String> {
-        if self.player_index < 1 {
-            return Err(format!(
-                "player_index must be 1 or more, but is {}",
-                self.player_index
-            ));
-        }
-        let actions = PlayerActions::try_new(self.player_index)?;
+        let player = PlayerId::try_new(i64::from(self.player_index))
+            .ok_or_else(|| format!("player_index must be 1 or 2, but is {}", self.player_index))?;
+        let actions = PlayerActions::try_new(player)?;
         let half_width = self.body_half_width()?;
         let tuning = self
             .base()
@@ -996,6 +1080,7 @@ impl Hero {
             .try_get_node_as::<RunTracker>(RUN_PATH)
             .ok_or_else(|| "the Run autoload is missing or is not a RunTracker".to_string())?;
         Ok(Setup {
+            player,
             actions,
             half_width,
             tuning,
@@ -1030,24 +1115,30 @@ impl Hero {
     }
 }
 
-/// Strikes `node` with the spell if it is a spell target (an enemy, the training dummy, the boss) whose feet
-/// are on `screen` and that can be struck now; anything else is left alone.
-fn cast_spell_on(node: Gd<Node>, damage: f32, from_x: f32, screen: &combat::Rect) {
+/// Strikes `node` with `caster`'s spell if it is a spell target (an enemy, the training dummy,
+/// the boss) whose feet are on `screen` and that can be struck now; anything else is left alone.
+fn cast_spell_on(
+    node: Gd<Node>,
+    damage: f32,
+    from_x: f32,
+    caster: PlayerId,
+    screen: &combat::Rect,
+) {
     let node = match node.try_cast::<Enemy>() {
-        Ok(enemy) => return strike(enemy, damage, from_x, screen),
+        Ok(enemy) => return strike(enemy, damage, from_x, caster, screen),
         Err(node) => node,
     };
     let node = match node.try_cast::<TrainingDummy>() {
-        Ok(dummy) => return strike(dummy, damage, from_x, screen),
+        Ok(dummy) => return strike(dummy, damage, from_x, caster, screen),
         Err(node) => node,
     };
     if let Ok(boss) = node.try_cast::<Boss>() {
-        strike(boss, damage, from_x, screen);
+        strike(boss, damage, from_x, caster, screen);
     }
 }
 
 /// The spell on one target of class `T`: on screen and able to be struck, it takes the spell.
-fn strike<T>(mut target: Gd<T>, damage: f32, from_x: f32, screen: &combat::Rect)
+fn strike<T>(mut target: Gd<T>, damage: f32, from_x: f32, caster: PlayerId, screen: &combat::Rect)
 where
     T: SpellTarget
         + Inherits<Node2D>
@@ -1056,7 +1147,7 @@ where
 {
     let feet = target.clone().upcast::<Node2D>().get_position();
     if on_screen((feet.x, feet.y), screen) && target.bind().can_take_spell() {
-        target.bind_mut().take_spell(damage, from_x);
+        target.bind_mut().take_spell(damage, from_x, caster);
     }
 }
 
@@ -1184,5 +1275,26 @@ mod tests {
         assert!((mode_progress(&HeroMode::Casting(cast)) - 0.2).abs() < 1e-6);
         assert_eq!(mode_progress(&HeroMode::Free), 0.0);
         assert_eq!(mode_progress(&HeroMode::Dead), 0.0);
+    }
+
+    // --- Co-op (M7, T031, T039). ---
+
+    #[test]
+    fn a_magic_press_survives_an_impact_freeze_but_not_a_cast_freeze() {
+        assert!(
+            keep_magic_press(false),
+            "kept through an impact freeze or none"
+        );
+        assert!(
+            !keep_magic_press(true),
+            "dropped during another hero's cast"
+        );
+    }
+
+    #[test]
+    fn a_revived_hero_gets_the_share_of_its_health_and_at_least_one_point() {
+        assert_eq!(revived_health(0.5, 100.0), 50.0);
+        assert_eq!(revived_health(0.001, 100.0), 1.0);
+        assert_eq!(revived_health(1.0, 100.0), 100.0);
     }
 }

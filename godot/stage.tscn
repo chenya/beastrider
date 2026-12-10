@@ -28,15 +28,26 @@
 [ext_resource type="Script" path="res://ui/boss_bar.gd" id="23_nwiv4"]
 [ext_resource type="Script" path="res://ui/boss_banner.gd" id="24_3alpg"]
 [ext_resource type="PackedScene" path="res://world/training_dummy.tscn" id="24_0057m"]
+[ext_resource type="Script" path="res://ui/join_prompt.gd" id="25_xu6hf"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1u8w0"]
 shader = ExtResource("2_q1fqd")
+shader_parameter/zenith = null
+shader_parameter/horizon = null
+shader_parameter/horizon_line = null
+shader_parameter/glow_color = null
+shader_parameter/glow_centre = null
+shader_parameter/glow_radius = null
+shader_parameter/glow_strength = null
+shader_parameter/aspect = null
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_0odxb"]
 light_mode = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lswn8"]
 shader = ExtResource("12_282u1")
+shader_parameter/strength = null
+shader_parameter/softness = null
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_usvpt"]
 bg_color = Color(0.08, 0.04, 0.035, 0.85)
@@ -213,6 +224,7 @@ camera = NodePath("../StageCamera")
 director = NodePath("../WaveDirector")
 world = NodePath("../World")
 boss_scene = ExtResource("4_usvpt")
+hero_scene = ExtResource("5_usvpt")
 
 [node name="GroundLandmarks" type="Node2D" parent="." unique_id=1768388456]
 
@@ -430,6 +442,8 @@ offset_left = -360.0
 offset_top = -86.0
 offset_right = 360.0
 offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("13_ole1w")
 script = ExtResource("23_nwiv4")
@@ -467,6 +481,82 @@ text = "Wave 1"
 horizontal_alignment = 1
 script = ExtResource("24_3alpg")
 stage = NodePath("../../Stage")
+
+[node name="P2HealthBar" type="Control" parent="Hud" unique_id=1012415708 node_paths=PackedStringArray("stage")]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 48.0
+offset_right = -16.0
+offset_bottom = 48.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+script = ExtResource("15_a2gv8")
+player_index = 2
+stage = NodePath("../../Stage")
+
+[node name="P2MagicMeter" type="Control" parent="Hud" unique_id=1773202227 node_paths=PackedStringArray("stage")]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 68.0
+offset_right = -16.0
+offset_bottom = 68.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("13_ole1w")
+script = ExtResource("16_jrlkk")
+player_index = 2
+stage = NodePath("../../Stage")
+
+[node name="P2KillsLabel" type="Label" parent="Hud" unique_id=1910345110]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 88.0
+offset_right = -16.0
+offset_bottom = 88.0
+grow_horizontal = 0
+theme = ExtResource("13_ole1w")
+text = "Kills: 0"
+horizontal_alignment = 2
+script = ExtResource("17_d2l4i")
+player_index = 2
+
+[node name="P2ScoreLabel" type="Label" parent="Hud" unique_id=1880566081]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 110.0
+offset_right = -16.0
+offset_bottom = 110.0
+grow_horizontal = 0
+theme = ExtResource("13_ole1w")
+text = "Score: 0"
+horizontal_alignment = 2
+script = ExtResource("18_i6ywm")
+player_index = 2
+
+[node name="JoinPrompt" type="Label" parent="Hud" unique_id=595429949]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -436.0
+offset_top = 48.0
+offset_right = -16.0
+offset_bottom = 48.0
+grow_horizontal = 0
+theme = ExtResource("13_ole1w")
+text = "P2: press Numpad 1 or a gamepad's A to join"
+horizontal_alignment = 2
+script = ExtResource("25_xu6hf")
 
 [node name="SpellFlash" type="CanvasLayer" parent="." unique_id=1460028873]
 layer = 3

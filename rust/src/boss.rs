@@ -15,12 +15,14 @@ use crate::combat::{self, Facing};
 use crate::enemy::EnemyKind;
 use crate::fighter::{
     Approach, AttackPhase, AttackSpec, AttackStep, AttackTimer, Attacker, Countdown, Damage,
-    Health, Hit, Knockback, KnockbackSpec, Target, Team, approach_step, resolve_attack, towards,
+    Health, Hit, Knockback, KnockbackSpec, Target, Team, approach_step, pick_target,
+    resolve_attack, towards,
 };
 use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
 use crate::magic::SpellTarget;
 use crate::movement::Speeds;
+use crate::player::PlayerId;
 use crate::run::RunTracker;
 use crate::training_dummy::{rect_size, to_rect2};
 use crate::tuning::{BossTuning, PhaseTuning, TuningValues};
@@ -249,6 +251,25 @@ pub fn crosses_threshold(before: f32, after: f32, max: f32, threshold: f32) -> b
     after > 0.0 && before > line && after <= line
 }
 
+/// Whether entering `mode` makes the boss re-pick its target: as it starts deciding what to do,
+/// and as it lines up a Charge (research R8); never mid-attack.
+pub fn retargets_on_entry(mode: &BossMode) -> bool {
+    match mode {
+        BossMode::Deciding(_) | BossMode::ChargeAlign(_) => true,
+        BossMode::Entering
+        | BossMode::Approaching(_)
+        | BossMode::Cleave { .. }
+        | BossMode::ChargeBackOff
+        | BossMode::ChargeWindUp(_)
+        | BossMode::Charging
+        | BossMode::ChargeStunned(_)
+        | BossMode::Stunned { .. }
+        | BossMode::PhaseShift(_)
+        | BossMode::Summon(_)
+        | BossMode::Dying(_) => false,
+    }
+}
+
 /// The x the boss backs off to: the edge of `view` (by its `half_width`) farther from the target,
 /// so it charges the longest way across.
 pub fn back_off_x(view: ViewSpan, target_x: f32, half_width: f32) -> f32 {
@@ -294,6 +315,7 @@ pub fn charge_hits<T: Copy + PartialEq>(
             damage: blow.damage,
             direction: blow.direction,
             knockback: blow.knockback,
+            by: None,
         })
         .collect()
 }
@@ -354,6 +376,14 @@ pub struct Boss {
     reserving: bool,
     director: Option<Gd<WaveDirector>>,
     links: Option<Links>,
+    /// The player whose blow or spell last struck it: its fall is theirs (research R11).
+    last_hit_by: Option<PlayerId>,
+    /// The hero it goes for: re-picked as it starts deciding and as it lines up a Charge, so a
+    /// warning never turns to the other hero mid-way (research R8).
+    target: Option<InstanceId>,
+    /// Its tuned maximum health is multiplied by this, set once by the stage when it appears:
+    /// `coop.boss_health_multiplier` with two players joined, else 1 (research R9).
+    health_scale: f32,
     base: Base<Node2D>,
 }
 
@@ -383,6 +413,9 @@ impl INode2D for Boss {
             reserving: false,
             director: None,
             links: None,
+            last_hit_by: None,
+            target: None,
+            health_scale: 1.0,
             base,
         }
     }
@@ -421,8 +454,8 @@ impl INode2D for Boss {
         let delta = delta as f32;
         let boss = values.boss();
         match &mut self.health {
-            Some(health) => health.set_max(boss.max_health()),
-            None => self.health = Some(Health::new(boss.max_health())),
+            Some(health) => health.set_max(boss.max_health() * self.health_scale),
+            None => self.health = Some(Health::new(boss.max_health() * self.health_scale)),
         }
         // Once the hero has fallen it stops; a falling boss finishes its fall.
         if !playing && !matches!(self.mode, BossMode::Dying(_)) {
@@ -431,7 +464,19 @@ impl INode2D for Boss {
         self.guard.tick(delta);
         self.slide(&values, delta);
         let before = self.mode;
+        // Its held target fell (or it has none yet): it turns to the nearest living hero.
+        let held_living = self
+            .target
+            .is_some_and(|id| self.living_heroes().iter().any(|t| t.id == id));
+        if !held_living {
+            self.retarget(0.0);
+        }
         self.mode = self.step(before, &values, delta);
+        if retargets_on_entry(&self.mode)
+            && std::mem::discriminant(&before) != std::mem::discriminant(&self.mode)
+        {
+            self.retarget(0.0);
+        }
         self.update_reservation();
         if !matches!(self.mode, BossMode::Entering) {
             self.keep_inside(&values);
@@ -549,7 +594,7 @@ impl Boss {
         };
         let boss = values.boss();
         if let Some(health) = &mut self.health {
-            let target = boss.max_health() * boss.phase_threshold() + 1.0;
+            let target = boss.max_health() * self.health_scale * boss.phase_threshold() + 1.0;
             if health.current() > target {
                 health.damage(health.current() - target);
             }
@@ -580,6 +625,9 @@ impl Boss {
 
     /// A blow lands (the hero's swing, through the shared hit rule).
     pub fn take_hit(&mut self, hit: &Hit<InstanceId>) {
+        if hit.by.is_some() {
+            self.last_hit_by = hit.by;
+        }
         self.take_damage(hit.damage, hit.direction, Some(hit.knockback));
     }
 
@@ -610,7 +658,12 @@ impl Boss {
             Damage::Survived => {}
         }
         if self.phase == BossPhase::One
-            && crosses_threshold(before, after, boss.max_health(), boss.phase_threshold())
+            && crosses_threshold(
+                before,
+                after,
+                boss.max_health() * self.health_scale,
+                boss.phase_threshold(),
+            )
         {
             self.phase_pending = true;
         }
@@ -641,6 +694,13 @@ impl Boss {
         self.update_reservation();
     }
 
+    /// Multiplies its tuned maximum health by `scale` (at least 1): the stage sets it once, when
+    /// the boss appears, from how many players are joined (research R9). A boss that has not
+    /// taken its first tick starts full at the scaled maximum.
+    pub fn set_health_scale(&mut self, scale: f32) {
+        self.health_scale = scale.max(1.0);
+    }
+
     /// Its health reached zero: it falls, counts once, and lets the grunts be.
     fn fall(&mut self, values: &TuningValues) {
         let boss = values.boss();
@@ -648,9 +708,9 @@ impl Boss {
         self.knockback = None;
         self.base_mut().remove_from_group(Team::Enemies.group());
         self.update_reservation();
-        if let Some(links) = &self.links {
+        if let (Some(links), Some(player)) = (&self.links, self.last_hit_by) {
             let mut run = links.run.clone();
-            run.bind_mut().add_kill(boss.points());
+            run.bind_mut().add_kill(player, boss.points());
         }
         self.signals().boss_defeated().emit();
     }
@@ -1020,6 +1080,7 @@ impl Boss {
             half_width: values.boss().hurtbox_width() / 2.0,
             spec: *spec,
             depth_tolerance: values.depth_tolerance(),
+            by: None,
         })
     }
 
@@ -1088,18 +1149,44 @@ impl Boss {
 
     /// The nearest living hero, by the shared rule's view.
     fn nearest_target(&self) -> Option<Target<InstanceId>> {
-        let position = self.base().get_position();
+        let living = self.living_heroes();
+        let held = self
+            .target
+            .and_then(|id| living.iter().find(|t| t.id == id).copied());
+        held.or_else(|| {
+            let candidates = self.hero_distances(&living);
+            let id = pick_target(None, &candidates, 0.0)?;
+            living.iter().find(|t| t.id == id).copied()
+        })
+    }
+
+    /// Every living hero as the hit rule sees it.
+    fn living_heroes(&self) -> Vec<Target<InstanceId>> {
         FighterRef::in_team(&self.base().get_tree(), Team::Players)
             .iter()
             .filter_map(FighterRef::target)
             .filter(|target| target.alive)
-            .min_by(|a, b| {
-                let distance = |t: &Target<InstanceId>| {
-                    let x = (t.hurtbox.left + t.hurtbox.right) / 2.0;
-                    (x - position.x).hypot(t.feet_y - position.y)
-                };
-                distance(a).total_cmp(&distance(b))
+            .collect()
+    }
+
+    /// Each of `heroes` with its distance from this fighter's feet.
+    fn hero_distances(&self, heroes: &[Target<InstanceId>]) -> Vec<(InstanceId, f32)> {
+        let position = self.base().get_position();
+        heroes
+            .iter()
+            .map(|t| {
+                let x = (t.hurtbox.left + t.hurtbox.right) / 2.0;
+                (t.id, (x - position.x).hypot(t.feet_y - position.y))
             })
+            .collect()
+    }
+
+    /// Picks the hero to go for: the nearest (`margin` 0 re-picks outright), keeping the current
+    /// one unless another is nearer by more than `margin` (research R8).
+    fn retarget(&mut self, margin: f32) {
+        let living = self.living_heroes();
+        let candidates = self.hero_distances(&living);
+        self.target = pick_target(self.target, &candidates, margin);
     }
 
     /// Its body: the hurtbox's size at its feet, or `None` without tuning.
@@ -1141,7 +1228,8 @@ impl SpellTarget for Boss {
     }
 
     /// Damage only: never knocked down, whatever it is doing.
-    fn take_spell(&mut self, damage: f32, from_x: f32) {
+    fn take_spell(&mut self, damage: f32, from_x: f32, caster: PlayerId) {
+        self.last_hit_by = Some(caster);
         let direction = if self.base().get_position().x >= from_x {
             1.0
         } else {
@@ -1376,5 +1464,27 @@ mod tests {
             !crosses_threshold(210.0, 0.0, 400.0, 0.5),
             "a kill crosses no phase"
         );
+    }
+
+    // --- Two heroes (M7, T040). ---
+
+    #[test]
+    fn the_boss_re_picks_its_target_only_as_it_decides_or_lines_up_a_charge() {
+        let timer = Countdown::new(1.0);
+        assert!(retargets_on_entry(&BossMode::Deciding(timer)));
+        assert!(retargets_on_entry(&BossMode::ChargeAlign(timer)));
+        for mode in [
+            BossMode::Entering,
+            BossMode::Approaching(timer),
+            BossMode::ChargeBackOff,
+            BossMode::ChargeWindUp(timer),
+            BossMode::Charging,
+            BossMode::ChargeStunned(timer),
+            BossMode::PhaseShift(timer),
+            BossMode::Summon(timer),
+            BossMode::Dying(timer),
+        ] {
+            assert!(!retargets_on_entry(&mode), "{mode:?}");
+        }
     }
 }

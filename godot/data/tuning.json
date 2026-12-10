@@ -119,7 +119,8 @@
     "waiting_distance": 180,
     "drift_speed": 40,
     "separation_radius": 56,
-    "max_wait_time": 4.0
+    "max_wait_time": 4.0,
+    "target_switch_margin": 48
   },
   "potions": {
     "health_odds": 0.6,
@@ -151,7 +152,6 @@
     "landform_middle": "#240c0b",
     "landform_near": "#140707",
     "ambient": "#8a6a6a",
-    "hero_rim_color": "#efe6d2",
     "enemy_rim_color": "#ff7a2a",
     "rim_width": 3,
     "windup_rim_color": "#ffd27a",
@@ -166,7 +166,12 @@
     "potion_glow_scale": 2.2,
     "boss_phase_two_rim_color": "#ff7a3c",
     "boss_lean_degrees": 8,
-    "boss_dim": 0.15
+    "boss_dim": 0.15,
+    "fallen_hero_alpha": 0.4,
+    "players": [
+      { "rim_color": "#efe6d2", "weapon_tint": "#efe6d2" },
+      { "rim_color": "#7fb8ff", "weapon_tint": "#a9c8e8" }
+    ]
   },
   "animation": {
     "stride_length": 48,
@@ -206,6 +211,13 @@
     },
     "phase_one": { "cleave_weight": 3, "charge_weight": 1, "pause_min": 1.2, "pause_max": 2.0 },
     "phase_two": { "cleave_weight": 2, "charge_weight": 2, "pause_min": 0.6, "pause_max": 1.2 }
+  },
+  "coop": {
+    "extra_grunts_per_wave": 1,
+    "extra_brutes_every_n_waves": 2,
+    "extra_attack_tokens": 1,
+    "boss_health_multiplier": 1.5,
+    "revive_health_share": 0.5
   },
   "stage": {
     "stage_length": 5760,

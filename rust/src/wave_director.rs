@@ -20,9 +20,10 @@ use crate::enemy::{Enemy, EnemyKind};
 use crate::fighter::Countdown;
 use crate::hero::Hero;
 use crate::hit_stop::HitStopTimer;
+use crate::player::MAX_PLAYERS;
 use crate::potion::Potion;
 use crate::run::RunTracker;
-use crate::tuning::{WaveSpec, WaveTuning};
+use crate::tuning::{CoopTuning, WaveSpec, WaveTuning};
 use crate::tuning_store::TuningStore;
 use crate::view;
 
@@ -126,6 +127,55 @@ pub enum WaveEvent {
     Finished(u32),
 }
 
+/// What two players add to each wave (clarified: more enemies, never tougher ones): extra grunts
+/// in every wave and one extra brute on every nth wave. Zero with one player.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WaveExtras {
+    grunts: u32,
+    brute_every: u32,
+}
+
+impl WaveExtras {
+    /// The extras for `players` joined players: the `coop` values with two, none with one.
+    pub fn new(players: usize, coop: &CoopTuning) -> Self {
+        if players >= MAX_PLAYERS {
+            Self {
+                grunts: coop.extra_grunts_per_wave(),
+                brute_every: coop.extra_brutes_every_n_waves(),
+            }
+        } else {
+            Self::default()
+        }
+    }
+
+    /// `spec` with the extras for the wave at `wave_index` (0 for an encounter's first wave).
+    fn apply(self, spec: WaveSpec, wave_index: u32) -> WaveSpec {
+        let extra_brute =
+            self.brute_every > 0 && wave_index % self.brute_every == self.brute_every - 1;
+        WaveSpec {
+            grunts: spec.grunts.saturating_add(self.grunts),
+            brutes: spec.brutes.saturating_add(u32::from(extra_brute)),
+        }
+    }
+}
+
+/// The wave at `wave_index` (0 first) of an encounter as `players` players meet it (research R9);
+/// the director applies the same rule through [`WaveExtras`].
+#[cfg(test)]
+pub fn scaled_wave(spec: WaveSpec, wave_index: u32, players: usize, coop: &CoopTuning) -> WaveSpec {
+    WaveExtras::new(players, coop).apply(spec, wave_index)
+}
+
+/// How many attack turns there are with `players` joined: the crowd's pool, plus the `coop`
+/// extra with two players.
+pub fn token_capacity(pool: u32, players: usize, coop: &CoopTuning) -> u32 {
+    if players >= MAX_PLAYERS {
+        pool.saturating_add(coop.extra_attack_tokens())
+    } else {
+        pool
+    }
+}
+
 /// The run's progress through its waves.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WaveProgress {
@@ -139,6 +189,8 @@ pub struct WaveProgress {
     /// Finite mode: the encounter's waves, wave 1 first; `None` in endless mode, where waves
     /// come from [`composition`].
     fixed: Option<Vec<WaveSpec>>,
+    /// What two players add to each wave from the next banner on; the director keeps it current.
+    extras: WaveExtras,
 }
 
 impl WaveProgress {
@@ -151,12 +203,19 @@ impl WaveProgress {
             spawn_timer: Countdown::new(0.0),
             unannounced: true,
             fixed: None,
+            extras: WaveExtras::default(),
         }
     }
 
     /// Finite mode: the start of an encounter's `list` (never empty), with no escalation: wave 1's
     /// banner, reported on the first tick, and after the last wave is cleared, `Finished`.
+    #[cfg(test)]
     pub fn finite(list: Vec<WaveSpec>, waves: &WaveTuning) -> Self {
+        Self::finite_with(list, waves, WaveExtras::default())
+    }
+
+    /// [`finite`](Self::finite) with `extras` added to every wave, wave 1 included.
+    pub fn finite_with(list: Vec<WaveSpec>, waves: &WaveTuning, extras: WaveExtras) -> Self {
         let first = list.first().copied().unwrap_or(WaveSpec {
             grunts: 0,
             brutes: 0,
@@ -164,11 +223,18 @@ impl WaveProgress {
         Self {
             number: 1,
             state: WaveState::Banner(Countdown::new(waves.banner_time())),
-            queue: spawn_queue(first).into(),
+            queue: spawn_queue(extras.apply(first, 0)).into(),
             spawn_timer: Countdown::new(0.0),
             unannounced: true,
             fixed: Some(list),
+            extras,
         }
+    }
+
+    /// Sets what two players add from the next wave's banner on; the wave already queued or
+    /// running keeps its size (research R9).
+    pub fn set_extras(&mut self, extras: WaveExtras) {
+        self.extras = extras;
     }
 
     /// Finite mode with no list running: idle until the next encounter, apart from F3/F7.
@@ -180,6 +246,7 @@ impl WaveProgress {
             spawn_timer: Countdown::new(0.0),
             unannounced: false,
             fixed: Some(Vec::new()),
+            extras: WaveExtras::default(),
         }
     }
 
@@ -188,6 +255,11 @@ impl WaveProgress {
     fn next_banner(&mut self, waves: &WaveTuning) -> WaveEvent {
         self.number += 1;
         let spec = self.spec_for(self.number, waves);
+        let spec = match self.fixed {
+            // An encounter's waves get the two-player extras; endless mode is one player's.
+            Some(_) => self.extras.apply(spec, self.number - 1),
+            None => spec,
+        };
         self.queue.extend(spawn_queue(spec));
         self.state = WaveState::Banner(Countdown::new(waves.banner_time()));
         WaveEvent::Started(self.number)
@@ -433,10 +505,12 @@ impl INode for WaveDirector {
             return;
         };
         let living = self.living_enemies().len() as u32;
+        let extras = self.extras();
         let mode = self.mode;
         let progress = self
             .progress
             .get_or_insert_with(|| Self::start(mode, &waves));
+        progress.set_extras(extras);
         let event = progress.tick(living, &waves, delta as f32);
         self.handle(event);
         self.run_crowd();
@@ -574,7 +648,19 @@ impl WaveDirector {
         let Some(tuning) = self.links.as_ref().and_then(|l| l.tuning.bind().waves()) else {
             return;
         };
-        self.progress = Some(WaveProgress::finite(waves, &tuning));
+        let extras = self.extras();
+        self.progress = Some(WaveProgress::finite_with(waves, &tuning, extras));
+    }
+
+    /// What two players add to each wave now, from the joined count and the `coop` values.
+    fn extras(&self) -> WaveExtras {
+        let Some(links) = &self.links else {
+            return WaveExtras::default();
+        };
+        let Some(values) = links.tuning.bind().values() else {
+            return WaveExtras::default();
+        };
+        WaveExtras::new(links.run.bind().joined(), &values.coop())
     }
 
     /// How a run's waves start in each mode: wave 1 in endless mode, idle in finite mode.
@@ -595,8 +681,13 @@ impl WaveDirector {
             return;
         };
         let crowd = values.crowd();
+        let players = self.links.as_ref().map_or(1, |l| l.run.bind().joined());
         let mut enemies = self.living_enemies();
-        self.tokens.set_capacity(crowd.max_attack_tokens());
+        self.tokens.set_capacity(token_capacity(
+            crowd.max_attack_tokens(),
+            players,
+            &values.coop(),
+        ));
         let holding: Vec<InstanceId> = enemies
             .iter()
             .filter(|enemy| enemy.bind().has_turn())
@@ -1205,5 +1296,61 @@ mod tests {
         let mut progress = WaveProgress::idle();
         let events = run_for(&mut progress, 0, &waves, 10.0);
         assert!(events.is_empty(), "{events:?}");
+    }
+
+    // --- Two players (M7, T038). ---
+
+    #[test]
+    fn one_player_meets_the_encounter_as_written() {
+        let coop = CoopTuning::for_tests(2, 2, 1);
+        for index in 0..4 {
+            assert_eq!(scaled_wave(spec(3, 1), index, 1, &coop), spec(3, 1));
+        }
+        assert_eq!(token_capacity(2, 1, &coop), 2);
+    }
+
+    #[test]
+    fn two_players_add_grunts_to_every_wave_and_a_brute_to_every_nth() {
+        let coop = CoopTuning::for_tests(2, 2, 1);
+        assert_eq!(scaled_wave(spec(3, 0), 0, 2, &coop), spec(5, 0));
+        assert_eq!(scaled_wave(spec(3, 0), 1, 2, &coop), spec(5, 1));
+        assert_eq!(scaled_wave(spec(3, 1), 2, 2, &coop), spec(5, 1));
+        assert_eq!(scaled_wave(spec(3, 1), 3, 2, &coop), spec(5, 2));
+        assert_eq!(token_capacity(2, 2, &coop), 3);
+    }
+
+    #[test]
+    fn an_interval_of_zero_never_adds_a_brute() {
+        let coop = CoopTuning::for_tests(1, 0, 0);
+        for index in 0..5 {
+            assert_eq!(scaled_wave(spec(2, 0), index, 2, &coop), spec(3, 0));
+        }
+    }
+
+    #[test]
+    fn extras_set_mid_wave_apply_from_the_next_banner() {
+        let waves = waves();
+        let coop = CoopTuning::for_tests(2, 1, 0);
+        let mut progress = WaveProgress::finite(vec![spec(1, 0), spec(1, 0)], &waves);
+        // Wave 1 was queued for one player; player 2 joins during it.
+        progress.set_extras(WaveExtras::new(2, &coop));
+        assert_eq!(
+            progress.queued().len(),
+            1,
+            "the running wave keeps its size"
+        );
+        let banner = progress.next_banner(&waves);
+        assert_eq!(banner, WaveEvent::Started(2));
+        // Wave 2: 1 grunt + 2 extra, and with an interval of 1 an extra brute.
+        assert_eq!(progress.queued().len(), 1 + 3 + 1);
+    }
+
+    #[test]
+    fn an_encounter_started_with_two_players_scales_its_first_wave() {
+        let waves = waves();
+        let coop = CoopTuning::for_tests(2, 0, 0);
+        let progress =
+            WaveProgress::finite_with(vec![spec(1, 0)], &waves, WaveExtras::new(2, &coop));
+        assert_eq!(progress.queued().len(), 3);
     }
 }

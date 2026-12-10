@@ -8,7 +8,7 @@
 //! [`RunTracker`] when the stage is cleared. It lives in the scene, so the restart's scene reload
 //! starts it afresh at the stage's left edge.
 
-use godot::classes::{INode, Node, Node2D};
+use godot::classes::{INode, Input, InputMap, Node, Node2D};
 use godot::prelude::*;
 
 use crate::boss::Boss;
@@ -16,6 +16,7 @@ use crate::enemy::Enemy;
 use crate::fighter::Team;
 use crate::hero::Hero;
 use crate::hit_stop::HitStopTimer;
+use crate::player::{MAX_PLAYERS, PlayerId};
 use crate::run::RunTracker;
 use crate::stage_camera::StageCamera;
 use crate::tuning::{EncounterContent, EncounterSpec, StageTuning};
@@ -271,14 +272,64 @@ pub fn merge(
     }
 }
 
-/// Where the camera aims: `lead` left of the rightmost living player, or where it stands
-/// (`current`) with none alive.
+/// Where the camera aims: `lead` left of the midpoint of the leftmost and rightmost living player
+/// (one player: that player, as in M6a), or where it stands (`current`) with none alive
+/// (research R6).
 pub fn camera_target(players_x: &[f32], lead: f32, current: f32) -> f32 {
+    let leftmost = players_x.iter().copied().reduce(f32::min);
+    let rightmost = players_x.iter().copied().reduce(f32::max);
+    match (leftmost, rightmost) {
+        (Some(left), Some(right)) => (left + right) / 2.0 - lead,
+        _ => current,
+    }
+}
+
+/// The farthest right the camera's left edge may go without pushing the leftmost living player
+/// (whose body is `half_width` either side of its x) off the screen; no limit with none alive
+/// (research R6). The stage adds it to the encounter's ceiling.
+pub fn pair_hold(players_x: &[f32], half_width: f32) -> f32 {
     players_x
         .iter()
         .copied()
-        .reduce(f32::max)
-        .map_or(current, |rightmost| rightmost - lead)
+        .reduce(f32::min)
+        .map_or(f32::INFINITY, |leftmost| leftmost - half_width)
+}
+
+/// Whether player 2 may join now (research R5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JoinCheck {
+    /// Bring them in.
+    Now,
+    /// Keep the request: a freeze is running.
+    Wait,
+    /// Drop the request: they have joined, or the run is over (Game Over, Stage Clear).
+    Never,
+}
+
+/// Whether a join request can be met: never once joined or after the run has ended, later while
+/// play is frozen (impact or cast), else now.
+pub fn can_join(run_playing: bool, frozen: bool, joined: bool) -> JoinCheck {
+    if joined || !run_playing {
+        JoinCheck::Never
+    } else if frozen {
+        JoinCheck::Wait
+    } else {
+        JoinCheck::Now
+    }
+}
+
+/// Where a joining hero enters: the current screen's left edge, kept on screen by its
+/// `half_width`, at the lane's middle depth.
+pub fn join_position(
+    view: ViewSpan,
+    half_width: f32,
+    lane_top: f32,
+    lane_bottom: f32,
+) -> (f32, f32) {
+    (
+        view.clamp_x(view.left, half_width),
+        (lane_top + lane_bottom) / 2.0,
+    )
 }
 
 /// Runs the stage. See the module documentation. If its exports or the autoloads are missing, it
@@ -299,6 +350,16 @@ pub struct Stage {
     /// editor.
     #[export]
     boss_scene: Option<Gd<PackedScene>>,
+    /// The hero scene (`res://world/hero.tscn`), for a player who joins and for joined players
+    /// after a restart. Set in the editor.
+    #[export]
+    hero_scene: Option<Gd<PackedScene>>,
+    /// The action player 2 joins with, once checked to exist.
+    join_action: Option<StringName>,
+    /// Player 2 asked to join (their attack, or a pad's); kept through freezes.
+    join_pending: bool,
+    /// Whether the players joined before a restart have been brought back in.
+    roster_spawned: bool,
     /// The boss while it is in the scene.
     boss: Option<Gd<Boss>>,
     /// The boss has fallen: the stage finishes once it is gone.
@@ -326,6 +387,10 @@ impl INode for Stage {
             director: None,
             world: None,
             boss_scene: None,
+            hero_scene: None,
+            join_action: None,
+            join_pending: false,
+            roster_spawned: false,
             boss: None,
             boss_defeated: false,
             plan: None,
@@ -355,6 +420,12 @@ impl INode for Stage {
             hit_stop,
             run,
         });
+        let action = format!("p{}_attack", PlayerId::TWO.index());
+        if InputMap::singleton().has_action(&action) {
+            self.join_action = Some(StringName::from(&action));
+        } else {
+            godot_error!("Stage: input action `{action}` is missing from the Input Map");
+        }
         director
             .signals()
             .waves_finished()
@@ -362,6 +433,13 @@ impl INode for Stage {
     }
 
     fn physics_process(&mut self, delta: f64) {
+        if self.links.is_none() {
+            return;
+        }
+        if !self.roster_spawned {
+            self.roster_spawned = self.spawn_joined_players();
+        }
+        self.check_join();
         let Some(links) = &self.links else {
             return;
         };
@@ -466,6 +544,16 @@ impl Stage {
             .cloned()
     }
 
+    /// The hero of the player with `index` (1 or 2), fallen or not, while that player has joined;
+    /// else null.
+    #[func]
+    pub fn hero(&self, index: i64) -> Option<Gd<Hero>> {
+        let player = PlayerId::try_new(index)?;
+        self.heroes()
+            .into_iter()
+            .find(|hero| hero.bind().player() == Some(player))
+    }
+
     /// F11 (the debug overlay calls it; absent from release builds): while travelling, every
     /// encounter before the boss's counts as reached and the camera and players jump to the boss
     /// encounter, as F10 does to the next. Nothing while locked, finished, or with no boss.
@@ -511,7 +599,8 @@ impl Stage {
             enemy.queue_free();
         }
         camera.bind_mut().place(camera_x);
-        for mut hero in self.living_players() {
+        // Every joined hero, the fallen too, so nobody is left behind off screen.
+        for mut hero in self.heroes() {
             let half_width = hero.bind().body_size().x / 2.0;
             if let Some((_, player_x)) = self.progress.skip_target(&plan, width, half_width) {
                 let mut position = hero.get_position();
@@ -537,7 +626,11 @@ impl Stage {
             .map(|hero| hero.get_position().x)
             .collect();
         let target = camera_target(&players_x, plan.tuning.camera_lead(), camera_x);
-        let ceiling = self.progress.ceiling(plan, camera_x, width);
+        let half_width = self.hero_half_width();
+        let ceiling = self
+            .progress
+            .ceiling(plan, camera_x, width)
+            .min(pair_hold(&players_x, half_width));
         let max_x = plan.tuning.stage_length() - width;
         camera.bind_mut().follow(
             target,
@@ -572,6 +665,11 @@ impl Stage {
                 self.signals().encounter_locked().emit(index as i64);
             }
             StageEvent::Cleared { index, finished } => {
+                if !finished {
+                    // A fallen hero gets back up when the encounter is cleared (FR-014); the
+                    // boss's clear ends the stage instead.
+                    self.revive_fallen();
+                }
                 self.signals().encounter_cleared().emit(index as i64);
                 if finished {
                     self.finish();
@@ -622,6 +720,13 @@ impl Stage {
         if let Some(director) = self.director.clone() {
             boss.bind_mut().set_director(director);
         }
+        // Two players face a tougher boss, decided now, when it appears (research R9).
+        let scale = if links.run.bind().joined() >= MAX_PLAYERS {
+            values.coop().boss_health_multiplier()
+        } else {
+            1.0
+        };
+        boss.bind_mut().set_health_scale(scale);
         boss.signals()
             .boss_defeated()
             .connect_other(&self.to_gd(), Self::on_boss_defeated);
@@ -680,13 +785,145 @@ impl Stage {
 
     /// The members of the players' group that are alive.
     fn living_players(&self) -> Vec<Gd<Hero>> {
+        self.heroes()
+            .into_iter()
+            .filter(|hero| !hero.bind().is_dead())
+            .collect()
+    }
+
+    /// Every hero in the players' group, fallen ones included.
+    fn heroes(&self) -> Vec<Gd<Hero>> {
         self.base()
             .get_tree()
             .get_nodes_in_group(Team::Players.group())
             .iter_shared()
             .filter_map(|node| node.try_cast::<Hero>().ok())
-            .filter(|hero| !hero.bind().is_dead())
             .collect()
+    }
+
+    /// Half a hero's tuned width, for keeping heroes on screen; 0 without values.
+    fn hero_half_width(&self) -> f32 {
+        self.links
+            .as_ref()
+            .and_then(|links| links.tuning.bind().values())
+            .map_or(0.0, |values| values.hero().hurtbox_width() / 2.0)
+    }
+
+    /// Gets every fallen joined hero back up with `coop.revive_health_share` of its health.
+    fn revive_fallen(&mut self) {
+        let Some(links) = &self.links else {
+            return;
+        };
+        let Some(values) = links.tuning.bind().values() else {
+            return;
+        };
+        let mut run = links.run.clone();
+        let share = values.coop().revive_health_share();
+        for mut hero in self.heroes() {
+            let player = hero.bind().player();
+            let got_up = hero.bind_mut().revive(share);
+            if let (true, Some(player)) = (got_up, player) {
+                run.bind_mut().hero_revived(player);
+            }
+        }
+    }
+
+    /// Player 2's join (research R5): a press of their attack (or a pad's join) is kept as a
+    /// request, met when no freeze runs, and dropped once the run has ended.
+    fn check_join(&mut self) {
+        let Some(links) = &self.links else {
+            return;
+        };
+        let mut run = links.run.clone();
+        let pressed = self
+            .join_action
+            .as_ref()
+            .is_some_and(|action| Input::singleton().is_action_just_pressed(action));
+        let pad = run.bind_mut().take_join_request() == Some(PlayerId::TWO);
+        self.join_pending |= pressed || pad;
+        if !self.join_pending {
+            return;
+        }
+        let frozen = links.hit_stop.bind().is_frozen() || run.bind().is_cast_frozen();
+        let joined = run.bind().joined() >= MAX_PLAYERS;
+        let playing = run.bind().is_playing();
+        match can_join(playing, frozen, joined) {
+            JoinCheck::Never => self.join_pending = false,
+            JoinCheck::Wait => {}
+            JoinCheck::Now => {
+                self.join_pending = false;
+                if self.spawn_hero(PlayerId::TWO) {
+                    run.bind_mut().join(PlayerId::TWO);
+                }
+            }
+        }
+    }
+
+    /// After a restart, brings back every joined player whose hero is not in the scene; true once
+    /// done (the tuning is needed to place them).
+    fn spawn_joined_players(&mut self) -> bool {
+        let Some(run) = self.links.as_ref().map(|links| links.run.clone()) else {
+            return false;
+        };
+        if self
+            .links
+            .as_ref()
+            .and_then(|links| links.tuning.bind().values())
+            .is_none()
+        {
+            return false;
+        }
+        for player in PlayerId::all() {
+            let joined = run.bind().is_joined(player.index());
+            if joined && self.hero(player.index()).is_none() {
+                self.spawn_hero(player);
+            }
+        }
+        true
+    }
+
+    /// Adds `player`'s hero at the left edge of the screen, at the lane's middle depth, right after
+    /// the heroes already in the world (so lower indexes step first and win same-frame ties,
+    /// research R5, R11); true if it was added.
+    fn spawn_hero(&mut self, player: PlayerId) -> bool {
+        let (Some(scene), Some(mut world), Some(links)) = (
+            self.hero_scene.clone(),
+            self.world.clone(),
+            self.links.as_ref(),
+        ) else {
+            godot_error!("Stage: `hero_scene` must be set in the editor for players to join");
+            return false;
+        };
+        let Some(values) = links.tuning.bind().values() else {
+            return false;
+        };
+        let Some(mut hero) = scene
+            .instantiate()
+            .and_then(|node| node.try_cast::<Hero>().ok())
+        else {
+            godot_error!("Stage: the hero scene does not have a Hero at its root");
+            return false;
+        };
+        hero.bind_mut().set_player(player);
+        let view = ViewSpan::new(self.camera_x(), self.screen_width());
+        let (x, y) = join_position(
+            view,
+            values.hero().hurtbox_width() / 2.0,
+            values.lane_top(),
+            values.lane_bottom(),
+        );
+        hero.set_position(Vector2::new(x, y));
+        let last_hero = world
+            .get_children()
+            .iter_shared()
+            .filter(|child| child.clone().try_cast::<Hero>().is_ok())
+            .map(|child| child.get_index())
+            .max();
+        world.add_child(&hero);
+        if let Some(index) = last_hero {
+            world.move_child(&hero, index + 1);
+        }
+        true
     }
 
     /// The viewport's width, in pixels.
@@ -711,6 +948,7 @@ impl Stage {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::stage_camera::camera_step;
     use crate::tuning::WaveSpec;
 
     // Values deliberately different from the starting values in tuning.json.
@@ -871,8 +1109,13 @@ mod tests {
     }
 
     #[test]
-    fn the_camera_aims_lead_left_of_the_rightmost_living_player() {
-        assert_eq!(camera_target(&[1000.0, 1400.0], LEAD, 50.0), 1100.0);
+    fn the_camera_aims_lead_left_of_the_living_players_midpoint() {
+        assert_eq!(
+            camera_target(&[1400.0], LEAD, 50.0),
+            1100.0,
+            "one player, as in M6a"
+        );
+        assert_eq!(camera_target(&[1000.0, 1400.0], LEAD, 50.0), 900.0);
         assert_eq!(
             camera_target(&[], LEAD, 650.0),
             650.0,
@@ -1040,5 +1283,63 @@ mod tests {
         plan.tuning = tuning(LENGTH, WIDTH);
         let target = StageProgress::new().skip_target(&plan, WIDTH, HALF);
         assert_eq!(target, Some((800.0, 800.0 + WIDTH - HALF)));
+    }
+
+    // --- Two players (M7, T013, T026). ---
+
+    #[test]
+    fn player_two_joins_only_while_playing_and_waits_out_freezes() {
+        assert_eq!(can_join(true, false, false), JoinCheck::Now);
+        assert_eq!(can_join(true, true, false), JoinCheck::Wait);
+        assert_eq!(
+            can_join(false, false, false),
+            JoinCheck::Never,
+            "Game Over or Stage Clear"
+        );
+        assert_eq!(can_join(false, true, false), JoinCheck::Never);
+        assert_eq!(
+            can_join(true, false, true),
+            JoinCheck::Never,
+            "already joined"
+        );
+    }
+
+    #[test]
+    fn a_joining_hero_enters_at_the_screens_left_edge_mid_lane() {
+        let view = ViewSpan::new(2000.0, 1280.0);
+        assert_eq!(join_position(view, 30.0, 400.0, 600.0), (2030.0, 500.0));
+    }
+
+    #[test]
+    fn the_hold_keeps_the_leftmost_living_player_on_screen() {
+        assert_eq!(pair_hold(&[1000.0, 1900.0], 30.0), 970.0);
+        assert_eq!(
+            pair_hold(&[], 30.0),
+            f32::INFINITY,
+            "no limit with none alive"
+        );
+    }
+
+    #[test]
+    fn the_camera_never_scrolls_the_trailing_player_off_or_moves_left() {
+        // Player 2 stands at the left edge (camera at 970, half width 30); player 1 runs ahead.
+        let players = [1000.0, 2200.0];
+        let target = camera_target(&players, LEAD, 970.0);
+        let ceiling = pair_hold(&players, 30.0);
+        let next = camera_step(970.0, target, ceiling, 10_000.0, 6.0, 1.0);
+        assert_eq!(next, 970.0, "held where the trailing player still fits");
+        // Both walk right: it follows, never left.
+        let players = [1300.0, 2200.0];
+        let next = camera_step(
+            970.0,
+            camera_target(&players, LEAD, 970.0),
+            pair_hold(&players, 30.0),
+            10_000.0,
+            6.0,
+            1.0,
+        );
+        assert!(next > 970.0 && next <= 1270.0, "{next}");
+        let back = camera_step(next, 0.0, pair_hold(&players, 30.0), 10_000.0, 6.0, 1.0);
+        assert_eq!(back, next, "never left");
     }
 }
