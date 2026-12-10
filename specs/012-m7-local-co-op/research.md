@@ -279,3 +279,5 @@ owner at planning time; all three follow the spec.
   clean (nine full runs at 26 of 26, four phase-B probes with no damage to the boss). The windowed
   check runs take the keyboard focus, so an outside key press is the likeliest cause, but this was
   not confirmed; the owner's sitting should watch the boss fight for it.
+- **Frame rate (T053), passed by the owner on 2026-12-10**: two heroes in encounter 3 with the
+  two-player extras and a cast, 60 s with F1 open, held 60 fps on the UHD 630 with V-Sync on.

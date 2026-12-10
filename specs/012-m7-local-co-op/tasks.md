@@ -346,9 +346,9 @@ two-person verdict.
   values of quickstart 13 rejected with their fields named and the previous values kept.
 - [X] T052 [US5] Rerun every check: the M7 scripts, the M6b scripts and adapted M6a stage scripts
   with one player, the M4a–M5b arena suite; 0 panics and 0 script errors in every log.
-- [ ] T053 [US5] (owner) Frame rate on the UHD 630: two heroes in encounter 3 with the extras, a
+- [X] T053 [US5] (owner) Frame rate on the UHD 630: two heroes in encounter 3 with the extras, a
   cast, 60 s, F1 open (quickstart 14); record the result in `research.md`.
-- [ ] T054 [US5] Release export: runs cleanly; joining works; F1–F12 do nothing (owner presses
+- [X] T054 [US5] Release export: runs cleanly; joining works; F1–F12 do nothing (owner presses
   them).
 - [ ] T055 [US5] (owner) Two-person playtest (quickstart 16): play the stage together from the
   start; both want another run. If not, find what felt unfair or confusing, retune the `coop` (or
