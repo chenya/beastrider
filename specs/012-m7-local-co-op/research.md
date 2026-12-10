@@ -281,3 +281,6 @@ owner at planning time; all three follow the spec.
   not confirmed; the owner's sitting should watch the boss fight for it.
 - **Frame rate (T053), passed by the owner on 2026-12-10**: two heroes in encounter 3 with the
   two-player extras and a cast, 60 s with F1 open, held 60 fps on the UHD 630 with V-Sync on.
+- **Two-person playtest (T055), passed by the owner on 2026-12-10**: the stage played together
+  from the start: both players wanted another run on the first pass, so no retuning; the
+  `coop` values stand as shipped.

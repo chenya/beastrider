@@ -350,7 +350,7 @@ two-person verdict.
   cast, 60 s, F1 open (quickstart 14); record the result in `research.md`.
 - [X] T054 [US5] Release export: runs cleanly; joining works; F1–F12 do nothing (owner presses
   them).
-- [ ] T055 [US5] (owner) Two-person playtest (quickstart 16): play the stage together from the
+- [X] T055 [US5] (owner) Two-person playtest (quickstart 16): play the stage together from the
   start; both want another run. If not, find what felt unfair or confusing, retune the `coop` (or
   other) values and repeat; record each pass and the verdict in `research.md`.
 
@@ -412,5 +412,5 @@ two-person verdict.
   is bound while it emits.
 - T045: confirmed by `check_m7_potions.gd`; no code change.
 - T050: the overlay's player lines sit above the stage's two lines, which M6a's check reads last.
-- T054: the release export is rebuilt and starts cleanly; the owner's join and F1–F12 presses
-  remain.
+- T054: the release export is rebuilt and starts cleanly; the owner passed the join and the
+  F1–F12 presses.
