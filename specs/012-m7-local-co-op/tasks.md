@@ -363,7 +363,7 @@ two-person verdict.
   path names "the second hero" (grep for `TWO` outside `player.rs`, the join and tests).
 - [X] T057 [P] A "Found while implementing" section in `research.md`; `docs/assets-log.md`
   unchanged (no new assets) unless something was added.
-- [ ] T058 Update `docs/project-brief.md` and the live brief (M7 done, the two-person verdict, M8
+- [X] T058 Update `docs/project-brief.md` and the live brief (M7 done, the two-person verdict, M8
   next) after the merge; commit by logical change.
 
 ---
