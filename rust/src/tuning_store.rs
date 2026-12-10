@@ -7,6 +7,7 @@
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
+use crate::player::PlayerId;
 use crate::tuning::{
     self, EncounterSpec, ScreenSize, TuningError, TuningValues, TuningWarning, WaveTuning,
 };
@@ -225,11 +226,31 @@ impl TuningStore {
             .map_or(Color::BLACK, |v| v.look().ambient().to_color())
     }
 
-    /// The hero's rim light (`look.hero_rim_color`); black without values.
+    /// The rim light of the hero of the player with `index` (`look.players[index − 1].rim_color`);
+    /// black without values or for an index other than 1 or 2.
     #[func]
-    pub fn hero_rim_color(&self) -> Color {
-        self.values
-            .map_or(Color::BLACK, |v| v.look().hero_rim_color().to_color())
+    pub fn player_rim_color(&self, index: i64) -> Color {
+        match (self.values, PlayerId::try_new(index)) {
+            (Some(v), Some(player)) => v.player_look(player).rim_color().to_color(),
+            _ => Color::BLACK,
+        }
+    }
+
+    /// The rim light on the weapon of the hero of the player with `index`
+    /// (`look.players[index − 1].weapon_tint`); black without values or for another index.
+    #[func]
+    pub fn player_weapon_tint(&self, index: i64) -> Color {
+        match (self.values, PlayerId::try_new(index)) {
+            (Some(v), Some(player)) => v.player_look(player).weapon_tint().to_color(),
+            _ => Color::BLACK,
+        }
+    }
+
+    /// How opaque a fallen hero is while it waits for the revive (`look.fallen_hero_alpha`), or
+    /// `1.0` without values.
+    #[func]
+    pub fn fallen_hero_alpha(&self) -> f32 {
+        self.values.map_or(1.0, |v| v.look().fallen_hero_alpha())
     }
 
     /// Every enemy's and the dummy's rim light (`look.enemy_rim_color`); black without values.

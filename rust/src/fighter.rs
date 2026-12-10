@@ -7,6 +7,7 @@
 
 use crate::combat::{self, Facing, Rect};
 use crate::movement::Speeds;
+use crate::player::PlayerId;
 use crate::tuning::AttackTuning;
 
 /// The result of a blow on a fighter's [`Health`].
@@ -75,6 +76,14 @@ impl Health {
         let before = self.current;
         self.current = (self.current + amount).min(self.max);
         self.current - before
+    }
+
+    /// Brings a fallen fighter back with `points` (clamped to 1 and the maximum); a living one is
+    /// left as it is. The one way back from zero, used by the co-op revive (FR-014).
+    pub fn revive(&mut self, points: f32) {
+        if self.is_dead() {
+            self.current = points.clamp(1.0_f32.min(self.max), self.max);
+        }
     }
 
     /// Whether no points are missing.
@@ -357,6 +366,8 @@ pub struct Attacker {
     pub spec: AttackSpec,
     /// The largest feet-height difference at which a blow still lands.
     pub depth_tolerance: f32,
+    /// The player whose hero swings, for the kill's credit; `None` for an enemy.
+    pub by: Option<PlayerId>,
 }
 
 impl Attacker {
@@ -400,6 +411,8 @@ pub struct Hit<T> {
     pub direction: f32,
     /// How far and for how long it slides.
     pub knockback: KnockbackSpec,
+    /// The player whose blow it is, for the kill's credit (research R11); `None` for an enemy's.
+    pub by: Option<PlayerId>,
 }
 
 /// The one hit rule for every attacker: the blow lands on each target of the other team that is
@@ -429,8 +442,28 @@ pub fn resolve_attack<T: Copy + PartialEq>(
         damage: attacker.spec.damage,
         direction: attacker.facing.sign(),
         knockback: attacker.spec.knockback,
+        by: attacker.by,
     })
     .collect()
+}
+
+/// Which living candidate (id and distance) a fighter goes for: the nearest, except that its
+/// `current` target, while still a candidate, is kept unless another is nearer by more than
+/// `margin`, so it does not twitch between two heroes at about the same distance (research R8).
+pub fn pick_target<T: Copy + PartialEq>(
+    current: Option<T>,
+    candidates: &[(T, f32)],
+    margin: f32,
+) -> Option<T> {
+    let (nearest, nearest_distance) = candidates
+        .iter()
+        .copied()
+        .min_by(|a, b| a.1.total_cmp(&b.1))?;
+    let kept = current.and_then(|id| candidates.iter().find(|(c, _)| *c == id));
+    match kept {
+        Some(&(id, distance)) if distance <= nearest_distance + margin => Some(id),
+        _ => Some(nearest),
+    }
 }
 
 /// What an approaching fighter needs to know to walk up to its target.
@@ -663,6 +696,24 @@ mod tests {
         assert!(Countdown::new(0.0).tick(0.0));
     }
 
+    #[test]
+    fn only_the_fallen_are_revived_with_the_points_given() {
+        let mut health = Health::new(100.0);
+        health.revive(50.0);
+        assert_eq!(health.current(), 100.0, "a living fighter is left as it is");
+        health.damage(100.0);
+        assert!(health.is_dead());
+        health.revive(50.0);
+        assert_eq!(health.current(), 50.0);
+        let mut fallen = Health::new(100.0);
+        fallen.damage(100.0);
+        fallen.revive(0.0);
+        assert_eq!(fallen.current(), 1.0, "at least one point");
+        fallen.damage(10.0);
+        fallen.revive(500.0);
+        assert_eq!(fallen.current(), 100.0, "never above the maximum");
+    }
+
     // --- Teams and the hit rule ---
 
     fn attacker(team: Team) -> Attacker {
@@ -673,6 +724,10 @@ mod tests {
             half_width: 20.0,
             spec: spec(0.1, 0.1, 0.1),
             depth_tolerance: TOLERANCE,
+            by: match team {
+                Team::Players => Some(PlayerId::TWO),
+                Team::Enemies => None,
+            },
         }
     }
 
@@ -688,7 +743,7 @@ mod tests {
     }
 
     #[test]
-    fn a_hit_carries_the_attackers_damage_direction_and_knockback() {
+    fn a_hit_carries_the_attackers_damage_direction_knockback_and_player() {
         let hits = resolve_attack(
             &attacker(Team::Players),
             &[target(1, Team::Enemies, 150.0, 500.0)],
@@ -704,6 +759,7 @@ mod tests {
                     distance: 45.0,
                     time: 0.3
                 },
+                by: Some(PlayerId::TWO),
             }]
         );
     }
@@ -810,5 +866,35 @@ mod tests {
         assert_eq!(side_of(500.0, 500.0), 1.0);
         assert_eq!(side_of(499.0, 500.0), -1.0);
         assert_eq!(side_of(501.0, 500.0), 1.0);
+    }
+
+    // --- Targets with two heroes (M7, T037). ---
+
+    #[test]
+    fn a_fighter_goes_for_the_nearest_candidate() {
+        assert_eq!(pick_target(None, &[(1, 300.0), (2, 120.0)], 50.0), Some(2));
+        assert_eq!(pick_target::<u32>(None, &[], 50.0), None);
+    }
+
+    #[test]
+    fn the_current_target_is_kept_unless_another_is_clearly_nearer() {
+        assert_eq!(
+            pick_target(Some(1), &[(1, 160.0), (2, 120.0)], 50.0),
+            Some(1)
+        );
+        assert_eq!(
+            pick_target(Some(1), &[(1, 160.0), (2, 100.0)], 50.0),
+            Some(2)
+        );
+        assert_eq!(
+            pick_target(Some(1), &[(1, 160.0), (2, 160.0)], 0.0),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn a_target_no_longer_a_candidate_is_replaced() {
+        // The current target fell: it is no longer among the living candidates.
+        assert_eq!(pick_target(Some(1), &[(2, 500.0)], 50.0), Some(2));
     }
 }

@@ -2,6 +2,7 @@
 //! without the engine. The hero holds one meter and casts; these are the rules it follows.
 
 use crate::combat::Rect;
+use crate::player::PlayerId;
 
 /// Something the spell can strike: an enemy (damaged and knocked down), the training dummy (it
 /// slides) and the boss (damaged only). The spell's loop treats them alike through this trait, so
@@ -12,8 +13,9 @@ pub trait SpellTarget {
         true
     }
 
-    /// Takes the spell's `damage`, cast by a hero standing at `from_x`.
-    fn take_spell(&mut self, damage: f32, from_x: f32);
+    /// Takes the spell's `damage`, cast by `caster`'s hero standing at `from_x`; a death it causes
+    /// is the caster's (research R11).
+    fn take_spell(&mut self, damage: f32, from_x: f32, caster: PlayerId);
 }
 
 /// One hero's magic charges, from 0 to a maximum. Each hero holds its own, so it belongs to that

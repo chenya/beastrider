@@ -11,8 +11,8 @@ extends AnimationPlayer
 ## does (the impact freeze). Standing breathes at [code]animation.breath_rate[/code]; walking
 ## strides at the hero's own speed over [code]animation.stride_length[/code], measured along the
 ## lane when it moves along it at all (so a planted foot stays put on diagonals too) and up or down
-## it otherwise; the fall plays once
-## and holds. Every change of clip cuts on the frame the state changes, except settling from a
+## it otherwise; the fall plays once and holds, and a revived hero (M7) gets up by the fall played
+## backwards. Every change of clip cuts on the frame the state changes, except settling from a
 ## walk into standing, which blends over [code]animation.blend_time[/code]. Presentation only: it
 ## reads the hero and [code]Tuning[/code] and writes nothing back. A clip that is missing falls
 ## back to [code]idle[/code], so the game stays playable while clips are added.
@@ -42,13 +42,31 @@ const STEPS_PER_WALK_LOOP := 2.0
 ## Below this speed, in px/s, the hero counts as standing.
 const STANDING_SPEED := 1.0
 
+# Seconds of the getting-up left: the fall clip played backwards after a revive.
+var _rise_left := 0.0
+
 
 func _ready() -> void:
 	callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 
 
+## Starts the getting-up: the fall clip played backwards, from where it lies to standing.
+func rise() -> void:
+	_rise_left = get_animation(DEATH).length if has_animation(DEATH) else 0.0
+
+
+## Whether the fall is still playing (it has not reached its last frame yet).
+func is_falling() -> bool:
+	if assigned_animation != DEATH or _rise_left > 0.0 or not is_playing():
+		return false
+	return current_animation_position < current_animation_length
+
+
 ## Shows the pose for [param hero]'s state this step, [param delta] seconds after the last.
 func pose(hero: Hero, delta: float) -> void:
+	if _rise_left > 0.0:
+		_get_up(delta)
+		return
 	var clip := _available(_clip_for(hero))
 	if clip == &"":
 		return
@@ -81,6 +99,15 @@ func _clip_for(hero: Hero) -> StringName:
 		HeroState.DEAD:
 			return DEATH
 	return WALK if hero.velocity().length() > STANDING_SPEED else IDLE
+
+
+## One step of the getting-up: the fall clip, held at its time left, so it runs backwards.
+func _get_up(delta: float) -> void:
+	if assigned_animation != DEATH:
+		play(DEATH)
+	if not HitStop.is_frozen():
+		_rise_left = maxf(_rise_left - delta, 0.0)
+	seek(_rise_left, true)
 
 
 ## [param wanted] if the library has it, else [constant IDLE], else nothing.

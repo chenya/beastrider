@@ -27,6 +27,7 @@ use godot::tools::GFile;
 
 use crate::enemy::EnemyKind;
 use crate::magic::SpellDamageMode;
+use crate::player::{MAX_PLAYERS, PlayerId};
 
 /// Godot path of the tuning data file. This is a file location, not a tuning value.
 pub const TUNING_PATH: &str = "res://data/tuning.json";
@@ -81,6 +82,18 @@ const KIND_BOSS: &str = "boss";
 
 /// Section holding the boss: the Ash Warlord's values (M6b).
 const BOSS_SECTION: &str = "boss";
+/// The two-player values (M7).
+const COOP_SECTION: &str = "coop";
+const EXTRA_BRUTES_EVERY_N_WAVES_KEY: &str = "extra_brutes_every_n_waves";
+const EXTRA_ATTACK_TOKENS_KEY: &str = "extra_attack_tokens";
+const BOSS_HEALTH_MULTIPLIER_KEY: &str = "boss_health_multiplier";
+const REVIVE_HEALTH_SHARE_KEY: &str = "revive_health_share";
+/// `crowd.target_switch_margin` (M7).
+const TARGET_SWITCH_MARGIN_KEY: &str = "target_switch_margin";
+/// `look.players` and its entries' keys (M7).
+const PLAYERS_KEY: &str = "players";
+const RIM_COLOR_KEY: &str = "rim_color";
+const WEAPON_TINT_KEY: &str = "weapon_tint";
 /// Keys inside [`BOSS_SECTION`] (it also uses the fighters' size, speed and resistance keys).
 const ENTRY_SPEED_KEY: &str = "entry_speed";
 const CLOSE_RANGE_KEY: &str = "close_range";
@@ -386,6 +399,41 @@ pub struct RawCrowd {
     pub separation_radius: f64,
     /// `max_wait_time`, in seconds.
     pub max_wait_time: f64,
+    /// `target_switch_margin`, in pixels.
+    pub target_switch_margin: f64,
+}
+
+/// The `coop` section, as read from the file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawCoop {
+    /// `extra_grunts_per_wave`.
+    pub extra_grunts_per_wave: f64,
+    /// `extra_brutes_every_n_waves`.
+    pub extra_brutes_every_n_waves: f64,
+    /// `extra_attack_tokens`.
+    pub extra_attack_tokens: f64,
+    /// `boss_health_multiplier`.
+    pub boss_health_multiplier: f64,
+    /// `revive_health_share`, a fraction of the maximum.
+    pub revive_health_share: f64,
+}
+
+/// One entry of `look.players`, as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RawPlayerLook {
+    /// `rim_color`.
+    pub rim_color: RawText,
+    /// `weapon_tint`.
+    pub weapon_tint: RawText,
+}
+
+/// `look.players` as read from the file.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RawPlayerLooks {
+    /// A JSON array of entries.
+    Entries(Vec<RawPlayerLook>),
+    /// Anything else, as it reads in the file.
+    NotArray(String),
 }
 
 /// The `potions` section, as read from the file.
@@ -483,6 +531,10 @@ pub struct RawTuning {
     pub stage: RawStage,
     /// The `boss` section.
     pub boss: RawBoss,
+    /// The `coop` section.
+    pub coop: RawCoop,
+    /// `look.players`.
+    pub player_looks: RawPlayerLooks,
 }
 
 /// The `animation` section, as read from the file.
@@ -1125,9 +1177,16 @@ pub struct CrowdTuning {
     drift_speed: f32,
     separation_radius: f32,
     max_wait_time: f32,
+    target_switch_margin: f32,
 }
 
 impl CrowdTuning {
+    /// How much nearer another hero must be before an enemy turns from its target to them, in
+    /// pixels; 0 always takes the nearest (research R8).
+    pub fn target_switch_margin(&self) -> f32 {
+        self.target_switch_margin
+    }
+
     /// Size of the attack-token pool; at least 1.
     pub fn max_attack_tokens(&self) -> u32 {
         self.max_attack_tokens
@@ -1152,6 +1211,77 @@ impl CrowdTuning {
     /// turns go to the longest waiting.
     pub fn max_wait_time(&self) -> f32 {
         self.max_wait_time
+    }
+}
+
+/// The two-player values (`coop` section): with two players joined, more enemies (never tougher
+/// ones) and a tougher boss; and the share of health a fallen hero gets back up with.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CoopTuning {
+    extra_grunts_per_wave: u32,
+    extra_brutes_every_n_waves: u32,
+    extra_attack_tokens: u32,
+    boss_health_multiplier: f32,
+    revive_health_share: f32,
+}
+
+impl CoopTuning {
+    /// Extra grunts in every wave with two players; 0 or more.
+    pub fn extra_grunts_per_wave(&self) -> u32 {
+        self.extra_grunts_per_wave
+    }
+
+    /// With two players, one extra brute on every nth wave of an encounter; 0 never adds one.
+    pub fn extra_brutes_every_n_waves(&self) -> u32 {
+        self.extra_brutes_every_n_waves
+    }
+
+    /// Extra attack turns with two players; 0 or more.
+    pub fn extra_attack_tokens(&self) -> u32 {
+        self.extra_attack_tokens
+    }
+
+    /// The boss's health multiplier with two players; at least 1.
+    pub fn boss_health_multiplier(&self) -> f32 {
+        self.boss_health_multiplier
+    }
+
+    /// The share of its maximum health a fallen hero gets back up with; above 0, at most 1.
+    pub fn revive_health_share(&self) -> f32 {
+        self.revive_health_share
+    }
+}
+
+#[cfg(test)]
+impl CoopTuning {
+    /// Values for other modules' tests, unchecked: extra grunts, brute interval, extra tokens.
+    pub fn for_tests(extra_grunts_per_wave: u32, every: u32, extra_attack_tokens: u32) -> Self {
+        Self {
+            extra_grunts_per_wave,
+            extra_brutes_every_n_waves: every,
+            extra_attack_tokens,
+            boss_health_multiplier: 1.5,
+            revive_health_share: 0.5,
+        }
+    }
+}
+
+/// One player's colours (`look.players[i]`): the hero's rim and its weapon's rim.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlayerLook {
+    rim_color: Rgb,
+    weapon_tint: Rgb,
+}
+
+impl PlayerLook {
+    /// The hero's rim light.
+    pub fn rim_color(&self) -> Rgb {
+        self.rim_color
+    }
+
+    /// The rim light on the hero's weapon.
+    pub fn weapon_tint(&self) -> Rgb {
+        self.weapon_tint
     }
 }
 
@@ -1267,8 +1397,6 @@ look_section! {
         landform_near,
         /// The dusk light the world layer is multiplied by.
         ambient,
-        /// The hero's rim light.
-        hero_rim_color,
         /// Every enemy's and the training dummy's rim light.
         enemy_rim_color,
         /// An enemy's rim while it winds up: the telegraph.
@@ -1309,6 +1437,8 @@ look_section! {
         boss_lean_degrees: lean_angle,
         /// How much stronger the vignette is while the boss is alive, from 0 to 1.
         boss_dim: fraction,
+        /// How opaque a fallen hero is while it lies waiting for the revive; above 0, at most 1.
+        fallen_hero_alpha: positive_fraction,
     }
 }
 
@@ -1334,6 +1464,8 @@ pub struct TuningValues {
     animation: AnimationTuning,
     stage: StageTuning,
     boss: BossTuning,
+    coop: CoopTuning,
+    player_looks: [PlayerLook; MAX_PLAYERS],
 }
 
 impl TuningValues {
@@ -1418,6 +1550,16 @@ impl TuningValues {
     /// The boss's values.
     pub fn boss(&self) -> BossTuning {
         self.boss
+    }
+
+    /// The two-player values (`coop` section).
+    pub fn coop(&self) -> CoopTuning {
+        self.coop
+    }
+
+    /// `player`'s colours (`look.players`).
+    pub fn player_look(&self, player: PlayerId) -> PlayerLook {
+        self.player_looks[player.slot()]
     }
 }
 
@@ -1746,6 +1888,8 @@ pub fn validate(raw: &RawTuning, screen: ScreenSize) -> Result<CheckedTuning, Tu
         animation,
         stage: stage_values(&raw.stage, screen.width)?,
         boss: boss_values(&raw.boss, depth_tolerance, hero.vertical_speed)?,
+        coop: coop(&raw.coop)?,
+        player_looks: player_looks(&raw.player_looks)?,
     };
     let encounters = encounters(&raw.stage, values.stage.stage_length, screen.width)?;
     Ok(CheckedTuning {
@@ -2181,7 +2325,67 @@ fn crowd(raw: &RawCrowd) -> Result<CrowdTuning, TuningError> {
             SEPARATION_RADIUS_KEY,
         )?,
         max_wait_time: non_negative(raw.max_wait_time, CROWD_SECTION, MAX_WAIT_TIME_KEY)?,
+        target_switch_margin: non_negative(
+            raw.target_switch_margin,
+            CROWD_SECTION,
+            TARGET_SWITCH_MARGIN_KEY,
+        )?,
     })
+}
+
+/// Checks the `coop` section.
+fn coop(raw: &RawCoop) -> Result<CoopTuning, TuningError> {
+    let s = COOP_SECTION;
+    Ok(CoopTuning {
+        extra_grunts_per_wave: whole(raw.extra_grunts_per_wave, s, EXTRA_GRUNTS_PER_WAVE_KEY, 0)?,
+        extra_brutes_every_n_waves: whole(
+            raw.extra_brutes_every_n_waves,
+            s,
+            EXTRA_BRUTES_EVERY_N_WAVES_KEY,
+            0,
+        )?,
+        extra_attack_tokens: whole(raw.extra_attack_tokens, s, EXTRA_ATTACK_TOKENS_KEY, 0)?,
+        boss_health_multiplier: at_least_one(
+            raw.boss_health_multiplier,
+            s,
+            BOSS_HEALTH_MULTIPLIER_KEY,
+        )?,
+        revive_health_share: positive_fraction(
+            raw.revive_health_share,
+            s,
+            REVIVE_HEALTH_SHARE_KEY,
+        )?,
+    })
+}
+
+/// Checks `look.players`: exactly [`MAX_PLAYERS`] entries, each with two colours.
+fn player_looks(raw: &RawPlayerLooks) -> Result<[PlayerLook; MAX_PLAYERS], TuningError> {
+    let path = field_path(LOOK_SECTION, PLAYERS_KEY);
+    let entries = match raw {
+        RawPlayerLooks::Entries(entries) if entries.len() == MAX_PLAYERS => entries,
+        RawPlayerLooks::Entries(entries) => {
+            return Err(invalid_value(
+                &path,
+                format!("{} entries", entries.len()),
+                format!("must have exactly {MAX_PLAYERS} entries, one per player"),
+            ));
+        }
+        RawPlayerLooks::NotArray(shown) => {
+            return Err(invalid_value(
+                &path,
+                shown.clone(),
+                "must be a JSON array".to_string(),
+            ));
+        }
+    };
+    let look = |index: usize| -> Result<PlayerLook, TuningError> {
+        let entry_path = indexed_path(&path, index);
+        Ok(PlayerLook {
+            rim_color: colour(&entries[index].rim_color, &entry_path, RIM_COLOR_KEY)?,
+            weapon_tint: colour(&entries[index].weapon_tint, &entry_path, WEAPON_TINT_KEY)?,
+        })
+    };
+    Ok([look(0)?, look(1)?])
 }
 
 /// Checks the `potions` section.
@@ -2251,6 +2455,17 @@ fn fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
         key,
         "must be a finite number from 0 to 1",
         |v| (0.0..=1.0).contains(&v),
+    )
+}
+
+/// Accepts a finite fraction above 0 and at most 1, naming `section.key` otherwise.
+fn positive_fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
+    checked(
+        raw,
+        section,
+        key,
+        "must be a finite number above 0 and at most 1",
+        |v| v > 0.0 && v <= 1.0,
     )
 }
 
@@ -2360,6 +2575,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
     let animation = object_field(&root, ANIMATION_SECTION, ANIMATION_SECTION)?;
     let stage = object_field(&root, STAGE_SECTION, STAGE_SECTION)?;
     let boss = object_field(&root, BOSS_SECTION, BOSS_SECTION)?;
+    let coop = object_field(&root, COOP_SECTION, COOP_SECTION)?;
     Ok(RawTuning {
         hero: read_fighter(&hero, HERO_SECTION)?,
         invulnerability_time: number_in(&hero, HERO_SECTION, INVULNERABILITY_TIME_KEY)?,
@@ -2382,6 +2598,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
             drift_speed: number_in(&crowd, CROWD_SECTION, DRIFT_SPEED_KEY)?,
             separation_radius: number_in(&crowd, CROWD_SECTION, SEPARATION_RADIUS_KEY)?,
             max_wait_time: number_in(&crowd, CROWD_SECTION, MAX_WAIT_TIME_KEY)?,
+            target_switch_margin: number_in(&crowd, CROWD_SECTION, TARGET_SWITCH_MARGIN_KEY)?,
         },
         potions: RawPotions {
             health_odds: number_in(&potions, POTIONS_SECTION, HEALTH_ODDS_KEY)?,
@@ -2409,7 +2626,44 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
         },
         stage: read_stage(&stage)?,
         boss: read_boss(&boss)?,
+        coop: RawCoop {
+            extra_grunts_per_wave: number_in(&coop, COOP_SECTION, EXTRA_GRUNTS_PER_WAVE_KEY)?,
+            extra_brutes_every_n_waves: number_in(
+                &coop,
+                COOP_SECTION,
+                EXTRA_BRUTES_EVERY_N_WAVES_KEY,
+            )?,
+            extra_attack_tokens: number_in(&coop, COOP_SECTION, EXTRA_ATTACK_TOKENS_KEY)?,
+            boss_health_multiplier: number_in(&coop, COOP_SECTION, BOSS_HEALTH_MULTIPLIER_KEY)?,
+            revive_health_share: number_in(&coop, COOP_SECTION, REVIVE_HEALTH_SHARE_KEY)?,
+        },
+        player_looks: read_player_looks(&look)?,
     })
+}
+
+/// Reads `look.players` from the already-read `look` object.
+fn read_player_looks(look: &VarDictionary) -> Result<RawPlayerLooks, TuningError> {
+    let path = field_path(LOOK_SECTION, PLAYERS_KEY);
+    let value = required(look, PLAYERS_KEY, &path)?;
+    let Ok(array) = value.try_to::<VarArray>() else {
+        return Ok(RawPlayerLooks::NotArray(value.to_string()));
+    };
+    let mut entries = Vec::with_capacity(array.len());
+    for (index, item) in array.iter_shared().enumerate() {
+        let entry_path = indexed_path(&path, index);
+        let entry = item.try_to::<VarDictionary>().map_err(|_| {
+            invalid_value(
+                &entry_path,
+                item.to_string(),
+                "must be a JSON object".into(),
+            )
+        })?;
+        entries.push(RawPlayerLook {
+            rim_color: text_in(&entry, &entry_path, RIM_COLOR_KEY)?,
+            weapon_tint: text_in(&entry, &entry_path, WEAPON_TINT_KEY)?,
+        });
+    }
+    Ok(RawPlayerLooks::Entries(entries))
 }
 
 /// Reads the `boss` section, including its `cleave`, `charge` and phase objects.
@@ -2835,6 +3089,7 @@ mod tests {
                 drift_speed: 30.0,
                 separation_radius: 48.0,
                 max_wait_time: 3.5,
+                target_switch_margin: 40.0,
             },
             potions: RawPotions {
                 health_odds: 0.55,
@@ -2873,6 +3128,23 @@ mod tests {
                 ]),
             },
             boss: raw_boss(),
+            coop: RawCoop {
+                extra_grunts_per_wave: 1.0,
+                extra_brutes_every_n_waves: 2.0,
+                extra_attack_tokens: 1.0,
+                boss_health_multiplier: 1.5,
+                revive_health_share: 0.5,
+            },
+            player_looks: RawPlayerLooks::Entries(vec![
+                RawPlayerLook {
+                    rim_color: RawText::Text("#e0d8c0".to_string()),
+                    weapon_tint: RawText::Text("#d0c8b0".to_string()),
+                },
+                RawPlayerLook {
+                    rim_color: RawText::Text("#70a0ff".to_string()),
+                    weapon_tint: RawText::Text("#a0c0e0".to_string()),
+                },
+            ]),
         }
     }
 
@@ -2961,7 +3233,6 @@ mod tests {
             landform_middle: colour("#200a0a"),
             landform_near: colour("#100505"),
             ambient: colour("#706060"),
-            hero_rim_color: colour("#e0d8c0"),
             enemy_rim_color: colour("#f07020"),
             windup_rim_color: colour("#ffe080"),
             torch_color: colour("#ff8030"),
@@ -2981,6 +3252,7 @@ mod tests {
             boss_phase_two_rim_color: colour("#ff8040"),
             boss_lean_degrees: 10.0,
             boss_dim: 0.2,
+            fallen_hero_alpha: 0.4,
         }
     }
 
@@ -3694,7 +3966,6 @@ mod tests {
             look.sky_zenith().to_color(),
             Color::from_rgb(16.0 / 255.0, 8.0 / 255.0, 8.0 / 255.0)
         );
-        assert_eq!(look.hero_rim_color(), Rgb::parse_hex("#e0d8c0").unwrap());
         assert_eq!(look.enemy_rim_color(), Rgb::parse_hex("#f07020").unwrap());
         assert_eq!((look.glow_x(), look.glow_y()), (0.6, 0.5));
         assert_eq!((look.rim_width(), look.windup_rim_width()), (2.0, 5.0));
@@ -3715,7 +3986,6 @@ mod tests {
             ("look.landform_middle", |r, v| r.look.landform_middle = v),
             ("look.landform_near", |r, v| r.look.landform_near = v),
             ("look.ambient", |r, v| r.look.ambient = v),
-            ("look.hero_rim_color", |r, v| r.look.hero_rim_color = v),
             ("look.enemy_rim_color", |r, v| r.look.enemy_rim_color = v),
             ("look.windup_rim_color", |r, v| r.look.windup_rim_color = v),
             ("look.torch_color", |r, v| r.look.torch_color = v),
@@ -4285,5 +4555,118 @@ mod tests {
         let mut no_waves = raw();
         encounters_of(&mut no_waves)[1].waves = None;
         assert_eq!(rejected(no_waves).field(), "stage.encounters[1].waves");
+    }
+
+    // --- Co-op values (M7, T005). ---
+
+    #[test]
+    fn validate_accepts_the_coop_values_and_each_players_colours() {
+        let values = accepted(&raw()).0;
+        let coop = values.coop();
+        assert_eq!(coop.extra_grunts_per_wave(), 1);
+        assert_eq!(coop.extra_brutes_every_n_waves(), 2);
+        assert_eq!(coop.extra_attack_tokens(), 1);
+        assert_eq!(coop.boss_health_multiplier(), 1.5);
+        assert_eq!(coop.revive_health_share(), 0.5);
+        assert_eq!(values.crowd().target_switch_margin(), 40.0);
+        assert_eq!(values.look().fallen_hero_alpha(), 0.4);
+        assert_eq!(
+            values.player_look(PlayerId::ONE).rim_color(),
+            Rgb::parse_hex("#e0d8c0").unwrap()
+        );
+        assert_eq!(
+            values.player_look(PlayerId::TWO).weapon_tint(),
+            Rgb::parse_hex("#a0c0e0").unwrap()
+        );
+    }
+
+    #[test]
+    fn validate_rejects_bad_coop_values_naming_the_field() {
+        type Setter = fn(&mut RawTuning, f64);
+        let cases: [(&str, Setter, f64); 9] = [
+            (
+                "coop.extra_grunts_per_wave",
+                |r, v| r.coop.extra_grunts_per_wave = v,
+                -1.0,
+            ),
+            (
+                "coop.extra_grunts_per_wave",
+                |r, v| r.coop.extra_grunts_per_wave = v,
+                1.5,
+            ),
+            (
+                "coop.extra_brutes_every_n_waves",
+                |r, v| r.coop.extra_brutes_every_n_waves = v,
+                -1.0,
+            ),
+            (
+                "coop.extra_attack_tokens",
+                |r, v| r.coop.extra_attack_tokens = v,
+                -2.0,
+            ),
+            (
+                "coop.boss_health_multiplier",
+                |r, v| r.coop.boss_health_multiplier = v,
+                0.5,
+            ),
+            (
+                "coop.revive_health_share",
+                |r, v| r.coop.revive_health_share = v,
+                0.0,
+            ),
+            (
+                "coop.revive_health_share",
+                |r, v| r.coop.revive_health_share = v,
+                1.1,
+            ),
+            (
+                "crowd.target_switch_margin",
+                |r, v| r.crowd.target_switch_margin = v,
+                -1.0,
+            ),
+            (
+                "look.fallen_hero_alpha",
+                |r, v| r.look.fallen_hero_alpha = v,
+                0.0,
+            ),
+        ];
+        for (path, set, bad) in cases {
+            let mut wrong = raw();
+            set(&mut wrong, bad);
+            assert_eq!(rejected(wrong).field(), path, "{bad}");
+        }
+    }
+
+    #[test]
+    fn zero_extras_are_allowed() {
+        let mut none = raw();
+        none.coop.extra_grunts_per_wave = 0.0;
+        none.coop.extra_brutes_every_n_waves = 0.0;
+        none.coop.extra_attack_tokens = 0.0;
+        none.coop.boss_health_multiplier = 1.0;
+        none.coop.revive_health_share = 1.0;
+        assert!(validate(&none, SCREEN).is_ok());
+    }
+
+    #[test]
+    fn look_players_must_list_exactly_two_players_with_colours() {
+        let mut one = raw();
+        if let RawPlayerLooks::Entries(entries) = &mut one.player_looks {
+            entries.pop();
+        }
+        assert_eq!(rejected(one).field(), "look.players");
+        let mut not_list = raw();
+        not_list.player_looks = RawPlayerLooks::NotArray("{}".to_string());
+        assert_eq!(rejected(not_list).field(), "look.players");
+        let mut bad_colour = raw();
+        if let RawPlayerLooks::Entries(entries) = &mut bad_colour.player_looks {
+            entries[1].rim_color = RawText::Text("blue".to_string());
+        }
+        assert_eq!(rejected(bad_colour).field(), "look.players[1].rim_color");
+        let mut bad_tint = raw();
+        if let RawPlayerLooks::Entries(entries) = &mut bad_tint.player_looks {
+            entries[0].weapon_tint = RawText::NotText("3".to_string());
+        }
+        assert_eq!(rejected(bad_tint).field(), "look.players[0].weapon_tint");
     }
 }

@@ -10,6 +10,7 @@ mod hero;
 mod hit_stop;
 mod magic;
 mod movement;
+mod player;
 mod potion;
 mod run;
 mod stage;

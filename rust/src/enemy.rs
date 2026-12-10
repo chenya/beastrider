@@ -16,12 +16,14 @@ use crate::combat::{self, Facing};
 use crate::crowd::{Body, Give};
 use crate::fighter::{
     Approach, AttackPhase, AttackSpec, AttackStep, AttackTimer, Attacker, Countdown, Damage,
-    Health, Hit, Knockback, KnockbackSpec, Target, Team, approach_step, resolve_attack, towards,
+    Health, Hit, Knockback, KnockbackSpec, Target, Team, approach_step, pick_target,
+    resolve_attack, towards,
 };
 use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
 use crate::magic::SpellTarget;
 use crate::movement::Speeds;
+use crate::player::PlayerId;
 use crate::potion::PotionKind;
 use crate::run::RunTracker;
 use crate::training_dummy::{rect_size, to_rect2};
@@ -81,6 +83,10 @@ pub struct Enemy {
     waiting_y: f32,
     /// The potion its death left, until the wave director places it (research R10).
     drop: Option<PotionKind>,
+    /// The player whose blow or spell last struck it: its death is theirs (research R11).
+    last_hit_by: Option<PlayerId>,
+    /// The hero it goes for, kept until another is clearly nearer (research R8).
+    target: Option<InstanceId>,
     base: Base<Node2D>,
 }
 
@@ -374,6 +380,8 @@ impl INode2D for Enemy {
             side: -1.0,
             waiting_y: 0.0,
             drop: None,
+            last_hit_by: None,
+            target: None,
             base,
         }
     }
@@ -419,6 +427,7 @@ impl INode2D for Enemy {
         if !playing && self.is_alive() {
             return;
         }
+        self.retarget(values.crowd().target_switch_margin());
         self.mode = match self.mode {
             EnemyMode::Dying(mut fade) => {
                 if fade.tick(delta) {
@@ -713,6 +722,9 @@ impl Enemy {
     /// cancelled, keeps attacking, or, at zero health, starts dying: it leaves the enemies'
     /// group at once, emits `died` and the run counts a kill.
     pub fn take_hit(&mut self, hit: &Hit<InstanceId>) {
+        if hit.by.is_some() {
+            self.last_hit_by = hit.by;
+        }
         let Some(links) = &self.links else {
             return;
         };
@@ -749,13 +761,16 @@ impl Enemy {
     }
 
     /// What every death does, by a blow or the spell: it leaves the enemies, says it died, adds
-    /// its points and a kill, and rolls its potion.
+    /// its points and a kill for the player who struck it last (none if no player did), and rolls
+    /// its potion.
     fn count_death(&mut self, values: &TuningValues, run: &mut Gd<RunTracker>) {
         self.base_mut().remove_from_group(Team::Enemies.group());
         self.signals().died().emit();
         let own = values.enemy(self.kind);
         let mut run = run.bind_mut();
-        run.add_kill(own.points());
+        if let Some(player) = self.last_hit_by {
+            run.add_kill(player, own.points());
+        }
         self.drop = run.roll_drop(own.drop_chance(), values.potions().health_odds());
     }
 
@@ -964,18 +979,44 @@ impl Enemy {
 
     /// The nearest hero that can be hit by the rule's own view (alive), or `None`.
     fn nearest_target(&self) -> Option<Target<InstanceId>> {
-        let position = self.base().get_position();
+        let living = self.living_heroes();
+        let held = self
+            .target
+            .and_then(|id| living.iter().find(|t| t.id == id).copied());
+        held.or_else(|| {
+            let candidates = self.hero_distances(&living);
+            let id = pick_target(None, &candidates, 0.0)?;
+            living.iter().find(|t| t.id == id).copied()
+        })
+    }
+
+    /// Every living hero as the hit rule sees it.
+    fn living_heroes(&self) -> Vec<Target<InstanceId>> {
         FighterRef::in_team(&self.base().get_tree(), Team::Players)
             .iter()
             .filter_map(FighterRef::target)
             .filter(|target| target.alive)
-            .min_by(|a, b| {
-                let distance = |t: &Target<InstanceId>| {
-                    let x = (t.hurtbox.left + t.hurtbox.right) / 2.0;
-                    (x - position.x).hypot(t.feet_y - position.y)
-                };
-                distance(a).total_cmp(&distance(b))
+            .collect()
+    }
+
+    /// Each of `heroes` with its distance from this fighter's feet.
+    fn hero_distances(&self, heroes: &[Target<InstanceId>]) -> Vec<(InstanceId, f32)> {
+        let position = self.base().get_position();
+        heroes
+            .iter()
+            .map(|t| {
+                let x = (t.hurtbox.left + t.hurtbox.right) / 2.0;
+                (t.id, (x - position.x).hypot(t.feet_y - position.y))
             })
+            .collect()
+    }
+
+    /// Picks the hero to go for this tick: the nearest, keeping the current one unless another is
+    /// nearer by more than `margin` (research R8).
+    fn retarget(&mut self, margin: f32) {
+        let living = self.living_heroes();
+        let candidates = self.hero_distances(&living);
+        self.target = pick_target(self.target, &candidates, margin);
     }
 
     /// The enemy as an attacker with `spec`, from its current position and facing.
@@ -989,6 +1030,7 @@ impl Enemy {
             half_width: values.enemy(self.kind).hurtbox_width() / 2.0,
             spec: *spec,
             depth_tolerance: values.depth_tolerance(),
+            by: None,
         })
     }
 
@@ -1015,7 +1057,8 @@ impl SpellTarget for Enemy {
     /// down for `magic.knockdown_time` and slides `magic.knockdown_push_distance` away from the
     /// caster, its resistance and armor ignored. `was_hit` is emitted with that slide, so the
     /// flash and shake play as for a blow.
-    fn take_spell(&mut self, damage: f32, from_x: f32) {
+    fn take_spell(&mut self, damage: f32, from_x: f32, caster: PlayerId) {
+        self.last_hit_by = Some(caster);
         let Some(links) = &self.links else {
             return;
         };
