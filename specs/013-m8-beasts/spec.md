@@ -157,7 +157,8 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
    with a message naming the field, keeping the previous values.
 2. **Given** F2 is on, **Then** a ridden beast shows its tail sweep's hitbox while the sweep is
    active and the rider's hurtbox, a mounted hero shows the hero's own hurtbox and the sweep's
-   hitbox, and no beast body shows a hurtbox; every box matches the tuning data.
+   hitbox, and a beast's body shows only a neutral outline, never a hurtbox; every box matches the
+  tuning data.
 3. **Given** a debug build, **When** Shift+F3 is pressed, **Then** a riderless beast appears beside
    player 1, inside the screen and the lane; F1 to F12 keep their current actions, F3 included.
 4. **Given** a release build, **Then** Shift+F3 and every other debug tool are absent, and the
@@ -246,7 +247,8 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
 - **FR-011**: A riderless beast that is fully off the left of the screen MUST be removed for the
   rest of the run.
 - **FR-012**: While mounted, the hero's hurtbox MUST be the rider's own; the tail sweep's hitbox
-  MUST match its tuned reach and depth tolerance; F2 MUST show these boxes and no beast body box.
+  MUST match its tuned reach and depth tolerance; F2 MUST show these boxes, and the beast's body
+  only as a neutral outline in its own colour, clearly not a hurtbox (owner's answer at planning).
 - **FR-013**: The beast values (size, walk speed ridden by its grunt, walk speed ridden by a hero,
   tail sweep wind-up, active time, recovery, reach, depth tolerance, damage and knockback with a
   grunt riding and with a hero riding, mount reach, mount depth tolerance) MUST come from the
@@ -299,7 +301,7 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
 - **SC-008**: After its rider is knocked off, no enemy remounts the beast over a full encounter;
   a riderless beast left behind is removed once it is off screen.
 - **SC-009**: With F2 on, every hitbox and hurtbox of the beast, its rider and a mounted hero
-  matches the tuning data; the beast's body shows no box.
+  matches the tuning data; the beast's body shows only its neutral outline, no hurtbox.
 - **SC-010**: Changing each beast value and pressing F5 changes the beast's behaviour with no
   restart; each bad value is rejected with its field named.
 - **SC-011**: Shift+F3 spawns a riderless beast beside player 1 in debug builds and does nothing in
