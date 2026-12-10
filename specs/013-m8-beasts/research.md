@@ -71,6 +71,8 @@ match), and the whole beast kept on screen.
   - **Team and credit**: `team` is the rider's (`Players` or `Enemies`), `by` the rider's
     `PlayerId` or `None`, so a grunt's sweep hits heroes, a hero's sweep hits enemies, the boss
     and dummies, and kills go to the riding player (FR-007). Hit-stop as for any landed blow.
+  - **Queued attacks**: a press during recovery queues the next swing as today; its kind comes
+    from the mount when it starts, so a rider never swings the axe.
   - **A grunt rider's turn**: it approaches until the sweep's box reaches its target (the same
     `resolve_attack` probe it uses for its own blow), then winds up; the wind-up's rim flare is
     the beast's (R9). Its token cost is a grunt's.
@@ -88,9 +90,9 @@ match), and the whole beast kept on screen.
   player's mount action. A pad's first press of Y claims it like any non-attack button (M7).
   - One pure rule, `mount_check(...) -> MountCheck { Mount(beast), Dismount, Nothing }`, from:
     the hero's mode (`Free` only), whether it is mounted, whether play is running and unfrozen
-    (no hit-stop, no cast freeze), and the candidate beasts (idle, `|dx| ≤ mount_reach`,
-    `|dy| ≤ mount_depth_tolerance`, nearest first). The clarified depth check uses its own
-    `mount_depth_tolerance`, not the hit tolerance.
+    (no hit-stop, no cast freeze), and the candidate beasts (idle, `|dx| ≤ mount_reach` with `dx`
+    between the beast's and the hero's feet, `|dy| ≤ mount_depth_tolerance`, nearest first). The
+    clarified depth check uses its own `mount_depth_tolerance`, not the hit tolerance.
   - Ties: heroes step in player order (as for potions in M7), and the first `take_rider` makes
     the beast `Ridden`, so player 1 wins a same-frame press and player 2's press finds no idle
     beast (FR-010).
@@ -201,7 +203,9 @@ match), and the whole beast kept on screen.
   [contracts/tuning-data.md](contracts/tuning-data.md); checked on load and on F5, all or nothing,
   the field named on rejection. Rules: sizes, speeds, reaches and times positive; offsets and the
   despawn margin not negative; the tail's wind-up at least the grunt's wind-up (the telegraph
-  must be at least as readable as a grunt's); `beast_riders` a whole number, not negative. A
+  must be at least as readable as a grunt's). Because the timing is shared (clarified), this rule
+  also sets the fastest a hero's sweep can be; a faster hero sweep would need the owner to reopen
+  that answer. `beast_riders` a whole number, not negative. A
   reload applies to the next sweep, the next mount check and the next spawn; a beast's drawn
   size follows at once.
 - **Rationale**: Principle IV; the M2a reload rules.

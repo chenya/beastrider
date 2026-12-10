@@ -155,7 +155,8 @@ dismount ([quickstart.md](quickstart.md) 4–5).
 - [ ] T015 [P] [US2] Write failing tests in `rust/src/hero.rs`: the ridden speeds apply only while
   mounted; a mounted attack press starts a `Tail` swing whose damage and knockback are
   `tail_by_hero`'s and whose timing is the tail's; a cast while mounted keeps the mount; a swing
-  started on foot stays a `Weapon` swing.
+  started on foot stays a `Weapon` swing; an attack pressed during a tail sweep's recovery starts
+  another `Tail` swing, never the axe.
 
 ### Implementation (US2)
 
@@ -165,7 +166,8 @@ dismount ([quickstart.md](quickstart.md) 4–5).
   press, `mount_check` over the `beasts` group and `take_rider(Player)`, or dismount to
   `dismount_x`; while mounted, walk with `beast.hero_speeds` and the mounted limits, then
   `carry` the beast with its feet `depth_offset` behind the hero's; `Swing.kind`, the `Tail` swing
-  through `sweep_hits` with the riding player's `by`; `#[func] is_mounted`, `mount_lift`;
+  through `sweep_hits` with the riding player's `by`; `new_swing` picks the kind from `mount`, so a
+  swing queued during a sweep's recovery is a sweep too; `#[func] is_mounted`, `mount_lift`;
   `attack_box()` and `hurtbox()` as the contract says; the beast's `sweep_phase()` and
   `sweep_progress()` read its player rider. T015 passes.
 - [ ] T018 [P] [US2] In `godot/world/hero_body.gd`, lift the rig by `mount_lift()` each frame; in
@@ -294,6 +296,9 @@ the playtest says stealing the beast is a reward.
 - [ ] T041 [US4] (owner) Playtest (quickstart 16): the stage solo and in co-op from the start;
   stealing the beast feels like a reward and the sweep satisfying. If not, find what felt like a
   chore, retune the `beast` values and repeat; record each pass and the verdict in `research.md`.
+  The sweep's timing is shared by both riders (clarified) and its wind-up may not be shorter than
+  the grunt's; if the hero's sweep feels slow, that is a question for the owner (a separate hero
+  wind-up), not a retune.
 
 ---
 

@@ -65,7 +65,7 @@ Starting values (the owner retunes them in the playtest):
 | `beast.hero_speeds` | Walk speeds while a hero rides it ("moves faster"). |
 | `beast.tail` | The sweep for both riders: timing, reach from the beast's feet to each side, height, depth tolerance; its damage and knockback are used when a grunt rides. |
 | `beast.tail_by_hero` | The sweep's damage and knockback when a hero rides (clarified). |
-| `beast.mount_reach`, `mount_depth_tolerance` | How close left-to-right and in depth a hero must be to mount (clarified). |
+| `beast.mount_reach`, `mount_depth_tolerance` | How close a hero must be to mount (clarified): left-to-right from the beast's feet to the hero's feet, at most `mount_reach`; in depth, the feet at most `mount_depth_tolerance` apart. With the starting 200 px body and a reach of 120, a hero must stand within about 20 px of the beast's side. |
 | `beast.depth_offset` | How far in front of the beast (in depth) the rider's feet sit, so the rider draws on top. |
 | `beast.saddle_height` | How high the rider's drawing and drawn hurtbox are lifted. |
 | `beast.despawn_margin` | How far past the left screen edge, beyond its half-width, an idle beast is freed. |

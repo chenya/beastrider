@@ -152,9 +152,10 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
 
 **Acceptance Scenarios**:
 
-1. **Given** the owner changes a beast value and presses F5, **Then** it applies to the beast at
-   once (or to the next beast for which encounter and wave bring it); a bad value is rejected
-   with a message naming the field, keeping the previous values.
+1. **Given** the owner changes a beast value and presses F5, **Then** it applies as the tuning
+   data's reload rules say: speeds, offsets, the bob and the drawn size at once, the sweep's
+   values from the next sweep, the mount reach at the next press, and `beast_riders` from the next
+   wave; a bad value is rejected with a message naming the field, keeping the previous values.
 2. **Given** F2 is on, **Then** a ridden beast shows its tail sweep's hitbox while the sweep is
    active and the rider's hurtbox, a mounted hero shows the hero's own hurtbox and the sweep's
    hitbox, and a beast's body shows only a neutral outline, never a hurtbox; every box matches the
