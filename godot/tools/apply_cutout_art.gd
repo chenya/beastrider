@@ -12,7 +12,8 @@ extends SceneTree
 ## authored height; it turns pivots that were silhouette polygons into plain [Node2D]s, removes the
 ## silhouette's decorative pieces, places every joint where the painting has it, shifts the hip
 ## height keys of every clip to the painted leg length, sets the draw order and adds
-## [code]HeroLook[/code]. Each piece's material holds its mask and is saved inside the scene, so
+## [code]HeroLook[/code]. Pivots the silhouette rig lacks (such as knees) are created where the map
+## says so, held straight in every clip, and posed per clip by the map's [code]clip_keys[/code]. Each piece's material holds its mask and is saved inside the scene, so
 ## every instance shares it. It prints each change and saves nothing if anything is wrong. The
 ## rig map and pivots formats are in [code]specs/014-m9a-the-painted-hero/contracts/art-files.md[/code].
 ## Not part of the game: the release export leaves [code]tools/[/code] out.
@@ -75,6 +76,8 @@ func _apply(map_path: String) -> void:
 	for piece: String in pieces:
 		var path: String = pieces[piece]["pivot"]
 		var node := body.get_node_or_null(path) as Node2D
+		if node == null and pieces[piece].get("create", false):
+			node = _create_pivot(body, path, root)
 		if node == null:
 			_fail("piece %s: no pivot node %s" % [piece, path])
 			continue
@@ -105,7 +108,8 @@ func _apply(map_path: String) -> void:
 		_place_art(pivots[piece] as Node2D, piece, record, turn[piece], scale, art_dir, prefix, root)
 
 	# Joints where the painting has them, parents before children; copies keep their authored
-	# offset from the piece they copy.
+	# offset from the piece they copy, or the rig map's copy_offset where the painting's body is
+	# narrower than the silhouette's.
 	var placed := {}
 	var remaining: Array = pieces.keys()
 	while not remaining.is_empty():
@@ -120,8 +124,10 @@ func _apply(map_path: String) -> void:
 				continue
 			var node := pivots[piece] as Node2D
 			if original != null:
-				node.position = (pivots[original] as Node2D).position \
-						+ (authored[piece] - authored[original])
+				var apart: Vector2 = authored[piece] - authored[original]
+				if entry.has("copy_offset"):
+					apart = _vector(entry["copy_offset"])
+				node.position = (pivots[original] as Node2D).position + apart
 			elif anchor != null:
 				var base := Vector2.ZERO
 				var anchor_node := pivots[anchor] as Node2D
@@ -139,6 +145,8 @@ func _apply(map_path: String) -> void:
 			return
 
 	_shift_hips(map, pieces, body, pivots, authored, length)
+	_hold_created(pieces, body)
+	_set_clip_keys(map.get("clip_keys", {}), body)
 	_order(map.get("draw_order", {}), body)
 	_add_look(body, root)
 	if not _errors.is_empty():
@@ -259,14 +267,21 @@ func _place_art(pivot: Node2D, piece: String, record: Dictionary, angle: float, 
 	print("art %s: %s, turned %.1f deg" % [piece, file.get_file(), rad_to_deg(angle)])
 
 
-## Moves every hip height key by the change in leg length, so the feet stay on the ground.
+## Moves every hip height key by the change in leg length, so the feet stay on the ground. The
+## map's [code]hip_reference[/code] is the leg's piece, or its chain of pieces from hip to sole
+## (thigh, shin): the silhouette's foot is the first piece's joint plus its rest length, the
+## painting's is the chain's joints, straight, plus the last piece's painted bone.
 func _shift_hips(map: Dictionary, pieces: Dictionary, body: Node, pivots: Dictionary,
 		authored: Dictionary, length: Dictionary) -> void:
-	var leg: String = map.get("hip_reference", "")
-	if leg.is_empty():
+	var reference: Variant = map.get("hip_reference", "")
+	var chain: Array = reference if reference is Array else ([reference] if reference != "" else [])
+	if chain.is_empty():
 		return
+	var leg: String = chain[0]
 	var old_foot: float = (authored[leg] as Vector2).y + float(pieces[leg]["rest_length"])
-	var new_foot: float = (pivots[leg] as Node2D).position.y + float(length[leg])
+	var new_foot: float = float(length[chain[-1]])
+	for piece: String in chain:
+		new_foot += (pivots[piece] as Node2D).position.y
 	var delta := new_foot - old_foot
 	if is_zero_approx(delta):
 		return
@@ -275,18 +290,81 @@ func _shift_hips(map: Dictionary, pieces: Dictionary, body: Node, pivots: Dictio
 	hips.position.y -= delta
 	var animator := body.get_node(ANIMATOR) as AnimationPlayer
 	var shifted := 0
+	for clip: Animation in _clips(animator):
+		var track := clip.find_track(track_path, Animation.TYPE_VALUE)
+		if track < 0:
+			continue
+		for key: int in clip.track_get_key_count(track):
+			var value: Vector2 = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, value - Vector2(0.0, delta))
+			shifted += 1
+	print("hips: lowered by %.2f (painted leg); %d keys shifted" % [-delta, shifted])
+
+
+## Creates the plain pivot at [param path] under the body, at its parent's origin; the joint is
+## placed later like any other.
+func _create_pivot(body: Node, path: String, root: Node) -> Node2D:
+	var parent := body.get_node_or_null(path.get_base_dir())
+	if parent == null:
+		return null
+	var pivot := Node2D.new()
+	pivot.name = path.get_file()
+	parent.add_child(pivot)
+	pivot.owner = root
+	print("pivot %s: created" % path)
+	return pivot
+
+
+## Gives every created pivot a straight rotation key in each clip that has no track for it, so a
+## pose one clip sets never carries into the next.
+func _hold_created(pieces: Dictionary, body: Node) -> void:
+	var animator := body.get_node(ANIMATOR) as AnimationPlayer
+	for piece: String in pieces:
+		if not pieces[piece].get("create", false):
+			continue
+		var track_path := NodePath("%s:rotation" % pieces[piece]["pivot"])
+		var held := 0
+		for clip: Animation in _clips(animator):
+			if clip.find_track(track_path, Animation.TYPE_VALUE) >= 0:
+				continue
+			var track := clip.add_track(Animation.TYPE_VALUE)
+			clip.track_set_path(track, track_path)
+			clip.track_insert_key(track, 0.0, 0.0)
+			held += 1
+		print("held %s straight in %d clips" % [track_path, held])
+
+
+## Sets every key of each listed track in each listed clip to the map's value (a number, or a
+## pair for a vector); a missing track gets one key.
+func _set_clip_keys(clip_keys: Dictionary, body: Node) -> void:
+	var animator := body.get_node(ANIMATOR) as AnimationPlayer
+	for clip_name: String in clip_keys:
+		if not animator.has_animation(clip_name):
+			_fail("clip_keys: no clip %s" % clip_name)
+			continue
+		var clip := animator.get_animation(clip_name)
+		for track_name: String in clip_keys[clip_name]:
+			var raw: Variant = clip_keys[clip_name][track_name]
+			var value: Variant = _vector(raw) if raw is Array else float(raw)
+			var track_path := NodePath(track_name)
+			var track := clip.find_track(track_path, Animation.TYPE_VALUE)
+			if track < 0:
+				track = clip.add_track(Animation.TYPE_VALUE)
+				clip.track_set_path(track, track_path)
+				clip.track_insert_key(track, 0.0, value)
+			for key: int in clip.track_get_key_count(track):
+				clip.track_set_key_value(track, key, value)
+			print("clip %s: %s = %s" % [clip_name, track_name, value])
+
+
+## Every clip of [param animator], in every library.
+func _clips(animator: AnimationPlayer) -> Array[Animation]:
+	var found: Array[Animation] = []
 	for library_name: StringName in animator.get_animation_library_list():
 		var library := animator.get_animation_library(library_name)
 		for clip_name: StringName in library.get_animation_list():
-			var clip := library.get_animation(clip_name)
-			var track := clip.find_track(track_path, Animation.TYPE_VALUE)
-			if track < 0:
-				continue
-			for key: int in clip.track_get_key_count(track):
-				var value: Vector2 = clip.track_get_key_value(track, key)
-				clip.track_set_key_value(track, key, value - Vector2(0.0, delta))
-				shifted += 1
-	print("hips: lowered by %.2f (painted leg); %d keys shifted" % [-delta, shifted])
+			found.append(library.get_animation(clip_name))
+	return found
 
 
 ## Puts the listed children first, in the listed order, under each listed node.
