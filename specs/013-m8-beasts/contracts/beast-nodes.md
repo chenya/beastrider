@@ -17,6 +17,7 @@ Origin at its feet; added to `World` (Y-sorted) and to the group `beasts`; never
 | `sweep_phase()` | `int` | The rider's sweep: −1 none, 0 wind-up, 1 active, 2 recovery. |
 | `sweep_progress()` | `float` | 0–1 through the current sweep phase. |
 | `body_rect()` | `Rect2` | Its body outline, for F2 (not a hurtbox). |
+| `body_size()` | `Vector2` | `body_width` × `body_height`, which its silhouette is scaled to (as every fighter's). |
 | `bob_amount()` | `float` | From tuning, for the drawing. |
 
 No signals. It cannot be hit: no `take_hit`, no `SpellTarget`.

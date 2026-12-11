@@ -80,5 +80,6 @@ nearest first).
   depth tolerance: greater than 0.
 - `depth_offset`, `saddle_height`, `despawn_margin`, `bob_amount`, damages and knockbacks: 0 or
   more.
-- `tail.wind_up_time` ≥ `enemies.grunt.attack.wind_up_time`.
+- `tail.wind_up_time` ≥ `enemies.grunt.attack.wind_up_time`; `tail_by_hero.wind_up_time` 0 or
+  more, its active and recovery times greater than 0.
 - `beast_riders`: a whole number, 0 or more.

@@ -65,9 +65,10 @@ match), and the whole beast kept on screen.
     beast's feet) and the tail's `depth_tolerance`, and calls `resolve_attack` for each with the
     swing's single `hit_this_swing` list. A target in both boxes is hit once, pushed away from the
     beast on its own side. No new hit rule; one small helper `sweep_hits(...)` with tests.
-  - **Damage sets** (clarified): the tail spec carries the grunt-ridden damage and knockback; a
-    hero rider replaces them with `beast.tail_by_hero` (damage, knockback distance and time).
-    Timing, reach, height and depth tolerance are shared.
+  - **Damage sets** (clarified): the tail spec carries the grunt-ridden timing, damage and
+    knockback; a hero rider replaces them with `beast.tail_by_hero` (wind-up, active and recovery
+    times, damage, knockback distance and time). Reach, height and depth tolerance are shared.
+    (The hero's own timing was added after the T021 playtest; see below.)
   - **Team and credit**: `team` is the rider's (`Players` or `Enemies`), `by` the rider's
     `PlayerId` or `None`, so a grunt's sweep hits heroes, a hero's sweep hits enemies, the boss
     and dummies, and kills go to the riding player (FR-007). Hit-stop as for any landed blow.
@@ -241,3 +242,48 @@ match), and the whole beast kept on screen.
   playtest. If it grows, the split is after session 1's riding works: M8a "ride the beast"
   (Shift+F3 beasts only) and M8b "the beast rider" (the encounter, the look).
 - **Rationale**: Principle II.
+
+## Found while implementing
+
+- **The hero's sweep was too slow (T021, 2026-12-11).** With shared timing the hero's sweep took
+  1.2 s (0.55 + 0.15 + 0.5) against the axe's 0.36 s, and the grunt's wind-up floor kept it from
+  being retuned. The owner chose to give a hero rider its own timing in `tail_by_hero`, set to
+  0.15 / 0.12 / 0.25 s (0.52 s); the grunt rider's sweep and its floor are unchanged. Owner's
+  verdict on replaying: "much better".
+
+- **A thrown rider lands clear of the beast.** Starting the blow's slide from the saddle left a
+  thrown rider inside the beast's body (an 80 px slide from its centre, with half a body of 100 px).
+  A pure rule, `thrown_x`, now puts a thrown rider (hero or grunt) beside the beast, clear of its
+  body, on the side the blow pushes, or on the other side if that is off screen; the slide starts
+  from there. This is the spec's "lands beside the beast" (FR-004, FR-009); R5 assumed the short
+  slide would be enough.
+- **Idle beasts are not clamped to the screen.** R7 said an idle beast stays inside the current
+  screen; clamping it while the stage travels would drag a left-behind beast along and it could
+  never despawn. An idle beast never moves (the owner's answer at specify), and a rider always
+  keeps the whole beast on screen (R8), so an idle beast is always where a rider left it; only the
+  left-behind rule acts on it.
+- **The beast has no `was_hit`.** Its silhouette reuses the fighters' `Silhouette`, whose
+  `HitFlash` base connected to every parent's `was_hit` signal; it now connects only if the parent
+  has one, so the beast (which cannot be hit) never flashes.
+- **The tail's damage must be above 0.** The contract allowed a damage of 0; the tail reuses the
+  shared attack rule, which requires a damage above 0 and a knockback time above 0 whenever there
+  is a knockback distance. The contract now says so.
+- **One queue item, two nodes.** The wave queue's items became `Spawn { Enemy(kind), BeastRider }`;
+  the director seats the grunt on the beast before either enters the tree, so the pair always
+  enters together, and only the grunt is counted.
+- **F3 and Shift+F3.** As planned, `debug_spawn_grunt` is now matched exactly; the US2 and US4
+  checks confirm Shift+F3 sends no grunt and F3 sends no beast.
+- **Skipping to an encounter in checks.** F10 does nothing while an encounter is locked, so the
+  check scripts reach encounter 3 and the boss by alternating F10 with F8 until the encounter
+  wanted is locked.
+- **Check-script timing.** Grunts take turns and strike a rider while a check waits for them, so the
+  checks read the "before" health before sending an enemy, count sweep hits on training dummies
+  (which never strike back), and keep the one grunt used for kill credit beyond its own reach.
+- **Baseline (T001).** The M7 checks `us1` to `us4` passed on M7's code at the start of the
+  session. The baseline run was then broken off: a `cargo build` during it replaced the library
+  that the remaining check runs loaded. The other baselines (`us5`, M6b, M6a, the arena suite) were
+  not rerun on M7's code; they passed at M7's T052 on the same code. T037 reruns everything on M8's
+  code. Building the library while windowed checks run is a mistake to avoid.
+- **Frame rate on this machine.** A 30 s probe with two heroes in encounter 3 (its beast rider and
+  the two-player extras), F1 open and a cast held 59–61 fps; the FPS label's low reading in the
+  first second of a scene is its start-up average. The owner's measurement on the UHD 630 is T039.

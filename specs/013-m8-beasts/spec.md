@@ -31,6 +31,14 @@ as given by the owner in the `/speckit-specify` request)
   separate ones? → A: Two sets of damage and knockback, one when a grunt rides (hitting heroes)
   and one when a hero rides (hitting enemies); the timing, reach and depth tolerance are shared.
 
+### Session 2026-12-11
+
+- Q: The owner's riding playtest (T021) found the hero's sweep very slow (1.2 s against the axe's
+  0.36 s), bound by the grunt's wind-up floor. Should the hero rider's sweep get its own timing?
+  → A: Yes. A hero rider's sweep has its own wind-up, active time and recovery; only the grunt
+  rider's sweep keeps the wind-up floor. Reach and depth tolerance stay shared. This replaces the
+  shared timing in the answer above.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The beast rides in (Priority: P1)
@@ -220,8 +228,9 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
   each of tuned length; during the swing it MUST hit, once per sweep, every target of the other
   side within its tuned reach in front of and behind the beast and within its tuned depth
   tolerance, with the usual hit effects. Its damage and knockback MUST come from one of two tuned
-  sets (clarified): one when a grunt rides it, one when a hero rides it; its wind-up, active time,
-  recovery, reach and depth tolerance MUST be the same for both.
+  sets (clarified): one when a grunt rides it, one when a hero rides it; so MUST its wind-up,
+  active time and recovery (clarified 2026-12-11); its reach and depth tolerance MUST be the same
+  for both.
 - **FR-004**: Any hit that lands on an enemy rider MUST deal its damage and knock the rider off to
   land beside the beast as a grunt on foot; the beast MUST then stand idle, bobbing slowly. A
   riderless beast MUST stay where it was left and never move on its own. No enemy MUST ever mount
@@ -273,8 +282,8 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
   enemy, or a hero by player index), whether an enemy has been knocked off it, and its tail sweep
   timing.
 - **Tail sweep**: the beast's attack, described like every other attack: wind-up, active time,
-  recovery, reach in front and behind, depth tolerance (shared), and damage and knockback (one
-  set with a grunt riding, one with a hero riding).
+  recovery, reach in front and behind, depth tolerance (shared), and timing, damage and knockback
+  (one set with a grunt riding, one with a hero riding).
 - **Rider**: the fighter on a beast: the grunt it arrives with, or a hero; the rider keeps their own
   health and hurtbox.
 - **Beast tuning**: the beast's size, its walk speed ridden by its grunt and ridden by a hero, the
@@ -328,8 +337,8 @@ mounted hero; press Shift+F3; play the stage solo and in co-op; measure the fram
   add beasts.
 - **Mounting is immediate**: climbing on and off is a pose change with no tuned delay; the hero
   keeps the usual post-hit invulnerability after a knock-off.
-- **The tail sweep values** (clarified): the timing, reach and depth tolerance are one set for both
-  kinds of rider; the damage and knockback are two sets, one per kind of rider. The beast's size
+- **The tail sweep values** (clarified): the reach and depth tolerance are one set for both
+  kinds of rider; the timing, damage and knockback are two sets, one per kind of rider. The beast's size
   sets its drawn size, not a hurtbox (it has none).
 - **Score**: knocking a rider off scores nothing; defeating the rider scores as a grunt.
 - **Target hardware is the Intel UHD 630**, with the Compatibility renderer and V-Sync on.

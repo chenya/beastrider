@@ -27,6 +27,9 @@ Starting values (the owner retunes them in the playtest):
       "knockback_time": 0.3
     },
     "tail_by_hero": {
+      "wind_up_time": 0.15,
+      "active_time": 0.12,
+      "recovery_time": 0.25,
       "damage": 25,
       "knockback_distance": 140,
       "knockback_time": 0.3
@@ -63,8 +66,8 @@ Starting values (the owner retunes them in the playtest):
 | `beast.body_width`, `body_height` | The beast's drawn size and the F2 outline; its half-width bounds a mounted rider (R8). No hurtbox. |
 | `beast.grunt_speeds` | Walk speeds while a grunt rides it (and while the pair enters). |
 | `beast.hero_speeds` | Walk speeds while a hero rides it ("moves faster"). |
-| `beast.tail` | The sweep for both riders: timing, reach from the beast's feet to each side, height, depth tolerance; its damage and knockback are used when a grunt rides. |
-| `beast.tail_by_hero` | The sweep's damage and knockback when a hero rides (clarified). |
+| `beast.tail` | The sweep for both riders: reach from the beast's feet to each side, height, depth tolerance; its timing, damage and knockback are used when a grunt rides. |
+| `beast.tail_by_hero` | The sweep's timing, damage and knockback when a hero rides (clarified). |
 | `beast.mount_reach`, `mount_depth_tolerance` | How close a hero must be to mount (clarified): left-to-right from the beast's feet to the hero's feet, at most `mount_reach`; in depth, the feet at most `mount_depth_tolerance` apart. With the starting 200 px body and a reach of 120, a hero must stand within about 20 px of the beast's side. |
 | `beast.depth_offset` | How far in front of the beast (in depth) the rider's feet sit, so the rider draws on top. |
 | `beast.saddle_height` | How high the rider's drawing and drawn hurtbox are lifted. |
@@ -80,8 +83,11 @@ Starting values (the owner retunes them in the playtest):
 | `beast.grunt_speeds.*`, `hero_speeds.*` | number, greater than 0 |
 | `beast.tail.wind_up_time` | number, greater than 0 and at least `enemies.grunt.attack.wind_up_time` |
 | `beast.tail.active_time`, `recovery_time`, `reach`, `height`, `depth_tolerance` | number, greater than 0 |
-| `beast.tail.damage`, `knockback_distance`; `tail_by_hero.damage`, `knockback_distance` | number, 0 or more |
-| `beast.tail.knockback_time`, `tail_by_hero.knockback_time` | number, greater than 0 |
+| `beast.tail_by_hero.wind_up_time` | number, 0 or more (no grunt floor) |
+| `beast.tail_by_hero.active_time`, `recovery_time` | number, greater than 0 |
+| `beast.tail.damage`, `tail_by_hero.damage` | number, greater than 0 (the shared attack rule) |
+| `beast.tail.knockback_distance`, `tail_by_hero.knockback_distance` | number, 0 or more |
+| `beast.tail.knockback_time`, `tail_by_hero.knockback_time` | number, 0 or more; greater than 0 whenever its knockback distance is |
 | `beast.mount_reach`, `mount_depth_tolerance` | number, greater than 0 |
 | `beast.depth_offset`, `saddle_height`, `despawn_margin`, `bob_amount` | number, 0 or more |
 | `stage.encounters[i].waves[j].beast_riders` | integer, 0 or more; may be absent (0) |
