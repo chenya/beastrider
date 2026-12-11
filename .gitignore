@@ -41,7 +41,9 @@ Thumbs.db
 .Trash-*/
 
 # --- Art sources and check screenshots (M9a) ---
-# Only text files and the files the game needs go into git: the keeper images stay with the
-# owner, their prompts (.txt) are committed; check screenshots are for looking at, not keeping.
+# Only text files go into git: the keeper images and the painted pieces and masks cut from them
+# stay on the owner's machine; their prompts (.txt), the pieces' .import settings and pivots.txt
+# are committed. Check screenshots are for looking at, not keeping.
 art/source/*.png
+godot/art/**/*.png
 specs/*/screenshots/
