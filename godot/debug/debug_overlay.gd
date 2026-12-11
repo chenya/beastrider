@@ -16,7 +16,9 @@ extends CanvasLayer
 ## current encounter, F10 jumps to the next encounter, F11 to the boss, and F12 brings the boss one
 ## blow from its second phase (actions [code]debug_next_encounter[/code],
 ## [code]debug_skip_to_boss[/code] and [code]debug_boss_threshold[/code]). With a stage it also
-## shows a line per joined hero (M7), and F4 and F9 refill every joined hero.
+## shows a line per joined hero (M7), and F4 and F9 refill every joined hero. Shift+F3 places an
+## idle beast beside player 1 (M8, action [code]debug_spawn_beast[/code]); F3 is matched exactly, so
+## Shift+F3 sends no grunt.
 
 ## Mirrors the Rust [code]StageStatus[/code] that [method Stage.state] returns, by value.
 enum StageStatus { TRAVELLING = 0, LOCKED = 1, FINISHED = 2 }
@@ -27,6 +29,8 @@ const RELOADED_MESSAGE_SECONDS := 2.0
 const RELOADED_MESSAGE := "Tuning reloaded"
 ## The Godot group every hero is in (the Rust [code]Team::Players[/code] group).
 const PLAYERS_GROUP := &"team_players"
+## The Godot group every beast is in (the Rust [code]BEASTS_GROUP[/code], M8).
+const BEASTS_GROUP := &"beasts"
 
 ## The hero whose values the panel shows. Set in the editor.
 @export var hero: Hero
@@ -49,6 +53,7 @@ var _message_timer := Timer.new()
 var _stage_line: Label
 var _encounter_line: Label
 var _player_lines: Array[Label] = []
+var _beast_line: Label
 
 @onready var _panel: PanelContainer = $Panel
 @onready var _fps_line: Label = $Panel/Lines/FpsLine
@@ -77,6 +82,8 @@ func _ready() -> void:
 			var line := Label.new()
 			_lines.add_child(line)
 			_player_lines.append(line)
+		_beast_line = Label.new()
+		_lines.add_child(_beast_line)
 		_lines.add_child(_stage_line)
 		_lines.add_child(_encounter_line)
 	_set_shown(false)
@@ -124,7 +131,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_show_hitboxes"):
 		hitboxes.visible = not hitboxes.visible
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("debug_spawn_grunt"):
+	elif event.is_action_pressed("debug_spawn_beast", false, true):
+		_spawn_beast()
+		get_viewport().set_input_as_handled()
+	# Exact matching: an action without modifiers also matches Shift+F3 (research R10).
+	elif event.is_action_pressed("debug_spawn_grunt", false, true):
 		director.spawn_grunt()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_spawn_brute"):
@@ -172,10 +183,12 @@ func _show_stage() -> void:
 		if each == null:
 			_player_lines[index].text = "P%d: not joined" % (index + 1)
 			continue
-		_player_lines[index].text = "P%d: (%d, %d)  health %d/%d  magic %d/%d" % [
+		_player_lines[index].text = "P%d: (%d, %d)  health %d/%d  magic %d/%d%s" % [
 			index + 1, roundi(each.position.x), roundi(each.position.y),
 			roundi(each.health()), roundi(each.max_health()), each.charges(), each.max_charges(),
+			"  riding" if each.is_mounted() else "",
 		]
+	_beast_line.text = _beasts_text()
 	var status := stage.state() as StageStatus
 	var state: String = StageStatus.find_key(status).to_lower()
 	_stage_line.text = "Camera x: %d  Stage: %s" % [roundi(stage.camera_x()), state]
@@ -187,6 +200,32 @@ func _show_stage() -> void:
 	_encounter_line.text = "Encounter %d of %d %s" % [
 		current + 1, stage.encounter_count(), condition,
 	]
+
+
+# One entry per beast: who rides it, and whether an enemy has been thrown from it (M8).
+func _beasts_text() -> String:
+	var entries: Array[String] = []
+	for node: Node in get_tree().get_nodes_in_group(BEASTS_GROUP):
+		var beast := node as Beast
+		var rider := "idle"
+		if beast.is_enemy_ridden():
+			rider = "ridden by a grunt"
+		elif beast.rider_player() > 0:
+			rider = "ridden by P%d" % beast.rider_player()
+		if beast.enemy_thrown():
+			rider += ", enemy thrown"
+		entries.append(rider)
+	if entries.is_empty():
+		return "Beasts: none"
+	return "Beasts: " + "; ".join(entries)
+
+
+# Shift+F3: an idle beast beside player 1 (M8). The director (in Rust) places it; it does nothing
+# where it has no beast scene (Ashen Stand).
+func _spawn_beast() -> void:
+	var first: Hero = stage.hero(1) if stage != null else hero
+	if first != null:
+		director.spawn_beast_beside(first)
 
 
 func _spawn_dummy() -> void:

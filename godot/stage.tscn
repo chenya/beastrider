@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://debug/debug_markers.gd" id="10_xsfcc"]
 [ext_resource type="Script" path="res://debug/debug_hitboxes.gd" id="11_kht6t"]
 [ext_resource type="Shader" path="res://ui/vignette.gdshader" id="12_282u1"]
+[ext_resource type="PackedScene" path="res://world/beast.tscn" id="12_nwiv4"]
 [ext_resource type="Theme" path="res://ui/palette.tres" id="13_ole1w"]
 [ext_resource type="Script" path="res://ui/fps_label.gd" id="14_rkq2h"]
 [ext_resource type="Script" path="res://ui/health_bar.gd" id="15_a2gv8"]
@@ -312,6 +313,7 @@ vignette = NodePath("../Vignette/VignetteRect")
 grunt_scene = ExtResource("7_nwiv4")
 brute_scene = ExtResource("8_3alpg")
 potion_scene = ExtResource("9_8go55")
+beast_scene = ExtResource("12_nwiv4")
 world = NodePath("../World")
 mode = 1
 

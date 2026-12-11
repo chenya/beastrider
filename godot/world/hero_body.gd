@@ -37,6 +37,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	# Lifted to the saddle while riding a beast (M8).
+	position.y = -_hero.mount_lift()
 	_tint_rim()
 	if _fallen:
 		visible = true

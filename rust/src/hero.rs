@@ -14,12 +14,13 @@
 use godot::classes::{INode2D, Input, InputMap, Node2D, Polygon2D};
 use godot::prelude::*;
 
+use crate::beast::{self, MountCheck, MountPress, Rider, SweepView, beast_by_id, mount_candidates};
 use crate::boss::Boss;
 use crate::combat::{self, Facing};
 use crate::enemy::Enemy;
 use crate::fighter::{
     AttackAdvance, AttackPhase, AttackSpec, AttackStep, AttackTimer, Attacker, Countdown, Damage,
-    Health, Hit, Knockback, Target, Team, resolve_attack,
+    Health, Hit, Knockback, Sweep, SwingKind, Target, Team, resolve_attack, sweep_hits,
 };
 use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
@@ -29,7 +30,7 @@ use crate::player::PlayerId;
 use crate::potion::{POTIONS_GROUP, Potion, PotionKind, can_collect, potion_useful};
 use crate::run::RunTracker;
 use crate::training_dummy::{TrainingDummy, rect_size, to_rect2};
-use crate::tuning::TuningValues;
+use crate::tuning::{AttackTuning, BeastTuning, TuningValues};
 use crate::tuning_store::TuningStore;
 use crate::view;
 
@@ -82,6 +83,9 @@ pub struct Hero {
     /// The hero's own walk in its last step, in px/s after the lane clamp; zero when it did not
     /// walk. For drawing the stride; knockback is not included.
     velocity: Vector2,
+    /// The beast the hero rides (M8), beside the mode so riding combines with walking, swinging
+    /// and casting (research R2). Any blow that lands clears it first.
+    mount: Option<InstanceId>,
     base: Base<Node2D>,
 }
 
@@ -203,17 +207,50 @@ struct Swing {
     queued: bool,
     /// Targets this swing has hit, so each is hit at most once per swing.
     hit_this_swing: Vec<InstanceId>,
+    /// The axe, or the beast's tail while riding; fixed at the start.
+    kind: SwingKind,
 }
 
 impl Swing {
-    /// A new swing with `spec`.
-    fn new(spec: AttackSpec) -> Self {
+    /// A new swing of `kind` with `spec`.
+    fn new(kind: SwingKind, spec: AttackSpec) -> Self {
         Self {
             timer: AttackTimer::new(spec),
             queued: false,
             hit_this_swing: Vec::new(),
+            kind,
         }
     }
+}
+
+/// The swing a hero starts: the axe on foot, the beast's tail sweep while mounted, with the hero
+/// rider's damage set (research R3, clarified). A swing queued in a sweep's recovery is started
+/// the same way, so a rider never swings the axe.
+fn swing_for(mounted: bool, axe: &AttackTuning, beast: &BeastTuning) -> (SwingKind, AttackSpec) {
+    if mounted {
+        (SwingKind::Tail, beast::tail_spec(beast, Team::Players))
+    } else {
+        (SwingKind::Weapon, AttackSpec::from_tuning(axe))
+    }
+}
+
+/// The hero's walk speeds: its own on foot, the beast's hero speeds while mounted.
+fn walk_speeds(own: Speeds, beast: &BeastTuning, mounted: bool) -> Speeds {
+    if mounted {
+        let ride = beast.hero_speeds();
+        Speeds {
+            horizontal: ride.horizontal_speed(),
+            vertical: ride.vertical_speed(),
+        }
+    } else {
+        own
+    }
+}
+
+/// Whether a blow lands on a hero: not while fallen, blinking after a blow, or casting. Only a
+/// blow that lands throws a rider off, so a cast never loses the beast (FR-009).
+fn blow_lands(dead: bool, invulnerable: bool, casting: bool) -> bool {
+    !(dead || invulnerable || casting)
 }
 
 /// One cast under way.
@@ -271,6 +308,7 @@ struct PlayerActions {
     down: StringName,
     attack: StringName,
     magic: StringName,
+    mount: StringName,
 }
 
 impl PlayerActions {
@@ -295,6 +333,7 @@ impl PlayerActions {
             down: name("down")?,
             attack: name("attack")?,
             magic: name("magic")?,
+            mount: name("mount")?,
         })
     }
 }
@@ -317,6 +356,7 @@ impl INode2D for Hero {
             magic: None,
             magic_pressed: false,
             velocity: Vector2::ZERO,
+            mount: None,
             base,
         }
     }
@@ -358,6 +398,8 @@ impl INode2D for Hero {
         let playing = setup.run.bind().is_playing();
         let attack_pressed =
             playing && Input::singleton().is_action_just_pressed(&setup.actions.attack);
+        let mount_pressed =
+            playing && Input::singleton().is_action_just_pressed(&setup.actions.mount);
         let magic_pressed = std::mem::take(&mut self.magic_pressed) && playing;
         let delta = delta as f32;
         self.velocity = Vector2::ZERO;
@@ -372,6 +414,10 @@ impl INode2D for Hero {
             None => self.magic = Some(MagicMeter::new(max_charges)),
         }
         self.invulnerable.tick(delta);
+        self.check_mount();
+        if mount_pressed {
+            self.press_mount(&values);
+        }
         if magic_pressed && can_cast(&self.mode) {
             self.try_cast(&values);
         }
@@ -403,6 +449,7 @@ impl INode2D for Hero {
             }
             HeroMode::Dead => HeroMode::Dead,
         };
+        self.carry_beast(&values);
         if !self.is_dead() {
             self.collect_potions(&values);
         }
@@ -727,8 +774,31 @@ impl Hero {
     /// rectangle while there is no tuning. For the debug hitbox drawing.
     #[func]
     pub fn hurtbox(&self) -> Rect2 {
-        self.hurtbox_rect()
-            .map_or_else(Rect2::default, |hurt| to_rect2(&hurt))
+        // Drawn lifted to the saddle while riding; the hit rules compare left-right overlap and
+        // feet depth, so the lift changes no hit (research R2).
+        let lift = Vector2::new(0.0, -self.mount_lift());
+        self.hurtbox_rect().map_or_else(Rect2::default, |hurt| {
+            let rect = to_rect2(&hurt);
+            Rect2::new(rect.position + lift, rect.size)
+        })
+    }
+
+    /// Whether the hero rides a beast (M8).
+    #[func]
+    pub fn is_mounted(&self) -> bool {
+        self.mount.is_some()
+    }
+
+    /// How far the hero's drawing is lifted: `beast.saddle_height` while riding, else 0.
+    #[func]
+    pub fn mount_lift(&self) -> f32 {
+        if self.mount.is_none() {
+            return 0.0;
+        }
+        self.setup
+            .as_ref()
+            .and_then(|setup| setup.tuning.bind().values())
+            .map_or(0.0, |values| values.beast().saddle_height())
     }
 
     /// The tuned size of the hero's hurtbox (`hero.hurtbox_width` by `hurtbox_height`), for
@@ -744,11 +814,17 @@ impl Hero {
     #[func]
     pub fn attack_box(&self) -> Rect2 {
         match &self.mode {
-            HeroMode::Attacking(swing) => match swing.timer.phase() {
-                AttackPhase::Active => self
+            HeroMode::Attacking(swing) => match (swing.timer.phase(), swing.kind) {
+                (AttackPhase::Active, SwingKind::Weapon) => self
                     .attacker(&swing.timer.spec(), 0.0)
                     .map_or_else(Rect2::default, |a| to_rect2(&a.attack_box())),
-                AttackPhase::WindUp | AttackPhase::Recovery => Rect2::default(),
+                (AttackPhase::Active, SwingKind::Tail) => self
+                    .setup
+                    .as_ref()
+                    .and_then(|setup| setup.tuning.bind().values())
+                    .and_then(|values| self.sweep(&swing.timer.spec(), &values))
+                    .map_or_else(Rect2::default, |sweep| to_rect2(&sweep.reach_box())),
+                (AttackPhase::WindUp | AttackPhase::Recovery, _) => Rect2::default(),
             },
             HeroMode::Free | HeroMode::HitStun(_) | HeroMode::Casting(_) | HeroMode::Dead => {
                 Rect2::default()
@@ -844,9 +920,16 @@ impl Hero {
     /// starts and `was_hit` is emitted; a surviving hero is stunned (any swing is cancelled) and
     /// becomes invulnerable for a while; a killed hero falls and the run ends.
     pub fn take_hit(&mut self, hit: &Hit<InstanceId>) {
-        if self.is_dead() || self.invulnerable.is_running() || self.is_casting() {
+        if !blow_lands(
+            self.is_dead(),
+            self.invulnerable.is_running(),
+            self.is_casting(),
+        ) {
             return;
         }
+        // A blow that lands throws a rider off before anything else, beside the beast on the side
+        // the blow pushes (FR-009, research R5); the slide starts from there.
+        self.throw_off(hit.direction);
         let Some(setup) = &self.setup else {
             return;
         };
@@ -883,9 +966,14 @@ impl Hero {
         }
     }
 
-    /// A new swing with the current attack values.
+    /// A new swing with the current values: the axe, or the tail sweep while mounted.
     fn new_swing(&self, values: &TuningValues) -> Swing {
-        Swing::new(AttackSpec::from_tuning(&values.hero().attack()))
+        let (kind, spec) = swing_for(
+            self.mount.is_some(),
+            &values.hero().attack(),
+            &values.beast(),
+        );
+        Swing::new(kind, spec)
     }
 
     /// Walks one tick, as in M1, and turns towards any horizontal input.
@@ -901,16 +989,25 @@ impl Hero {
             &actions.down,
         );
         let hero = values.hero();
-        let speeds = Speeds {
-            horizontal: hero.horizontal_speed(),
-            vertical: hero.vertical_speed(),
-        };
+        let mounted = self.mount.is_some();
+        let speeds = walk_speeds(
+            Speeds {
+                horizontal: hero.horizontal_speed(),
+                vertical: hero.vertical_speed(),
+            },
+            &values.beast(),
+            mounted,
+        );
         let span = view::current_span(&self.base());
-        let limits = Limits {
-            min_x: span.left + setup.half_width,
-            max_x: (span.right - setup.half_width).max(span.left + setup.half_width),
-            min_y: values.lane_top(),
-            max_y: values.lane_bottom(),
+        let limits = if mounted {
+            self.ride_limits(values)
+        } else {
+            Limits {
+                min_x: span.left + setup.half_width,
+                max_x: (span.right - setup.half_width).max(span.left + setup.half_width),
+                min_y: values.lane_top(),
+                max_y: values.lane_bottom(),
+            }
         };
         let position = self.base().get_position();
         let (x, y) = movement::step(
@@ -979,7 +1076,12 @@ impl Hero {
         }
         let AttackAdvance { step, was_active } = swing.timer.advance(delta);
         if was_active {
-            self.land_blow(&swing.timer.spec(), values, &mut swing.hit_this_swing);
+            self.land_blow(
+                &swing.timer.spec(),
+                values,
+                &mut swing.hit_this_swing,
+                swing.kind,
+            );
         }
         match step {
             AttackStep::Continue => HeroMode::Attacking(swing),
@@ -995,14 +1097,25 @@ impl Hero {
         spec: &AttackSpec,
         values: &TuningValues,
         hit_this_swing: &mut Vec<InstanceId>,
+        kind: SwingKind,
     ) {
-        let Some(attacker) = self.attacker(spec, values.depth_tolerance()) else {
-            return;
-        };
         let mut enemies = FighterRef::in_team(&self.base().get_tree(), Team::Enemies);
         let targets: Vec<Target<InstanceId>> =
             enemies.iter().filter_map(FighterRef::target).collect();
-        let hits = resolve_attack(&attacker, &targets, hit_this_swing);
+        let hits = match kind {
+            SwingKind::Weapon => {
+                let Some(attacker) = self.attacker(spec, values.depth_tolerance()) else {
+                    return;
+                };
+                resolve_attack(&attacker, &targets, hit_this_swing)
+            }
+            SwingKind::Tail => {
+                let Some(sweep) = self.sweep(spec, values) else {
+                    return;
+                };
+                sweep_hits(&sweep, &targets, hit_this_swing)
+            }
+        };
         if hits.is_empty() {
             return;
         }
@@ -1019,6 +1132,153 @@ impl Hero {
         {
             setup.hit_stop.clone().bind_mut().freeze(freeze);
         }
+    }
+
+    /// Drops the mount if its beast no longer exists.
+    fn check_mount(&mut self) {
+        if let Some(id) = self.mount
+            && beast_by_id(id).is_none()
+        {
+            self.mount = None;
+        }
+    }
+
+    /// A mount press (research R4): mounts the nearest idle beast in reach, climbs down beside the
+    /// beast ridden now, or does nothing, by [`beast::mount_check`]. Heroes step in player order,
+    /// and the first to mount makes the beast ridden, so player 1 wins a press on the same frame.
+    fn press_mount(&mut self, values: &TuningValues) {
+        let Some((player, half_width)) = self.setup.as_ref().map(|s| (s.player, s.half_width))
+        else {
+            return;
+        };
+        let position = self.base().get_position();
+        let press = MountPress {
+            feet: (position.x, position.y),
+            free: matches!(self.mode, HeroMode::Free),
+            mounted: self.mount.is_some(),
+            // Only called during running play, after the freeze checks.
+            running: true,
+        };
+        let beast_values = values.beast();
+        let candidates = mount_candidates(&self.base().get_tree());
+        match beast::mount_check(
+            press,
+            &candidates,
+            beast_values.mount_reach(),
+            beast_values.mount_depth_tolerance(),
+        ) {
+            MountCheck::Mount(id) => {
+                let Some(mut ridden) = beast_by_id(id) else {
+                    return;
+                };
+                if !ridden.bind_mut().take_rider(Rider::Player(player)) {
+                    return;
+                }
+                self.mount = Some(id);
+                self.knockback = None;
+                let limits = self.ride_limits(values);
+                let feet =
+                    beast::saddle_feet(ridden.bind().feet(), beast_values.depth_offset(), limits);
+                self.base_mut().set_position(Vector2::new(feet.0, feet.1));
+            }
+            MountCheck::Dismount => {
+                if let Some(ridden) = self.mount.and_then(beast_by_id) {
+                    let (x, y) = ridden.bind().feet();
+                    let span = view::current_span(&self.base());
+                    let landing = beast::dismount_x(x, beast_values.half_width(), half_width, span);
+                    let depth = y.clamp(values.lane_top(), values.lane_bottom());
+                    self.base_mut().set_position(Vector2::new(landing, depth));
+                }
+                self.dismount();
+            }
+            MountCheck::Nothing => {}
+        }
+    }
+
+    /// Thrown off the beast ridden, if any, by a blow pushing `direction`: lands beside it, clear
+    /// of its body (see [`beast::thrown_x`]), and leaves it idle.
+    fn throw_off(&mut self, direction: f32) {
+        let Some(ridden) = self.mount.and_then(beast_by_id) else {
+            self.mount = None;
+            return;
+        };
+        let values = self
+            .setup
+            .as_ref()
+            .and_then(|setup| setup.tuning.bind().values());
+        if let (Some(values), Some(half_width)) =
+            (values, self.setup.as_ref().map(|s| s.half_width))
+        {
+            let (x, y) = ridden.bind().feet();
+            let landing = beast::thrown_x(
+                x,
+                values.beast().half_width(),
+                half_width,
+                direction,
+                view::current_span(&self.base()),
+            );
+            let depth = y.clamp(values.lane_top(), values.lane_bottom());
+            self.base_mut().set_position(Vector2::new(landing, depth));
+        }
+        self.dismount();
+    }
+
+    /// Leaves the beast ridden, if any, idle where it stands.
+    fn dismount(&mut self) {
+        if let Some(mut ridden) = self.mount.take().and_then(beast_by_id) {
+            ridden.bind_mut().throw_rider();
+        }
+    }
+
+    /// Carries the beast ridden, if any, to just behind the hero's feet, facing and moving with the
+    /// hero and showing its sweep (research R2).
+    fn carry_beast(&mut self, values: &TuningValues) {
+        let Some(id) = self.mount else {
+            return;
+        };
+        let Some(mut ridden) = beast_by_id(id) else {
+            self.mount = None;
+            return;
+        };
+        let position = self.base().get_position();
+        let feet = beast::beast_feet((position.x, position.y), values.beast().depth_offset());
+        let sweep = match &self.mode {
+            HeroMode::Attacking(swing) => match swing.kind {
+                SwingKind::Tail => Some(SweepView {
+                    phase: swing.timer.phase(),
+                    progress: swing.timer.progress(),
+                }),
+                SwingKind::Weapon => None,
+            },
+            HeroMode::Free | HeroMode::HitStun(_) | HeroMode::Casting(_) | HeroMode::Dead => None,
+        };
+        ridden
+            .bind_mut()
+            .carry(feet, self.facing, self.velocity, sweep);
+    }
+
+    /// The box the hero's feet must stay in while riding: the whole beast on screen (research R8).
+    fn ride_limits(&self, values: &TuningValues) -> Limits {
+        let beast_values = values.beast();
+        beast::ride_limits(
+            view::current_span(&self.base()),
+            beast_values.half_width(),
+            values.lane_top(),
+            values.lane_bottom(),
+            beast_values.depth_offset(),
+        )
+    }
+
+    /// The hero's tail sweep with `spec`, from the beast's feet; `None` before set-up.
+    fn sweep(&self, spec: &AttackSpec, values: &TuningValues) -> Option<Sweep> {
+        let position = self.base().get_position();
+        Some(Sweep {
+            team: Team::Players,
+            origin: beast::beast_feet((position.x, position.y), values.beast().depth_offset()),
+            spec: *spec,
+            depth_tolerance: values.beast().tail_depth_tolerance(),
+            by: Some(self.setup.as_ref()?.player),
+        })
     }
 
     /// The hero as an attacker with `spec`, from its current position and facing.
@@ -1158,18 +1418,21 @@ mod tests {
 
     #[test]
     fn a_cast_starts_from_walking_a_swing_or_a_stun_but_not_while_casting_or_fallen() {
-        let swing = Swing::new(AttackSpec {
-            wind_up: 0.07,
-            active: 0.09,
-            recovery: 0.2,
-            reach: 65.0,
-            height: 55.0,
-            damage: 9.0,
-            knockback: KnockbackSpec {
-                distance: 50.0,
-                time: 0.15,
+        let swing = Swing::new(
+            SwingKind::Weapon,
+            AttackSpec {
+                wind_up: 0.07,
+                active: 0.09,
+                recovery: 0.2,
+                reach: 65.0,
+                height: 55.0,
+                damage: 9.0,
+                knockback: KnockbackSpec {
+                    distance: 50.0,
+                    time: 0.15,
+                },
             },
-        });
+        );
         let cast = Cast {
             timer: Countdown::new(0.5),
             length: 0.5,
@@ -1187,18 +1450,21 @@ mod tests {
     }
 
     fn test_swing() -> Swing {
-        Swing::new(AttackSpec {
-            wind_up: 0.1,
-            active: 0.2,
-            recovery: 0.4,
-            reach: 65.0,
-            height: 55.0,
-            damage: 9.0,
-            knockback: KnockbackSpec {
-                distance: 50.0,
-                time: 0.15,
+        Swing::new(
+            SwingKind::Weapon,
+            AttackSpec {
+                wind_up: 0.1,
+                active: 0.2,
+                recovery: 0.4,
+                reach: 65.0,
+                height: 55.0,
+                damage: 9.0,
+                knockback: KnockbackSpec {
+                    distance: 50.0,
+                    time: 0.15,
+                },
             },
-        })
+        )
     }
 
     #[test]
@@ -1296,5 +1562,66 @@ mod tests {
         assert_eq!(revived_health(0.5, 100.0), 50.0);
         assert_eq!(revived_health(0.001, 100.0), 1.0);
         assert_eq!(revived_health(1.0, 100.0), 100.0);
+    }
+
+    // --- Riding a beast (M8). ---
+
+    fn beast_values() -> BeastTuning {
+        BeastTuning::for_tests(AttackTuning::for_tests((0.6, 0.15, 0.5), 140.0, 12.0))
+    }
+
+    fn axe() -> AttackTuning {
+        AttackTuning::for_tests((0.08, 0.1, 0.18), 70.0, 10.0)
+    }
+
+    #[test]
+    fn the_ridden_speeds_apply_only_while_mounted() {
+        let own = Speeds {
+            horizontal: 250.0,
+            vertical: 150.0,
+        };
+        assert_eq!(walk_speeds(own, &beast_values(), false), own);
+        let riding = walk_speeds(own, &beast_values(), true);
+        assert_eq!((riding.horizontal, riding.vertical), (300.0, 150.0));
+    }
+
+    #[test]
+    fn a_mounted_attack_is_a_tail_sweep_with_the_hero_riders_damage_and_timing() {
+        let (kind, spec) = swing_for(true, &axe(), &beast_values());
+        assert_eq!(kind, SwingKind::Tail);
+        assert_eq!(spec.damage, 30.0);
+        assert_eq!(spec.knockback.distance, 90.0);
+        assert_eq!(
+            (spec.wind_up, spec.active, spec.recovery),
+            (0.15, 0.12, 0.25)
+        );
+        assert_eq!(spec.reach, 140.0);
+    }
+
+    #[test]
+    fn a_swing_on_foot_stays_the_axe() {
+        let (kind, spec) = swing_for(false, &axe(), &beast_values());
+        assert_eq!(kind, SwingKind::Weapon);
+        assert_eq!(spec.damage, 10.0);
+        assert_eq!(spec.reach, 70.0);
+    }
+
+    #[test]
+    fn an_attack_queued_in_a_sweeps_recovery_starts_another_sweep() {
+        // A queued swing is started by the same rule as a fresh one, from the mount at that
+        // moment: still mounted, so a sweep, never the axe.
+        let mut sweep = Swing::new(SwingKind::Tail, swing_for(true, &axe(), &beast_values()).1);
+        sweep.queued = true;
+        let (next, _) = swing_for(true, &axe(), &beast_values());
+        assert_eq!(next, SwingKind::Tail);
+        assert_eq!(sweep.kind, SwingKind::Tail);
+    }
+
+    #[test]
+    fn only_a_blow_that_lands_throws_a_rider_so_a_cast_keeps_the_beast() {
+        assert!(blow_lands(false, false, false));
+        assert!(!blow_lands(false, false, true), "casting: no blow lands");
+        assert!(!blow_lands(false, true, false), "blinking after a blow");
+        assert!(!blow_lands(true, false, false), "fallen");
     }
 }

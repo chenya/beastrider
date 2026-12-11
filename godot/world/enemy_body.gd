@@ -1,7 +1,8 @@
 extends Silhouette
 ## An enemy's body, for every kind: a silhouette with an ember rim that flares while the enemy
 ## winds up, so its attack can be seen coming; it flashes when hit, lies flattened while the spell
-## has knocked it down, and fades out when the enemy dies.
+## has knocked it down, and fades out when the enemy dies. Riding a beast (M8), it is lifted to the
+## saddle, and its rim flares with the beast's through the sweep's wind-up.
 ##
 ## Attached to the enemy's [code]Body[/code], never to the enemy itself (a script there would
 ## replace the Rust class's own [code]ready[/code]). Presentation only: it reads
@@ -18,6 +19,12 @@ func _ready() -> void:
 	super._ready()
 	_enemy = get_parent() as Enemy
 	_enemy.died.connect(_on_died)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	# Lifted to the saddle while riding a beast (M8).
+	position.y = -_enemy.mount_lift()
 
 
 func _rim_flared() -> bool:

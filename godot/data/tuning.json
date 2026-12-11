@@ -219,6 +219,37 @@
     "boss_health_multiplier": 1.5,
     "revive_health_share": 0.5
   },
+  "beast": {
+    "body_width": 200,
+    "body_height": 150,
+    "grunt_speeds": { "horizontal_speed": 170, "vertical_speed": 100 },
+    "hero_speeds": { "horizontal_speed": 380, "vertical_speed": 220 },
+    "tail": {
+      "wind_up_time": 0.55,
+      "active_time": 0.15,
+      "recovery_time": 0.5,
+      "reach": 150,
+      "height": 90,
+      "depth_tolerance": 24,
+      "damage": 20,
+      "knockback_distance": 120,
+      "knockback_time": 0.3
+    },
+    "tail_by_hero": {
+      "wind_up_time": 0.15,
+      "active_time": 0.12,
+      "recovery_time": 0.25,
+      "damage": 25,
+      "knockback_distance": 140,
+      "knockback_time": 0.3
+    },
+    "mount_reach": 120,
+    "mount_depth_tolerance": 30,
+    "depth_offset": 2,
+    "saddle_height": 70,
+    "despawn_margin": 64,
+    "bob_amount": 4
+  },
   "stage": {
     "stage_length": 5760,
     "camera_lead": 560,
@@ -228,7 +259,7 @@
     "encounters": [
       { "x": 640, "waves": [ { "grunts": 2, "brutes": 0 }, { "grunts": 3, "brutes": 0 } ] },
       { "x": 1920, "waves": [ { "grunts": 3, "brutes": 0 }, { "grunts": 3, "brutes": 1 } ] },
-      { "x": 3200, "waves": [ { "grunts": 4, "brutes": 0 }, { "grunts": 3, "brutes": 1 }, { "grunts": 4, "brutes": 1 } ] },
+      { "x": 3200, "waves": [ { "grunts": 4, "brutes": 0, "beast_riders": 1 }, { "grunts": 3, "brutes": 1 }, { "grunts": 4, "brutes": 1 } ] },
       { "x": 4480, "kind": "boss" }
     ]
   }
