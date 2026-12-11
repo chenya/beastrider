@@ -1,0 +1,60 @@
+{
+  "scene": "res://world/hero.tscn",
+  "art": "res://art/hero",
+  "prefix": "hero",
+  "authored_height": 96,
+  "hip_key_track": "Shape/Hips:position",
+  "hip_reference": "leg_near",
+  "remove": [
+    "Shape/Hips/Torso/Cape",
+    "Shape/Hips/Torso/TorsoPiece",
+    "Shape/Hips/Torso/Head/Helm",
+    "Shape/Hips/Torso/Head/HornBack",
+    "Shape/Hips/Torso/Head/HornFront",
+    "Shape/Hips/Torso/ArmFront/ForearmFront/Axe/AxeHaft",
+    "Shape/Hips/Torso/ArmFront/ForearmFront/Axe/AxeHead"
+  ],
+  "draw_order": {
+    "Shape/Hips": ["LegBack", "LegFront", "Torso"],
+    "Shape/Hips/Torso": ["ArmBack", "Art", "Head", "ArmFront"],
+    "Shape/Hips/Torso/ArmFront": ["Art", "ForearmFront"],
+    "Shape/Hips/Torso/ArmFront/ForearmFront": ["Axe", "Art"]
+  },
+  "pieces": {
+    "torso": {
+      "pivot": "Shape/Hips/Torso", "parent": null, "rest_direction": [0, -1], "rest_length": 40
+    },
+    "leg_far": {
+      "pivot": "Shape/Hips/LegBack", "parent": "torso", "copy_of": "leg_near",
+      "rest_direction": [0, 1], "rest_length": 42
+    },
+    "leg_near": {
+      "pivot": "Shape/Hips/LegFront", "parent": "torso", "rest_direction": [0, 1],
+      "rest_length": 42
+    },
+    "head": {
+      "pivot": "Shape/Hips/Torso/Head", "parent": "torso", "rest_direction": [0, -1],
+      "rest_length": 14
+    },
+    "arm_upper_near": {
+      "pivot": "Shape/Hips/Torso/ArmFront", "parent": "torso", "rest_direction": [0, 1],
+      "rest_length": 17
+    },
+    "arm_lower_near": {
+      "pivot": "Shape/Hips/Torso/ArmFront/ForearmFront", "parent": "arm_upper_near",
+      "rest_direction": [0, 1], "rest_length": 16
+    },
+    "axe": {
+      "pivot": "Shape/Hips/Torso/ArmFront/ForearmFront/Axe", "parent": "arm_lower_near",
+      "rest_direction": [0, -1], "rest_length": 58
+    },
+    "arm_upper_far": {
+      "pivot": "Shape/Hips/Torso/ArmBack", "parent": "torso", "copy_of": "arm_upper_near",
+      "rest_direction": [0, 1], "rest_length": 17
+    },
+    "arm_lower_far": {
+      "pivot": "Shape/Hips/Torso/ArmBack/ForearmBack", "parent": "arm_upper_far",
+      "copy_of": "arm_lower_near", "rest_direction": [0, 1], "rest_length": 16
+    }
+  }
+}
