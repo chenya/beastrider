@@ -314,7 +314,7 @@ the playtest says stealing the beast is a reward.
   path names a single hero (grep for `ONE` and `TWO` outside `player.rs`, ties and tests).
 - [X] T043 [P] A "Found while implementing" section in `research.md`; `docs/assets-log.md`
   unchanged (shapes made in the project) unless something was added.
-- [ ] T044 Update `docs/project-brief.md` and the live brief (M8 done, the playtest verdict, what
+- [X] T044 Update `docs/project-brief.md` and the live brief (M8 done, the playtest verdict, what
   comes next) after the merge; commit by logical change.
 
 ---
