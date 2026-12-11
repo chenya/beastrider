@@ -298,11 +298,12 @@ the playtest says stealing the beast is a reward.
 - [X] T040 [US4] Release export: runs cleanly; the beast plays normally; Shift+F3 and F1–F12 do
   nothing (owner presses them).
   - Passed by the owner 2026-12-11; one exit-time leak warning in five starts (`research.md`).
-- [ ] T041 [US4] (owner) Playtest (quickstart 16): the stage solo and in co-op from the start;
+- [X] T041 [US4] (owner) Playtest (quickstart 16): the stage solo and in co-op from the start;
   stealing the beast feels like a reward and the sweep satisfying. If not, find what felt like a
   chore, retune the `beast` values and repeat; record each pass and the verdict in `research.md`.
   The grunt rider's wind-up may not be shorter than the grunt's; the hero rider's sweep has its own
   timing in `tail_by_hero` (added 2026-12-11 after T021 found it too slow).
+  - Passed by the owner 2026-12-11, solo and in co-op, after the T021 sweep retune (`research.md`).
 
 ---
 
@@ -370,10 +371,11 @@ the playtest says stealing the beast is a reward.
   hide a fault: M6a's `check_us2` now counts encounter 3's beast rider as the grunt it is (12, not
   11), and M5b's `check_m5b_t029` now expects five rim samples per clip of the hero's library (55
   with `ride` and `lean`, not a fixed 45); every sample keeps its rim on its piece (worst 0.000).
-- T040: the release export is rebuilt and starts cleanly; the owner's Shift+F3 and F1–F12 presses
-  and riding in the release build remain.
-- T042: `cargo fmt --check`, `cargo clippy` 0 warnings, `cargo test` 294 passed; the GDScript
-  language server reports 0 problems in every changed script; the only beast numbers in code are
-  drawing constants (the tail's and legs' angles, the steps per pixel), like the hero's keyframes;
+- T040: the release export is rebuilt and starts cleanly; the owner passed the Shift+F3 and
+  F1–F12 presses and riding in the release build.
+- T042: `cargo fmt --check`, `cargo clippy` 0 warnings, `cargo test` 294 passed (295 after the
+  hero rider's own sweep timing); the GDScript language server reports 0 problems in every
+  changed script; the only beast numbers in code are drawing constants (the tail's and legs'
+  angles, the steps per pixel), like the hero's keyframes;
   the idle bob breathes at `animation.breath_rate`.
 

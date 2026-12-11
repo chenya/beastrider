@@ -292,3 +292,5 @@ match), and the whole beast kept on screen.
   One of them printed "1 ObjectDB instance was leaked at exit" on its forced quit; the other four,
   one verbose, did not, so it looks like a quit-timing artifact, not confirmed. The owner passed
   the presses: Shift+F3 and F1–F12 do nothing, and the beast plays normally.
+- **Playtest (T041, 2026-12-11).** One pass, solo and in co-op, on the tuning after T021's sweep
+  retune (the hero rider's sweep at 0.52 s). The owner's verdict: passed; no further retune.
