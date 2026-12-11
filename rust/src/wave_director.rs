@@ -14,6 +14,7 @@ use std::collections::VecDeque;
 use godot::classes::{INode, Node, Node2D, PackedScene, RandomNumberGenerator};
 use godot::prelude::*;
 
+use crate::beast::{self, Beast, Rider};
 use crate::combat::Facing;
 use crate::crowd::{AttackTokens, TurnRequest, separate};
 use crate::enemy::{Enemy, EnemyKind};
@@ -62,14 +63,27 @@ pub fn composition(number: u32, waves: &WaveTuning) -> WaveSpec {
             .grunts
             .saturating_add(past.saturating_mul(waves.extra_grunts_per_wave())),
         brutes: last.brutes.saturating_add(extra_brutes),
+        // The endless waves past the list never bring beasts.
+        beast_riders: 0,
     }
 }
 
 /// The order a wave's enemies enter: its grunts, with its brutes spread evenly through them (brute
 /// `i` of `b` at index `round((i + 1) · t / (b + 1)) − 1`), so the brutes neither all come at once
 /// nor all come last.
-pub fn spawn_queue(spec: WaveSpec) -> Vec<EnemyKind> {
-    let total = spec.total() as usize;
+pub fn spawn_queue(spec: WaveSpec) -> Vec<Spawn> {
+    let mut queue: Vec<Spawn> = enemy_queue(spec).into_iter().map(Spawn::Enemy).collect();
+    // Beast riders enter after the wave's first enemy (research R6), so the pair is seen arriving.
+    let at = queue.len().min(1);
+    for _ in 0..spec.beast_riders {
+        queue.insert(at, Spawn::BeastRider);
+    }
+    queue
+}
+
+/// The grunts and brutes of `spec` in the order they enter (see [`spawn_queue`]).
+fn enemy_queue(spec: WaveSpec) -> Vec<EnemyKind> {
+    let total = (spec.grunts + spec.brutes) as usize;
     let mut queue = vec![EnemyKind::Grunt; total];
     let brutes = spec.brutes as usize;
     for i in 0..brutes {
@@ -112,13 +126,22 @@ pub enum WaveMode {
     Finite = 1,
 }
 
+/// One arrival in a wave's queue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Spawn {
+    /// A grunt or a brute on foot.
+    Enemy(EnemyKind),
+    /// A grunt riding a beast (M8): one enemy in the wave's count, the beast never.
+    BeastRider,
+}
+
 /// What one tick of [`WaveProgress::tick`] asks the director to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaveEvent {
     /// Nothing.
     None,
-    /// Add one enemy of this kind.
-    Spawn(EnemyKind),
+    /// Add this arrival.
+    Spawn(Spawn),
     /// The wave with this number was cleared; its breather starts.
     Cleared(u32),
     /// The banner of the wave with this number starts.
@@ -155,6 +178,8 @@ impl WaveExtras {
         WaveSpec {
             grunts: spec.grunts.saturating_add(self.grunts),
             brutes: spec.brutes.saturating_add(u32::from(extra_brute)),
+            // Two players get no extra beasts (research R6).
+            beast_riders: spec.beast_riders,
         }
     }
 }
@@ -181,7 +206,7 @@ pub fn token_capacity(pool: u32, players: usize, coop: &CoopTuning) -> u32 {
 pub struct WaveProgress {
     number: u32,
     state: WaveState,
-    queue: VecDeque<EnemyKind>,
+    queue: VecDeque<Spawn>,
     spawn_timer: Countdown,
     /// Whether the current banner's start is still to be reported (wave 1, on the first ready
     /// tick).
@@ -216,10 +241,7 @@ impl WaveProgress {
 
     /// [`finite`](Self::finite) with `extras` added to every wave, wave 1 included.
     pub fn finite_with(list: Vec<WaveSpec>, waves: &WaveTuning, extras: WaveExtras) -> Self {
-        let first = list.first().copied().unwrap_or(WaveSpec {
-            grunts: 0,
-            brutes: 0,
-        });
+        let first = list.first().copied().unwrap_or(WaveSpec::new(0, 0));
         Self {
             number: 1,
             state: WaveState::Banner(Countdown::new(waves.banner_time())),
@@ -271,10 +293,7 @@ impl WaveProgress {
             Some(list) => list
                 .get(number.max(1) as usize - 1)
                 .copied()
-                .unwrap_or(WaveSpec {
-                    grunts: 0,
-                    brutes: 0,
-                }),
+                .unwrap_or(WaveSpec::new(0, 0)),
             None => composition(number, waves),
         }
     }
@@ -298,7 +317,7 @@ impl WaveProgress {
 
     /// The enemies still to enter in this wave, in order.
     #[cfg(test)]
-    pub fn queued(&self) -> Vec<EnemyKind> {
+    pub fn queued(&self) -> Vec<Spawn> {
         self.queue.iter().copied().collect()
     }
 
@@ -368,7 +387,7 @@ impl WaveProgress {
     /// F3 or F7: one more enemy of `kind` joins the current wave, first in its queue. During a
     /// breather, the wave is fought again until it is cleared.
     pub fn push_front(&mut self, kind: EnemyKind) {
-        self.queue.push_front(kind);
+        self.queue.push_front(Spawn::Enemy(kind));
         self.spawn_timer = Countdown::new(0.0);
         match self.state {
             WaveState::Breather(_) => self.state = WaveState::Fighting,
@@ -411,6 +430,10 @@ pub struct WaveDirector {
     /// the editor.
     #[export]
     potion_scene: Option<Gd<PackedScene>>,
+    /// The beast scene (`res://world/beast.tscn`, M8); empty where there are no beasts (Ashen
+    /// Stand). Set in the editor.
+    #[export]
+    beast_scene: Option<Gd<PackedScene>>,
     /// The Y-sorted node enemies and potions are added to, before the hero. Set in the editor.
     #[export]
     world: Option<Gd<Node2D>>,
@@ -440,6 +463,7 @@ impl INode for WaveDirector {
         Self {
             grunt_scene: None,
             brute_scene: None,
+            beast_scene: None,
             potion_scene: None,
             world: None,
             mode: WaveMode::Endless,
@@ -577,6 +601,12 @@ impl WaveDirector {
         self.spawn_now(EnemyKind::Brute);
     }
 
+    /// Shift+F3 (debug, M8): an idle beast beside `hero` (see `place_beast_beside`).
+    #[func]
+    pub fn spawn_beast_beside(&mut self, hero: Gd<Hero>) {
+        self.place_beast_beside(&hero);
+    }
+
     /// F8: every enemy is removed with no points or kills (freed directly, never through a hit),
     /// the queue is emptied, and the next wave's banner starts at once. Nothing at Game Over.
     #[func]
@@ -600,6 +630,39 @@ impl WaveDirector {
 }
 
 impl WaveDirector {
+    /// Shift+F3 (debug): an idle beast beside `hero`, on the side with more room, inside the
+    /// screen and the lane (FR-014). Nothing without a beast scene (Ashen Stand) or before tuning.
+    pub fn place_beast_beside(&mut self, hero: &Gd<Hero>) {
+        let Some(values) = self
+            .links
+            .as_ref()
+            .and_then(|links| links.tuning.bind().values())
+        else {
+            return;
+        };
+        let (Some(scene), Some(mut world)) = (self.beast_scene.clone(), self.world.clone()) else {
+            return;
+        };
+        let Some(mut idle) = scene
+            .instantiate()
+            .and_then(|node| node.try_cast::<Beast>().ok())
+        else {
+            godot_error!("WaveDirector: `beast_scene` does not have a Beast at its root");
+            return;
+        };
+        let position = hero.get_position();
+        let span = view::current_span(&world);
+        let x = beast::dismount_x(
+            position.x,
+            values.hero().hurtbox_width() / 2.0,
+            values.beast().half_width(),
+            span,
+        );
+        idle.set_position(Vector2::new(x, position.y));
+        world.add_child(&idle);
+        Self::put_before_hero(&mut world, &idle.upcast::<Node>());
+    }
+
     /// One more enemy of `kind` joins the current wave, first in its queue. Nothing at Game Over
     /// or before the first tick with tuning.
     pub fn spawn_now(&mut self, kind: EnemyKind) {
@@ -745,7 +808,8 @@ impl WaveDirector {
     fn handle(&mut self, event: WaveEvent) {
         match event {
             WaveEvent::None => {}
-            WaveEvent::Spawn(kind) => self.spawn(kind),
+            WaveEvent::Spawn(Spawn::Enemy(kind)) => self.spawn(kind),
+            WaveEvent::Spawn(Spawn::BeastRider) => self.spawn_rider(),
             WaveEvent::Cleared(number) => {
                 self.signals().wave_cleared().emit(i64::from(number));
             }
@@ -825,6 +889,69 @@ impl WaveDirector {
         }
     }
 
+    /// A grunt riding a beast enters from a random edge at a random depth (research R6): the beast
+    /// just off the edge, the grunt seated on it before either enters the tree, so the pair walks
+    /// in together. Without a beast scene the grunt enters on foot.
+    fn spawn_rider(&mut self) {
+        let Some(values) = self
+            .links
+            .as_ref()
+            .and_then(|links| links.tuning.bind().values())
+        else {
+            return;
+        };
+        let (Some(beast_scene), Some(grunt_scene), Some(mut world)) = (
+            self.beast_scene.clone(),
+            self.grunt_scene.clone(),
+            self.world.clone(),
+        ) else {
+            self.spawn(EnemyKind::Grunt);
+            return;
+        };
+        let Some(mut ridden) = beast_scene
+            .instantiate()
+            .and_then(|node| node.try_cast::<Beast>().ok())
+        else {
+            godot_error!("WaveDirector: `beast_scene` does not have a Beast at its root");
+            return;
+        };
+        let Some(mut grunt) = grunt_scene
+            .instantiate()
+            .and_then(|node| node.try_cast::<Enemy>().ok())
+        else {
+            godot_error!("WaveDirector: the Grunt scene does not have an Enemy at its root");
+            return;
+        };
+        let beast_values = values.beast();
+        let half_width = beast_values.half_width();
+        let span = view::current_span(&world);
+        let edge = if self.rng.randi_range(0, 1) == 0 {
+            Facing::Left
+        } else {
+            Facing::Right
+        };
+        let x = match edge {
+            Facing::Left => span.left - half_width,
+            Facing::Right => span.right + half_width,
+        };
+        let offset = beast_values.depth_offset();
+        let rider_y = self
+            .rng
+            .randf_range(values.lane_top() + offset, values.lane_bottom())
+            .max(values.lane_top());
+        let feet = beast::beast_feet((x, rider_y), offset);
+        ridden.set_position(Vector2::new(feet.0, feet.1));
+        grunt.bind_mut().place(edge, Vector2::new(x, rider_y));
+        let rider = Rider::Enemy(grunt.instance_id());
+        if ridden.bind_mut().take_rider(rider) {
+            grunt.bind_mut().ride(ridden.instance_id());
+        }
+        world.add_child(&ridden);
+        Self::put_before_hero(&mut world, &ridden.clone().upcast::<Node>());
+        world.add_child(&grunt);
+        Self::put_before_hero(&mut world, &grunt.upcast::<Node>());
+    }
+
     /// The boss's Summon: one enemy of `kind` enters at once from `edge` (no wave, no banner),
     /// with its usual values, drops and points.
     pub fn spawn_from(&mut self, kind: EnemyKind, edge: Facing) {
@@ -900,7 +1027,7 @@ mod tests {
     const TICK: f32 = 0.125;
 
     fn spec(grunts: u32, brutes: u32) -> WaveSpec {
-        WaveSpec { grunts, brutes }
+        WaveSpec::new(grunts, brutes)
     }
 
     fn waves_with(extra: u32, every: u32) -> WaveTuning {
@@ -984,7 +1111,8 @@ mod tests {
 
     #[test]
     fn the_spawn_queue_spreads_brutes() {
-        use EnemyKind::{Brute as B, Grunt as G};
+        const G: Spawn = Spawn::Enemy(EnemyKind::Grunt);
+        const B: Spawn = Spawn::Enemy(EnemyKind::Brute);
         assert_eq!(spawn_queue(spec(3, 1)), vec![G, B, G, G]);
         assert_eq!(spawn_queue(spec(4, 0)), vec![G, G, G, G]);
         assert_eq!(spawn_queue(spec(0, 2)), vec![B, B]);
@@ -1005,7 +1133,7 @@ mod tests {
         assert!(matches!(progress.state(), WaveState::Banner(_)));
         assert_eq!(progress.tick(0, &waves, TICK), WaveEvent::Started(1));
         // The queue is filled as the banner starts; the banner holds for its time.
-        assert_eq!(progress.queued(), vec![EnemyKind::Grunt]);
+        assert_eq!(progress.queued(), vec![Spawn::Enemy(EnemyKind::Grunt)]);
         let events = run_for(&mut progress, 0, &waves, BANNER - TICK);
         assert!(events.is_empty(), "{events:?}");
         assert!(matches!(progress.state(), WaveState::Banner(_)));
@@ -1028,7 +1156,7 @@ mod tests {
         run_for(&mut progress, 0, &reloaded, BANNER);
         assert_eq!(
             progress.queued(),
-            vec![EnemyKind::Grunt],
+            vec![Spawn::Enemy(EnemyKind::Grunt)],
             "wave 1 keeps its queue"
         );
         assert_eq!(progress.skip(&reloaded), WaveEvent::Started(2));
@@ -1054,13 +1182,13 @@ mod tests {
         // First at once, then one every INTERVAL.
         assert_eq!(
             progress.tick(0, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
         let events = run_for(&mut progress, 1, &waves, INTERVAL - TICK);
         assert!(events.is_empty(), "{events:?}");
         assert_eq!(
             progress.tick(1, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
     }
 
@@ -1072,7 +1200,7 @@ mod tests {
         assert!(events.is_empty(), "{events:?}");
         assert_eq!(
             progress.tick(MAX_ON_SCREEN - 1, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
     }
 
@@ -1082,7 +1210,7 @@ mod tests {
         // Queue not empty: no clear even with none alive.
         assert_eq!(
             progress.tick(0, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
         // Queue empty, one alive: still fighting.
         let events = run_for(&mut progress, 1, &waves, 5.0);
@@ -1123,14 +1251,14 @@ mod tests {
         let (mut progress, waves) = fighting();
         assert_eq!(
             progress.tick(0, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
         progress.push_front(EnemyKind::Brute);
-        assert_eq!(progress.queued(), vec![EnemyKind::Brute]);
+        assert_eq!(progress.queued(), vec![Spawn::Enemy(EnemyKind::Brute)]);
         // No interval wait: it enters on the next tick.
         assert_eq!(
             progress.tick(1, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Brute)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Brute))
         );
     }
 
@@ -1142,7 +1270,13 @@ mod tests {
         progress.push_front(EnemyKind::Brute);
         assert!(matches!(progress.state(), WaveState::Banner(_)));
         run_for(&mut progress, 0, &waves, BANNER);
-        assert_eq!(progress.queued(), vec![EnemyKind::Brute, EnemyKind::Grunt]);
+        assert_eq!(
+            progress.queued(),
+            vec![
+                Spawn::Enemy(EnemyKind::Brute),
+                Spawn::Enemy(EnemyKind::Grunt)
+            ]
+        );
     }
 
     #[test]
@@ -1154,7 +1288,7 @@ mod tests {
         assert_eq!(progress.state(), WaveState::Fighting);
         assert_eq!(
             progress.tick(0, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
     }
 
@@ -1166,7 +1300,7 @@ mod tests {
         assert_eq!(progress.number(), 2);
         // Only wave 2's own queue: nothing of wave 1's is left.
         assert_eq!(progress.queued().len(), 3);
-        assert!(!progress.queued().contains(&EnemyKind::Brute));
+        assert!(!progress.queued().contains(&Spawn::Enemy(EnemyKind::Brute)));
         assert!(matches!(progress.state(), WaveState::Banner(_)));
         // From a breather too, with no wait.
         let (mut progress, waves) = fighting();
@@ -1205,22 +1339,24 @@ mod tests {
         let waves = waves_with(5, 1);
         let mut progress = WaveProgress::finite(encounter(), &waves);
         let events = play_through(&mut progress, &waves);
-        use EnemyKind::{Brute as B, Grunt as G};
-        use WaveEvent::{Cleared, Finished, Spawn, Started};
+        const G: Spawn = Spawn::Enemy(EnemyKind::Grunt);
+        const B: Spawn = Spawn::Enemy(EnemyKind::Brute);
+        use WaveEvent::{Cleared, Finished, Started};
+        let spawn = WaveEvent::Spawn;
         assert_eq!(
             events,
             vec![
                 Started(1),
-                Spawn(G),
-                Spawn(G),
+                spawn(G),
+                spawn(G),
                 Cleared(1),
                 Started(2),
-                Spawn(B),
+                spawn(B),
                 Cleared(2),
                 Started(3),
                 // spawn_queue's spreading rule puts a lone brute first in a wave of two.
-                Spawn(B),
-                Spawn(G),
+                spawn(B),
+                spawn(G),
                 Finished(3),
             ]
         );
@@ -1245,7 +1381,7 @@ mod tests {
         run_for(&mut progress, 0, &waves, BANNER);
         assert_eq!(
             progress.tick(0, &waves, TICK),
-            WaveEvent::Spawn(EnemyKind::Grunt)
+            WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Grunt))
         );
         let held = run_for(&mut progress, 1, &waves, 5.0);
         assert!(held.is_empty(), "one enemy still alive: {held:?}");
@@ -1258,7 +1394,7 @@ mod tests {
         let mut progress = WaveProgress::finite(encounter(), &waves);
         progress.tick(0, &waves, TICK);
         assert_eq!(progress.skip(&waves), WaveEvent::Started(2));
-        assert_eq!(progress.queued(), vec![EnemyKind::Brute]);
+        assert_eq!(progress.queued(), vec![Spawn::Enemy(EnemyKind::Brute)]);
         assert_eq!(progress.skip(&waves), WaveEvent::Started(3));
         assert_eq!(progress.skip(&waves), WaveEvent::Finished(3));
         assert_eq!(progress.state(), WaveState::Done);
@@ -1282,7 +1418,7 @@ mod tests {
             assert_eq!(progress.state(), WaveState::Done);
             assert_eq!(
                 progress.tick(0, &waves, TICK),
-                WaveEvent::Spawn(EnemyKind::Brute)
+                WaveEvent::Spawn(Spawn::Enemy(EnemyKind::Brute))
             );
             let after = run_for(&mut progress, 0, &waves, BREATHER * 4.0);
             assert!(after.is_empty(), "no clear, finish or banner: {after:?}");
@@ -1352,5 +1488,39 @@ mod tests {
         let progress =
             WaveProgress::finite_with(vec![spec(1, 0)], &waves, WaveExtras::new(2, &coop));
         assert_eq!(progress.queued().len(), 3);
+    }
+
+    // --- Beast riders (M8). ---
+
+    #[test]
+    fn a_beast_rider_enters_after_the_first_enemy_and_counts_once() {
+        let riding = WaveSpec {
+            beast_riders: 1,
+            ..spec(4, 0)
+        };
+        let queue = spawn_queue(riding);
+        assert_eq!(queue.len(), 5);
+        assert_eq!(queue[1], Spawn::BeastRider);
+        assert_eq!(queue.iter().filter(|s| **s == Spawn::BeastRider).count(), 1);
+        assert_eq!(riding.total(), 5);
+        let alone = WaveSpec {
+            beast_riders: 1,
+            ..spec(0, 0)
+        };
+        assert_eq!(spawn_queue(alone), vec![Spawn::BeastRider]);
+    }
+
+    #[test]
+    fn two_players_and_endless_waves_add_no_beasts() {
+        let coop = CoopTuning::for_tests(2, 1, 0);
+        let riding = WaveSpec {
+            beast_riders: 1,
+            ..spec(4, 0)
+        };
+        let scaled = scaled_wave(riding, 0, 2, &coop);
+        assert_eq!(scaled.beast_riders, 1);
+        assert_eq!(scaled.grunts, 6);
+        let waves = waves_with(1, 2);
+        assert_eq!(composition(20, &waves).beast_riders, 0);
     }
 }

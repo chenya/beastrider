@@ -965,7 +965,7 @@ mod tests {
     fn encounter(x: f32, grunts: u32) -> EncounterSpec {
         EncounterSpec {
             x,
-            content: EncounterContent::Waves(vec![WaveSpec { grunts, brutes: 0 }]),
+            content: EncounterContent::Waves(vec![WaveSpec::new(grunts, 0)]),
         }
     }
 

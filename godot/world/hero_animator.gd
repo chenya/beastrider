@@ -15,7 +15,9 @@ extends AnimationPlayer
 ## backwards. Every change of clip cuts on the frame the state changes, except settling from a
 ## walk into standing, which blends over [code]animation.blend_time[/code]. Presentation only: it
 ## reads the hero and [code]Tuning[/code] and writes nothing back. A clip that is missing falls
-## back to [code]idle[/code], so the game stays playable while clips are added.
+## back to [code]idle[/code], so the game stays playable while clips are added. Riding a beast
+## (M8), the hero sits in [code]ride[/code] (breathing like standing) and leans through the tail
+## sweep in [code]lean[/code], scrubbed across the whole sweep.
 
 ## What the hero is doing; the values of the Rust [code]HeroState[/code].
 enum HeroState { FREE = 0, ATTACKING = 1, HIT_STUN = 2, CASTING = 3, DEAD = 4 }
@@ -37,6 +39,10 @@ const HIT_STUN_BEHIND := &"hit_stun_behind"
 const CAST := &"cast"
 ## The fall; played once, then held.
 const DEATH := &"death"
+## Riding a beast: seated, breathing like standing (M8).
+const RIDE := &"ride"
+## Riding through the tail sweep: one 1-second timeline across its three parts (M8).
+const LEAN := &"lean"
 ## Steps the walk clip takes in one loop.
 const STEPS_PER_WALK_LOOP := 2.0
 ## Below this speed, in px/s, the hero counts as standing.
@@ -73,6 +79,9 @@ func pose(hero: Hero, delta: float) -> void:
 	if clip != assigned_animation:
 		var settling := clip == IDLE and assigned_animation == WALK
 		play(clip, Tuning.blend_time() if settling else 0.0)
+	if clip == LEAN:
+		seek(_sweep_progress(hero) * get_animation(clip).length, true)
+		return
 	if _is_scrubbed(clip):
 		seek(hero.phase_progress() * get_animation(clip).length, true)
 		return
@@ -83,6 +92,14 @@ func pose(hero: Hero, delta: float) -> void:
 
 ## The clip [param hero]'s state calls for.
 func _clip_for(hero: Hero) -> StringName:
+	if hero.is_mounted():
+		# A rider is never stunned or fallen: the blow that would do it throws them off first.
+		match hero.state() as HeroState:
+			HeroState.ATTACKING:
+				return LEAN
+			HeroState.CASTING:
+				return CAST
+		return RIDE
 	match hero.state() as HeroState:
 		HeroState.ATTACKING:
 			match hero.attack_phase() as HeroAttackPhase:
@@ -128,7 +145,7 @@ func _is_scrubbed(clip: StringName) -> bool:
 func _rate(clip: StringName, hero: Hero) -> float:
 	var length := get_animation(clip).length
 	match clip:
-		IDLE:
+		IDLE, RIDE:
 			return Tuning.breath_rate() * length
 		WALK:
 			var stride: float = Tuning.stride_length()
@@ -136,6 +153,11 @@ func _rate(clip: StringName, hero: Hero) -> float:
 				return 0.0
 			return _stride_speed(hero.velocity()) / stride / STEPS_PER_WALK_LOOP * length
 	return 1.0
+
+
+## How far through the whole tail sweep [param hero] is, 0 to 1: each of its three parts a third.
+func _sweep_progress(hero: Hero) -> float:
+	return (float(hero.attack_phase()) + hero.phase_progress()) / 3.0
 
 
 ## The speed the stride follows: the larger of the along-the-lane and up-or-down speeds. Along the

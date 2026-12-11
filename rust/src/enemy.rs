@@ -12,12 +12,13 @@
 use godot::classes::{INode2D, Node2D};
 use godot::prelude::*;
 
+use crate::beast::{self, SweepView, beast_by_id};
 use crate::combat::{self, Facing};
 use crate::crowd::{Body, Give};
 use crate::fighter::{
     Approach, AttackPhase, AttackSpec, AttackStep, AttackTimer, Attacker, Countdown, Damage,
-    Health, Hit, Knockback, KnockbackSpec, Target, Team, approach_step, pick_target,
-    resolve_attack, towards,
+    Health, Hit, Knockback, KnockbackSpec, Sweep, SwingKind, Target, Team, approach_step,
+    pick_target, resolve_attack, sweep_hits, towards,
 };
 use crate::fighters::FighterRef;
 use crate::hit_stop::HitStopTimer;
@@ -27,7 +28,7 @@ use crate::player::PlayerId;
 use crate::potion::PotionKind;
 use crate::run::RunTracker;
 use crate::training_dummy::{rect_size, to_rect2};
-use crate::tuning::TuningValues;
+use crate::tuning::{AttackTuning, BeastTuning, TuningValues};
 use crate::tuning_store::TuningStore;
 use crate::view;
 
@@ -87,6 +88,9 @@ pub struct Enemy {
     last_hit_by: Option<PlayerId>,
     /// The hero it goes for, kept until another is clearly nearer (research R8).
     target: Option<InstanceId>,
+    /// The beast it rides (M8): set by the director at spawn, cleared for good by any blow or
+    /// spell that lands and by its death (research R5).
+    mount: Option<InstanceId>,
     base: Base<Node2D>,
 }
 
@@ -280,14 +284,17 @@ pub struct Attack {
     timer: AttackTimer,
     /// Whether this attack has already landed, so it lands at most once.
     landed: bool,
+    /// Its own blow, or the beast's tail sweep while riding (M8).
+    kind: SwingKind,
 }
 
 impl Attack {
-    /// A new attack with `spec`, at the start of its wind-up.
-    fn new(spec: AttackSpec) -> Self {
+    /// A new attack of `kind` with `spec`, at the start of its wind-up.
+    fn new(kind: SwingKind, spec: AttackSpec) -> Self {
         Self {
             timer: AttackTimer::new(spec),
             landed: false,
+            kind,
         }
     }
 
@@ -364,6 +371,51 @@ pub fn enemy_after_hit(
     }
 }
 
+/// The attack an enemy makes: its own blow on foot, the beast's tail sweep with the grunt rider's
+/// damage set while riding (research R3).
+pub fn enemy_swing_for(
+    mounted: bool,
+    own: &AttackTuning,
+    beast: &BeastTuning,
+) -> (SwingKind, AttackSpec) {
+    if mounted {
+        (SwingKind::Tail, beast::tail_spec(beast, Team::Enemies))
+    } else {
+        (SwingKind::Weapon, AttackSpec::from_tuning(own))
+    }
+}
+
+/// Whether a blow on an enemy in `mode` lands, and so throws a rider off (FR-004): in every mode a
+/// blow can reach, a killing one included; never while it enters, lies knocked down or dies.
+pub fn blow_throws_rider(mode: EnemyMode) -> bool {
+    match mode {
+        EnemyMode::Entering | EnemyMode::KnockedDown(_) | EnemyMode::Dying(_) => false,
+        EnemyMode::Waiting(_)
+        | EnemyMode::Retreating
+        | EnemyMode::Approaching
+        | EnemyMode::WindUp(_)
+        | EnemyMode::Active(_)
+        | EnemyMode::Recovery(_)
+        | EnemyMode::HitStun(_) => true,
+    }
+}
+
+/// Whether the spell, having left an enemy in `mode`, throws its rider off: whenever it floored or
+/// killed it.
+pub fn spell_throws_rider(mode: EnemyMode) -> bool {
+    match mode {
+        EnemyMode::KnockedDown(_) | EnemyMode::Dying(_) => true,
+        EnemyMode::Entering
+        | EnemyMode::Waiting(_)
+        | EnemyMode::Retreating
+        | EnemyMode::Approaching
+        | EnemyMode::WindUp(_)
+        | EnemyMode::Active(_)
+        | EnemyMode::Recovery(_)
+        | EnemyMode::HitStun(_) => false,
+    }
+}
+
 #[godot_api]
 impl INode2D for Enemy {
     fn init(base: Base<Node2D>) -> Self {
@@ -382,6 +434,7 @@ impl INode2D for Enemy {
             drop: None,
             last_hit_by: None,
             target: None,
+            mount: None,
             base,
         }
     }
@@ -465,6 +518,7 @@ impl INode2D for Enemy {
                 get_up(&mut down, delta)
             }
         };
+        self.carry_beast(&values, delta);
     }
 }
 
@@ -540,10 +594,33 @@ impl Enemy {
             | EnemyMode::Active(_)
             | EnemyMode::Recovery(_)
             | EnemyMode::HitStun(_)
-            | EnemyMode::KnockedDown(_) => self
-                .hurtbox_rect()
-                .map_or_else(Rect2::default, |hurt| to_rect2(&hurt)),
+            | EnemyMode::KnockedDown(_) => {
+                // Drawn lifted to the saddle while riding; hits compare feet depth (research R2).
+                let lift = Vector2::new(0.0, -self.mount_lift());
+                self.hurtbox_rect().map_or_else(Rect2::default, |hurt| {
+                    let rect = to_rect2(&hurt);
+                    Rect2::new(rect.position + lift, rect.size)
+                })
+            }
         }
+    }
+
+    /// Whether it rides a beast (M8).
+    #[func]
+    pub fn is_mounted(&self) -> bool {
+        self.mount.is_some()
+    }
+
+    /// How far its drawing is lifted: `beast.saddle_height` while riding, else 0.
+    #[func]
+    pub fn mount_lift(&self) -> f32 {
+        if self.mount.is_none() {
+            return 0.0;
+        }
+        self.links
+            .as_ref()
+            .and_then(|links| links.tuning.bind().values())
+            .map_or(0.0, |values| values.beast().saddle_height())
     }
 
     /// The tuned size of its kind's hurtbox (`hurtbox_width` by `hurtbox_height`), for drawing its
@@ -561,9 +638,18 @@ impl Enemy {
     #[func]
     pub fn attack_box(&self) -> Rect2 {
         match self.mode {
-            EnemyMode::Active(attack) => self
-                .attacker(&attack.timer.spec())
-                .map_or_else(Rect2::default, |a| to_rect2(&a.attack_box())),
+            EnemyMode::Active(attack) => match attack.kind {
+                SwingKind::Weapon => self
+                    .attacker(&attack.timer.spec())
+                    .map_or_else(Rect2::default, |a| to_rect2(&a.attack_box())),
+                SwingKind::Tail => self
+                    .links
+                    .as_ref()
+                    .and_then(|links| links.tuning.bind().values())
+                    .map_or_else(Rect2::default, |values| {
+                        to_rect2(&self.sweep(&attack.timer.spec(), &values).reach_box())
+                    }),
+            },
             EnemyMode::Entering
             | EnemyMode::Waiting(_)
             | EnemyMode::Retreating
@@ -725,6 +811,11 @@ impl Enemy {
         if hit.by.is_some() {
             self.last_hit_by = hit.by;
         }
+        // A blow that lands throws a rider off before anything else, beside the beast on the side
+        // the blow pushes (FR-004, research R5).
+        if blow_throws_rider(self.mode) {
+            self.throw_off(hit.direction);
+        }
         let Some(links) = &self.links else {
             return;
         };
@@ -782,14 +873,14 @@ impl Enemy {
 
     /// One tick of walking in from its edge; joins the enemies once fully on screen.
     fn enter(&mut self, values: &TuningValues, delta: f32) -> EnemyMode {
-        let half_width = values.enemy(self.kind).hurtbox_width() / 2.0;
+        let half_width = self.half_width(values);
         let span = view::current_span(&self.base());
         let mut position = self.base().get_position();
         let inward = match self.edge {
             Facing::Left => 1.0,
             Facing::Right => -1.0,
         };
-        position.x += inward * values.enemy(self.kind).horizontal_speed() * delta;
+        position.x += inward * self.walk_speeds(values).horizontal * delta;
         // Inside the edge it entered from; it walks in from beyond it, never from the far side.
         let on_screen = match self.edge {
             Facing::Left => position.x >= span.left + half_width,
@@ -813,23 +904,37 @@ impl Enemy {
         let position = self.base().get_position();
         let target_x = (target.hurtbox.left + target.hurtbox.right) / 2.0;
         self.facing = self.facing.after_input(target_x - position.x);
-        let spec = AttackSpec::from_tuning(&values.enemy(self.kind).attack());
-        let Some(attacker) = self.attacker(&spec) else {
-            return EnemyMode::Approaching;
+        let (kind, spec) = enemy_swing_for(
+            self.mount.is_some(),
+            &values.enemy(self.kind).attack(),
+            &values.beast(),
+        );
+        let reaches = match kind {
+            SwingKind::Weapon => self
+                .attacker(&spec)
+                .is_some_and(|attacker| !resolve_attack(&attacker, &[target], &[]).is_empty()),
+            SwingKind::Tail => {
+                let sweep = self.sweep(&spec, values);
+                !sweep_hits(&sweep, &[target], &[]).is_empty()
+            }
         };
-        if !resolve_attack(&attacker, &[target], &[]).is_empty() {
-            return EnemyMode::WindUp(Attack::new(spec));
+        if reaches {
+            return EnemyMode::WindUp(Attack::new(kind, spec));
         }
-        let own = values.enemy(self.kind);
+        // A rider's sweep reaches from the beast's feet, so it closes in to its reach from there.
+        let (own_half_width, depth_tolerance) = match kind {
+            SwingKind::Weapon => (
+                values.enemy(self.kind).hurtbox_width() / 2.0,
+                values.depth_tolerance(),
+            ),
+            SwingKind::Tail => (0.0, values.beast().tail_depth_tolerance()),
+        };
         let approach = Approach {
             reach: spec.reach,
-            own_half_width: own.hurtbox_width() / 2.0,
+            own_half_width,
             target_half_width: (target.hurtbox.right - target.hurtbox.left) / 2.0,
-            speeds: Speeds {
-                horizontal: own.horizontal_speed(),
-                vertical: own.vertical_speed(),
-            },
-            depth_tolerance: values.depth_tolerance(),
+            speeds: self.walk_speeds(values),
+            depth_tolerance,
         };
         let (x, y) = approach_step(
             (position.x, position.y),
@@ -889,16 +994,12 @@ impl Enemy {
                 target_x + self.side * crowd.waiting_distance(),
                 self.waiting_y,
             ),
-            values.enemy(self.kind).hurtbox_width() / 2.0,
+            self.half_width(values),
             span,
             values.lane_top(),
             values.lane_bottom(),
         );
-        let own = values.enemy(self.kind);
-        let walk = Speeds {
-            horizontal: own.horizontal_speed(),
-            vertical: own.vertical_speed(),
-        };
+        let walk = self.walk_speeds(values);
         let (x, y) = spot_step(
             (position.x, position.y),
             spot,
@@ -920,7 +1021,7 @@ impl Enemy {
     fn attack(&mut self, mut attack: Attack, values: &TuningValues, delta: f32) -> EnemyMode {
         let advance = attack.timer.advance(delta);
         if advance.was_active && !attack.landed {
-            attack.landed = self.land_blow(&attack.timer.spec(), values);
+            attack.landed = self.land_blow(&attack.timer.spec(), attack.kind, values);
         }
         match advance.step {
             AttackStep::Continue => attack.mode(),
@@ -929,14 +1030,19 @@ impl Enemy {
     }
 
     /// Lands the blow on every hero it reaches; true if it hit anyone. Play freezes once.
-    fn land_blow(&mut self, spec: &AttackSpec, values: &TuningValues) -> bool {
-        let Some(attacker) = self.attacker(spec) else {
-            return false;
-        };
+    fn land_blow(&mut self, spec: &AttackSpec, kind: SwingKind, values: &TuningValues) -> bool {
         let mut heroes = FighterRef::in_team(&self.base().get_tree(), Team::Players);
         let targets: Vec<Target<InstanceId>> =
             heroes.iter().filter_map(FighterRef::target).collect();
-        let hits = resolve_attack(&attacker, &targets, &[]);
+        let hits = match kind {
+            SwingKind::Weapon => {
+                let Some(attacker) = self.attacker(spec) else {
+                    return false;
+                };
+                resolve_attack(&attacker, &targets, &[])
+            }
+            SwingKind::Tail => sweep_hits(&self.sweep(spec, values), &targets, &[]),
+        };
         for hit in &hits {
             if let Some(hero) = heroes.iter_mut().find(|h| h.id() == hit.target) {
                 hero.take_hit(hit);
@@ -965,16 +1071,145 @@ impl Enemy {
 
     /// Moves to `position` kept inside the lane and the screen; true if a limit stopped it.
     fn set_clamped(&mut self, position: Vector2, values: &TuningValues) -> bool {
-        let half_width = values.enemy(self.kind).hurtbox_width() / 2.0;
-        let (x, y) = combat::clamp_to_area(
-            (position.x, position.y),
-            half_width,
-            view::current_span(&self.base()),
-            values.lane_top(),
-            values.lane_bottom(),
-        );
+        let span = view::current_span(&self.base());
+        let (x, y) = if self.mount.is_some() {
+            // Riding: the whole beast on screen and its feet in the lane (research R8).
+            let beast_values = values.beast();
+            let limits = beast::ride_limits(
+                span,
+                beast_values.half_width(),
+                values.lane_top(),
+                values.lane_bottom(),
+                beast_values.depth_offset(),
+            );
+            (
+                position.x.clamp(limits.min_x, limits.max_x),
+                position.y.clamp(limits.min_y, limits.max_y),
+            )
+        } else {
+            combat::clamp_to_area(
+                (position.x, position.y),
+                self.half_width(values),
+                span,
+                values.lane_top(),
+                values.lane_bottom(),
+            )
+        };
         self.base_mut().set_position(Vector2::new(x, y));
         x != position.x
+    }
+
+    /// Seats it on the beast with id `beast` (the director's rider spawn, before it enters the tree;
+    /// the beast has already taken it as its rider).
+    pub fn ride(&mut self, beast: InstanceId) {
+        self.mount = Some(beast);
+    }
+
+    /// Thrown off the beast ridden, if any, by a blow pushing `direction`: lands beside it, clear
+    /// of its body (see [`beast::thrown_x`]), and leaves it idle; no enemy rides it again.
+    fn throw_off(&mut self, direction: f32) {
+        let Some(ridden) = self.mount.and_then(beast_by_id) else {
+            self.mount = None;
+            return;
+        };
+        if let Some(values) = self.links.as_ref().and_then(|l| l.tuning.bind().values()) {
+            let (x, y) = ridden.bind().feet();
+            let landing = beast::thrown_x(
+                x,
+                values.beast().half_width(),
+                values.enemy(self.kind).hurtbox_width() / 2.0,
+                direction,
+                view::current_span(&self.base()),
+            );
+            let depth = y.clamp(values.lane_top(), values.lane_bottom());
+            self.base_mut().set_position(Vector2::new(landing, depth));
+        }
+        self.dismount();
+    }
+
+    /// Leaves the beast ridden, if any, idle where it stands; no enemy rides it again.
+    fn dismount(&mut self) {
+        if let Some(mut ridden) = self.mount.take().and_then(beast_by_id) {
+            ridden.bind_mut().throw_rider();
+        }
+    }
+
+    /// Its walk speeds: its kind's own on foot, the beast's grunt speeds while riding.
+    fn walk_speeds(&self, values: &TuningValues) -> Speeds {
+        if self.mount.is_some() {
+            let ride = values.beast().grunt_speeds();
+            Speeds {
+                horizontal: ride.horizontal_speed(),
+                vertical: ride.vertical_speed(),
+            }
+        } else {
+            let own = values.enemy(self.kind);
+            Speeds {
+                horizontal: own.horizontal_speed(),
+                vertical: own.vertical_speed(),
+            }
+        }
+    }
+
+    /// How far it reaches each side of its feet for the screen rule: its hurtbox on foot, the
+    /// beast while riding (research R8).
+    fn half_width(&self, values: &TuningValues) -> f32 {
+        if self.mount.is_some() {
+            values.beast().half_width()
+        } else {
+            values.enemy(self.kind).hurtbox_width() / 2.0
+        }
+    }
+
+    /// Its tail sweep with `spec`, from the beast's feet behind its own.
+    fn sweep(&self, spec: &AttackSpec, values: &TuningValues) -> Sweep {
+        let position = self.base().get_position();
+        Sweep {
+            team: Team::Enemies,
+            origin: beast::beast_feet((position.x, position.y), values.beast().depth_offset()),
+            spec: *spec,
+            depth_tolerance: values.beast().tail_depth_tolerance(),
+            by: None,
+        }
+    }
+
+    /// Carries the beast ridden, if any, to just behind its feet, facing and moving with it and
+    /// showing its sweep (research R2). `delta` turns this tick's move into a speed for drawing.
+    fn carry_beast(&mut self, values: &TuningValues, delta: f32) {
+        let Some(id) = self.mount else {
+            return;
+        };
+        let Some(mut ridden) = beast_by_id(id) else {
+            self.mount = None;
+            return;
+        };
+        let position = self.base().get_position();
+        let feet = beast::beast_feet((position.x, position.y), values.beast().depth_offset());
+        let (before_x, before_y) = ridden.bind().feet();
+        let velocity = if delta > 0.0 {
+            Vector2::new(feet.0 - before_x, feet.1 - before_y) / delta
+        } else {
+            Vector2::ZERO
+        };
+        let sweep = match self.mode {
+            EnemyMode::WindUp(attack) | EnemyMode::Active(attack) | EnemyMode::Recovery(attack) => {
+                match attack.kind {
+                    SwingKind::Tail => Some(SweepView {
+                        phase: attack.timer.phase(),
+                        progress: attack.timer.progress(),
+                    }),
+                    SwingKind::Weapon => None,
+                }
+            }
+            EnemyMode::Entering
+            | EnemyMode::Waiting(_)
+            | EnemyMode::Retreating
+            | EnemyMode::Approaching
+            | EnemyMode::HitStun(_)
+            | EnemyMode::KnockedDown(_)
+            | EnemyMode::Dying(_) => None,
+        };
+        ridden.bind_mut().carry(feet, self.facing, velocity, sweep);
     }
 
     /// The nearest hero that can be hit by the rule's own view (alive), or `None`.
@@ -1078,6 +1313,10 @@ impl SpellTarget for Enemy {
             magic.knockdown_time(),
             values.run().death_fade_time(),
         );
+        if spell_throws_rider(self.mode) {
+            let x = self.base().get_position().x;
+            self.throw_off(if x >= from_x { 1.0 } else { -1.0 });
+        }
         let x = self.base().get_position().x;
         let direction = if x >= from_x { 1.0 } else { -1.0 };
         let strength = match self.mode {
@@ -1125,15 +1364,18 @@ mod tests {
     };
 
     fn attack() -> Attack {
-        Attack::new(AttackSpec {
-            wind_up: 0.5,
-            active: 0.15,
-            recovery: 0.3,
-            reach: 55.0,
-            height: 45.0,
-            damage: 12.0,
-            knockback: PUSH,
-        })
+        Attack::new(
+            SwingKind::Weapon,
+            AttackSpec {
+                wind_up: 0.5,
+                active: 0.15,
+                recovery: 0.3,
+                reach: 55.0,
+                height: 45.0,
+                damage: 12.0,
+                knockback: PUSH,
+            },
+        )
     }
 
     fn attacking_modes() -> [EnemyMode; 3] {
@@ -1386,5 +1628,53 @@ mod tests {
         ] {
             assert_eq!(enemy_after_revoke(mode), mode);
         }
+    }
+
+    // --- Riding a beast (M8). ---
+
+    fn beast_values() -> BeastTuning {
+        BeastTuning::for_tests(AttackTuning::for_tests((0.6, 0.15, 0.5), 140.0, 12.0))
+    }
+
+    #[test]
+    fn a_mounted_grunt_sweeps_the_tail_with_its_own_damage_set() {
+        let own = AttackTuning::for_tests((0.45, 0.1, 0.4), 60.0, 15.0);
+        let (kind, spec) = enemy_swing_for(true, &own, &beast_values());
+        assert_eq!(kind, SwingKind::Tail);
+        assert_eq!(spec.damage, 12.0);
+        assert_eq!(spec.reach, 140.0);
+        assert_eq!(spec.wind_up, 0.6);
+        let (kind, spec) = enemy_swing_for(false, &own, &beast_values());
+        assert_eq!(kind, SwingKind::Weapon);
+        assert_eq!(spec.damage, 15.0);
+    }
+
+    #[test]
+    fn any_blow_that_lands_throws_a_rider_and_none_while_entering_down_or_dying() {
+        for mode in [
+            EnemyMode::Waiting(0.5),
+            EnemyMode::Retreating,
+            EnemyMode::Approaching,
+            attack().mode(),
+            EnemyMode::HitStun(Countdown::new(STUN)),
+        ] {
+            assert!(blow_throws_rider(mode), "{mode:?}");
+        }
+        for mode in [
+            EnemyMode::Entering,
+            EnemyMode::KnockedDown(Countdown::new(KNOCKDOWN)),
+            EnemyMode::Dying(Countdown::new(FADE)),
+        ] {
+            assert!(!blow_throws_rider(mode), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn the_spell_throws_a_rider_it_floors_or_kills() {
+        let floored = enemy_after_spell(EnemyMode::Approaching, Damage::Survived, KNOCKDOWN, FADE);
+        assert!(spell_throws_rider(floored));
+        let killed = enemy_after_spell(EnemyMode::Approaching, Damage::Killed, KNOCKDOWN, FADE);
+        assert!(spell_throws_rider(killed));
+        assert!(!spell_throws_rider(EnemyMode::Approaching));
     }
 }

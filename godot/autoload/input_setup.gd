@@ -41,6 +41,7 @@ func _bind(player: int, device: int) -> void:
 	_add(prefix + "down", _button(device, JOY_BUTTON_DPAD_DOWN))
 	_add(prefix + "attack", _button(device, JOY_BUTTON_A))
 	_add(prefix + "magic", _button(device, JOY_BUTTON_B))
+	_add(prefix + "mount", _button(device, JOY_BUTTON_Y))
 
 
 ## Adds [param event] to [param action] unless it is there already.

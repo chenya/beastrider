@@ -4,7 +4,8 @@ extends Polygon2D
 ##
 ## Attached to the fighter's [code]Body[/code], not to the fighter itself: a script on a Rust
 ## fighter would replace the Rust class's own [code]ready[/code]. Works for every fighter class
-## (hero, grunt, brute, training dummy), since each has a [code]was_hit[/code] signal.
+## (hero, grunt, brute, training dummy), since each has a [code]was_hit[/code] signal; a body
+## whose parent has none (the beast, which cannot be hit) simply never flashes.
 ## Presentation only: it reacts to the parent's [code]was_hit[/code] and reads the flash length
 ## from the [code]Tuning[/code] autoload each time. It drives the flash shader on the body's
 ## [code]Shape[/code] node, whose pieces share that material. A flash length of 0 turns the flash
@@ -29,7 +30,9 @@ var _material: ShaderMaterial
 func _ready() -> void:
 	var shape: CanvasItem = get_node(SHAPE_NODE)
 	_material = shape.material
-	Signal(get_parent(), WAS_HIT_SIGNAL).connect(_on_was_hit)
+	# The beast (M8) has no was_hit: nothing can hurt it, so its body never flashes.
+	if get_parent().has_signal(WAS_HIT_SIGNAL):
+		Signal(get_parent(), WAS_HIT_SIGNAL).connect(_on_was_hit)
 
 
 func _on_was_hit(_direction: float, _strength: float) -> void:

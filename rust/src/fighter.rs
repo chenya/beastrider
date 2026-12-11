@@ -447,6 +447,81 @@ pub fn resolve_attack<T: Copy + PartialEq>(
     .collect()
 }
 
+/// Which kind of swing a fighter is making: its own weapon, or (riding a beast, M8) the beast's
+/// tail. Fixed when the swing starts, so a swing never changes shape half-way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SwingKind {
+    /// The fighter's own blow, in front of it.
+    Weapon,
+    /// The beast's tail sweep, on both sides of the beast.
+    Tail,
+}
+
+/// A tail sweep in its active part, as the hit rule sees it (research R3).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sweep {
+    /// The rider's team.
+    pub team: Team,
+    /// The beast's feet: the sweep reaches `spec.reach` from here to each side.
+    pub origin: (f32, f32),
+    /// The sweep's values.
+    pub spec: AttackSpec,
+    /// The largest feet-height difference at which the sweep still lands.
+    pub depth_tolerance: f32,
+    /// The riding player, for the kill's credit; `None` for a grunt rider.
+    pub by: Option<PlayerId>,
+}
+
+impl Sweep {
+    /// The two halves of the sweep as attackers: one facing right, one left, each starting at the
+    /// beast's feet.
+    fn halves(&self) -> [Attacker; 2] {
+        [Facing::Right, Facing::Left].map(|facing| Attacker {
+            team: self.team,
+            origin: self.origin,
+            facing,
+            half_width: 0.0,
+            spec: self.spec,
+            depth_tolerance: self.depth_tolerance,
+            by: self.by,
+        })
+    }
+
+    /// The whole area the sweep reaches, both sides, for F2.
+    pub fn reach_box(&self) -> Rect {
+        let [right, left] = self.halves().map(|half| half.attack_box());
+        Rect {
+            left: left.left,
+            right: right.right,
+            top: right.top,
+            bottom: right.bottom,
+        }
+    }
+}
+
+/// The hits a tail sweep lands this tick: the one hit rule, [`resolve_attack`], run once to each
+/// side of the beast with one shared hit list, so every target in reach on either side is hit at
+/// most once per sweep. Each is pushed away from the beast, on its own side.
+pub fn sweep_hits<T: Copy + PartialEq>(
+    sweep: &Sweep,
+    targets: &[Target<T>],
+    already_hit: &[T],
+) -> Vec<Hit<T>> {
+    let mut hit_so_far: Vec<T> = already_hit.to_vec();
+    let mut hits = Vec::new();
+    for half in sweep.halves() {
+        for mut hit in resolve_attack(&half, targets, &hit_so_far) {
+            if let Some(target) = targets.iter().find(|t| t.id == hit.target) {
+                let centre = (target.hurtbox.left + target.hurtbox.right) / 2.0;
+                hit.direction = side_of(centre, sweep.origin.0);
+            }
+            hit_so_far.push(hit.target);
+            hits.push(hit);
+        }
+    }
+    hits
+}
+
 /// Which living candidate (id and distance) a fighter goes for: the nearest, except that its
 /// `current` target, while still a candidate, is kept unless another is nearer by more than
 /// `margin`, so it does not twitch between two heroes at about the same distance (research R8).
@@ -896,5 +971,91 @@ mod tests {
     fn a_target_no_longer_a_candidate_is_replaced() {
         // The current target fell: it is no longer among the living candidates.
         assert_eq!(pick_target(Some(1), &[(2, 500.0)], 50.0), Some(2));
+    }
+
+    fn sweep(team: Team) -> Sweep {
+        Sweep {
+            team,
+            origin: (500.0, 600.0),
+            spec: AttackSpec {
+                wind_up: 0.6,
+                active: 0.15,
+                recovery: 0.5,
+                reach: 120.0,
+                height: 80.0,
+                damage: 9.0,
+                knockback: KnockbackSpec {
+                    distance: 60.0,
+                    time: 0.2,
+                },
+            },
+            depth_tolerance: 20.0,
+            by: Some(PlayerId::TWO),
+        }
+    }
+
+    fn body(id: u32, x: f32, feet_y: f32, team: Team) -> Target<u32> {
+        Target {
+            id,
+            team,
+            hurtbox: combat::hurtbox((x, feet_y), 40.0, 90.0),
+            feet_y,
+            alive: true,
+            invulnerable: false,
+        }
+    }
+
+    #[test]
+    fn a_sweep_hits_both_sides_and_pushes_each_away_from_the_beast() {
+        let targets = [
+            body(1, 400.0, 600.0, Team::Enemies),
+            body(2, 620.0, 605.0, Team::Enemies),
+        ];
+        let hits = sweep_hits(&sweep(Team::Players), &targets, &[]);
+        assert_eq!(hits.len(), 2);
+        let left = hits
+            .iter()
+            .find(|h| h.target == 1)
+            .expect("left target hit");
+        let right = hits
+            .iter()
+            .find(|h| h.target == 2)
+            .expect("right target hit");
+        assert_eq!(left.direction, -1.0);
+        assert_eq!(right.direction, 1.0);
+        for hit in &hits {
+            assert_eq!(hit.damage, 9.0);
+            assert_eq!(hit.by, Some(PlayerId::TWO));
+        }
+    }
+
+    #[test]
+    fn a_target_in_both_halves_is_hit_once_and_a_hit_one_not_again() {
+        let targets = [body(1, 505.0, 600.0, Team::Enemies)];
+        let hits = sweep_hits(&sweep(Team::Players), &targets, &[]);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].direction, 1.0);
+        assert!(sweep_hits(&sweep(Team::Players), &targets, &[1]).is_empty());
+    }
+
+    #[test]
+    fn a_sweep_misses_beyond_its_reach_or_depth_and_spares_its_own_team() {
+        let targets = [
+            // Hurtbox 40 wide: its near edge 141 from the beast's feet.
+            body(1, 661.0, 600.0, Team::Enemies),
+            body(2, 380.0, 621.0, Team::Enemies),
+            body(3, 520.0, 600.0, Team::Players),
+        ];
+        assert!(sweep_hits(&sweep(Team::Players), &targets, &[]).is_empty());
+        let grunt_ridden = sweep_hits(&sweep(Team::Enemies), &targets, &[]);
+        assert_eq!(grunt_ridden.len(), 1);
+        assert_eq!(grunt_ridden[0].target, 3);
+    }
+
+    #[test]
+    fn the_sweeps_reach_box_spans_both_sides() {
+        let reach = sweep(Team::Players).reach_box();
+        assert_eq!((reach.left, reach.right), (380.0, 620.0));
+        assert_eq!((reach.top, reach.bottom), (520.0, 600.0));
     }
 }

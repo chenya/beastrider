@@ -90,6 +90,24 @@ const BOSS_HEALTH_MULTIPLIER_KEY: &str = "boss_health_multiplier";
 const REVIVE_HEALTH_SHARE_KEY: &str = "revive_health_share";
 /// `crowd.target_switch_margin` (M7).
 const TARGET_SWITCH_MARGIN_KEY: &str = "target_switch_margin";
+
+/// Section holding the beast's values (M8).
+const BEAST_SECTION: &str = "beast";
+/// Keys inside [`BEAST_SECTION`].
+const BODY_WIDTH_KEY: &str = "body_width";
+const BODY_HEIGHT_KEY: &str = "body_height";
+const GRUNT_SPEEDS_KEY: &str = "grunt_speeds";
+const HERO_SPEEDS_KEY: &str = "hero_speeds";
+const TAIL_KEY: &str = "tail";
+const TAIL_BY_HERO_KEY: &str = "tail_by_hero";
+const MOUNT_REACH_KEY: &str = "mount_reach";
+const MOUNT_DEPTH_TOLERANCE_KEY: &str = "mount_depth_tolerance";
+const DEPTH_OFFSET_KEY: &str = "depth_offset";
+const SADDLE_HEIGHT_KEY: &str = "saddle_height";
+const DESPAWN_MARGIN_KEY: &str = "despawn_margin";
+const BOB_AMOUNT_KEY: &str = "bob_amount";
+/// A wave entry's grunts that enter riding a beast (M8); absent means 0.
+const BEAST_RIDERS_KEY: &str = "beast_riders";
 /// `look.players` and its entries' keys (M7).
 const PLAYERS_KEY: &str = "players";
 const RIM_COLOR_KEY: &str = "rim_color";
@@ -356,6 +374,8 @@ pub struct RawWave {
     pub grunts: f64,
     /// `brutes`.
     pub brutes: f64,
+    /// `beast_riders`; 0 when absent.
+    pub beast_riders: f64,
 }
 
 /// `waves.list` as read from the file.
@@ -416,6 +436,63 @@ pub struct RawCoop {
     pub boss_health_multiplier: f64,
     /// `revive_health_share`, a fraction of the maximum.
     pub revive_health_share: f64,
+}
+
+/// A pair of walk speeds (`beast.grunt_speeds`, `beast.hero_speeds`), as read from the file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawSpeeds {
+    /// `horizontal_speed`, in pixels per second.
+    pub horizontal_speed: f64,
+    /// `vertical_speed`, in pixels per second.
+    pub vertical_speed: f64,
+}
+
+/// `beast.tail_by_hero`, as read from the file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawTailHit {
+    /// `wind_up_time`, in seconds.
+    pub wind_up_time: f64,
+    /// `active_time`, in seconds.
+    pub active_time: f64,
+    /// `recovery_time`, in seconds.
+    pub recovery_time: f64,
+    /// `damage`, in health points.
+    pub damage: f64,
+    /// `knockback_distance`, in pixels.
+    pub knockback_distance: f64,
+    /// `knockback_time`, in seconds.
+    pub knockback_time: f64,
+}
+
+/// The `beast` section, as read from the file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawBeast {
+    /// `body_width`, in pixels.
+    pub body_width: f64,
+    /// `body_height`, in pixels.
+    pub body_height: f64,
+    /// `grunt_speeds`.
+    pub grunt_speeds: RawSpeeds,
+    /// `hero_speeds`.
+    pub hero_speeds: RawSpeeds,
+    /// `tail`, without its `depth_tolerance`.
+    pub tail: RawAttack,
+    /// `tail.depth_tolerance`, in pixels of feet height.
+    pub tail_depth_tolerance: f64,
+    /// `tail_by_hero`.
+    pub tail_by_hero: RawTailHit,
+    /// `mount_reach`, in pixels.
+    pub mount_reach: f64,
+    /// `mount_depth_tolerance`, in pixels.
+    pub mount_depth_tolerance: f64,
+    /// `depth_offset`, in pixels.
+    pub depth_offset: f64,
+    /// `saddle_height`, in pixels.
+    pub saddle_height: f64,
+    /// `despawn_margin`, in pixels.
+    pub despawn_margin: f64,
+    /// `bob_amount`, in pixels.
+    pub bob_amount: f64,
 }
 
 /// One entry of `look.players`, as read from the file.
@@ -535,6 +612,8 @@ pub struct RawTuning {
     pub coop: RawCoop,
     /// `look.players`.
     pub player_looks: RawPlayerLooks,
+    /// The `beast` section.
+    pub beast: RawBeast,
 }
 
 /// The `animation` section, as read from the file.
@@ -1266,6 +1345,185 @@ impl CoopTuning {
     }
 }
 
+value_group! {
+    /// A pair of walk speeds for a ridden beast (`beast.grunt_speeds`, `beast.hero_speeds`).
+    RideSpeeds {
+        /// Speed along the lane, in pixels per second; always above 0.
+        horizontal_speed,
+        /// Speed into and out of the lane, in pixels per second; always above 0.
+        vertical_speed,
+    }
+}
+
+value_group! {
+    /// The tail sweep's timing, damage and push when a hero rides (`beast.tail_by_hero`): its
+    /// own timing (playtest, T021) so the hero's sweep can be quick while the grunt's stays
+    /// telegraphed; reach, height and depth stay the tail's.
+    TailHit {
+        /// Seconds before the sweep hits; 0 or more.
+        wind_up_time,
+        /// Seconds the sweep can hit; always above 0.
+        active_time,
+        /// Seconds after the sweep before the rider can act; above 0.
+        recovery_time,
+        /// Health points a landed sweep takes; always above 0.
+        damage,
+        /// Pixels the target slides; 0 means no push.
+        knockback_distance,
+        /// Seconds the slide takes; above 0 whenever the distance is.
+        knockback_time,
+    }
+}
+
+/// The beast's values (`beast` section, M8). Built only by [`validate`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BeastTuning {
+    body_width: f32,
+    body_height: f32,
+    grunt_speeds: RideSpeeds,
+    hero_speeds: RideSpeeds,
+    tail: AttackTuning,
+    tail_depth_tolerance: f32,
+    tail_by_hero: TailHit,
+    mount_reach: f32,
+    mount_depth_tolerance: f32,
+    depth_offset: f32,
+    saddle_height: f32,
+    despawn_margin: f32,
+    bob_amount: f32,
+}
+
+impl BeastTuning {
+    /// The beast's drawn width (and the F2 outline's), in pixels; always above 0.
+    pub fn body_width(&self) -> f32 {
+        self.body_width
+    }
+
+    /// The beast's drawn height above its feet, in pixels; always above 0.
+    pub fn body_height(&self) -> f32 {
+        self.body_height
+    }
+
+    /// Half the body width: how far the beast reaches each side of its feet. A mounted rider is
+    /// kept on screen by this instead of its own half-width (research R8).
+    pub fn half_width(&self) -> f32 {
+        self.body_width / 2.0
+    }
+
+    /// Walk speeds while a grunt rides it.
+    pub fn grunt_speeds(&self) -> RideSpeeds {
+        self.grunt_speeds
+    }
+
+    /// Walk speeds while a hero rides it.
+    pub fn hero_speeds(&self) -> RideSpeeds {
+        self.hero_speeds
+    }
+
+    /// The tail sweep: timing, reach from the beast's feet to each side, height; its damage and
+    /// knockback are the grunt rider's.
+    pub fn tail(&self) -> AttackTuning {
+        self.tail
+    }
+
+    /// The largest feet-height difference at which the sweep still lands; always above 0.
+    pub fn tail_depth_tolerance(&self) -> f32 {
+        self.tail_depth_tolerance
+    }
+
+    /// The sweep's timing, damage and knockback when a hero rides.
+    pub fn tail_by_hero(&self) -> TailHit {
+        self.tail_by_hero
+    }
+
+    /// The largest left-right distance between the beast's and a hero's feet to mount; above 0.
+    pub fn mount_reach(&self) -> f32 {
+        self.mount_reach
+    }
+
+    /// The largest feet-height difference to mount (clarified); always above 0.
+    pub fn mount_depth_tolerance(&self) -> f32 {
+        self.mount_depth_tolerance
+    }
+
+    /// How far in front of the beast (in depth) its rider's feet sit, so Y-sort draws the rider on
+    /// top; 0 or more.
+    pub fn depth_offset(&self) -> f32 {
+        self.depth_offset
+    }
+
+    /// How high a rider's drawing and drawn hurtbox are lifted; 0 or more.
+    pub fn saddle_height(&self) -> f32 {
+        self.saddle_height
+    }
+
+    /// How far past the left screen edge, beyond its half-width, an idle beast is freed.
+    pub fn despawn_margin(&self) -> f32 {
+        self.despawn_margin
+    }
+
+    /// The bob's depth, in pixels (drawing only).
+    pub fn bob_amount(&self) -> f32 {
+        self.bob_amount
+    }
+}
+
+#[cfg(test)]
+impl BeastTuning {
+    /// Values for other modules' tests, unchecked: a 200 px body, grunt speeds 100/50, hero speeds
+    /// 300/150, a tail with `tail` timing and reach 120, depth 20, grunt damage 10 and hero damage
+    /// 30, mount reach 110 and depth 25, depth offset 2, despawn margin 40.
+    pub fn for_tests(tail: AttackTuning) -> Self {
+        Self {
+            body_width: 200.0,
+            body_height: 150.0,
+            grunt_speeds: RideSpeeds {
+                horizontal_speed: 100.0,
+                vertical_speed: 50.0,
+            },
+            hero_speeds: RideSpeeds {
+                horizontal_speed: 300.0,
+                vertical_speed: 150.0,
+            },
+            tail,
+            tail_depth_tolerance: 20.0,
+            tail_by_hero: TailHit {
+                wind_up_time: 0.15,
+                active_time: 0.12,
+                recovery_time: 0.25,
+                damage: 30.0,
+                knockback_distance: 90.0,
+                knockback_time: 0.25,
+            },
+            mount_reach: 110.0,
+            mount_depth_tolerance: 25.0,
+            depth_offset: 2.0,
+            saddle_height: 60.0,
+            despawn_margin: 40.0,
+            bob_amount: 3.0,
+        }
+    }
+}
+
+#[cfg(test)]
+impl AttackTuning {
+    /// An attack for other modules' tests, unchecked: `(wind_up, active, recovery)` seconds,
+    /// `reach`, height 50, `damage`, knockback 40 px over 0.2 s.
+    pub fn for_tests(timing: (f32, f32, f32), reach: f32, damage: f32) -> Self {
+        let (wind_up_time, active_time, recovery_time) = timing;
+        Self {
+            wind_up_time,
+            active_time,
+            recovery_time,
+            reach,
+            height: 50.0,
+            damage,
+            knockback_distance: 40.0,
+            knockback_time: 0.2,
+        }
+    }
+}
+
 /// One player's colours (`look.players[i]`): the hero's rim and its weapon's rim.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PlayerLook {
@@ -1466,6 +1724,7 @@ pub struct TuningValues {
     boss: BossTuning,
     coop: CoopTuning,
     player_looks: [PlayerLook; MAX_PLAYERS],
+    beast: BeastTuning,
 }
 
 impl TuningValues {
@@ -1561,6 +1820,11 @@ impl TuningValues {
     pub fn player_look(&self, player: PlayerId) -> PlayerLook {
         self.player_looks[player.slot()]
     }
+
+    /// The beast's values (`beast` section).
+    pub fn beast(&self) -> BeastTuning {
+        self.beast
+    }
 }
 
 /// How many grunts and brutes one wave brings.
@@ -1570,12 +1834,23 @@ pub struct WaveSpec {
     pub grunts: u32,
     /// Brutes in the wave.
     pub brutes: u32,
+    /// Grunts that enter riding a beast (M8), on top of `grunts`.
+    pub beast_riders: u32,
 }
 
 impl WaveSpec {
-    /// Enemies in the wave.
+    /// A wave of `grunts` and `brutes` with no beast riders.
+    pub fn new(grunts: u32, brutes: u32) -> Self {
+        Self {
+            grunts,
+            brutes,
+            beast_riders: 0,
+        }
+    }
+
+    /// Enemies in the wave: each beast rider counts once, as the grunt it is.
     pub fn total(&self) -> u32 {
-        self.grunts + self.brutes
+        self.grunts + self.brutes + self.beast_riders
     }
 }
 
@@ -1890,6 +2165,7 @@ pub fn validate(raw: &RawTuning, screen: ScreenSize) -> Result<CheckedTuning, Tu
         boss: boss_values(&raw.boss, depth_tolerance, hero.vertical_speed)?,
         coop: coop(&raw.coop)?,
         player_looks: player_looks(&raw.player_looks)?,
+        beast: beast(&raw.beast, grunt.attack().wind_up_time())?,
     };
     let encounters = encounters(&raw.stage, values.stage.stage_length, screen.width)?;
     Ok(CheckedTuning {
@@ -2001,6 +2277,7 @@ fn wave_list(raw: &RawList, list_path: &str) -> Result<Vec<WaveSpec>, TuningErro
         let spec = WaveSpec {
             grunts: whole(entry.grunts, &path, GRUNTS_KEY, 0)?,
             brutes: whole(entry.brutes, &path, BRUTES_KEY, 0)?,
+            beast_riders: whole(entry.beast_riders, &path, BEAST_RIDERS_KEY, 0)?,
         };
         if spec.total() == 0 {
             return Err(invalid_value(
@@ -2358,6 +2635,77 @@ fn coop(raw: &RawCoop) -> Result<CoopTuning, TuningError> {
     })
 }
 
+/// Checks the `beast` section. The tail's wind-up may not be shorter than the grunt's, so the
+/// enemy beast's warning is at least as readable as a grunt's blow (research R11). The hero
+/// rider's sweep has its own timing in `tail_by_hero`, which this floor does not bound.
+fn beast(raw: &RawBeast, grunt_wind_up: f32) -> Result<BeastTuning, TuningError> {
+    let speeds = |raw: &RawSpeeds, key: &str| -> Result<RideSpeeds, TuningError> {
+        let path = field_path(BEAST_SECTION, key);
+        Ok(RideSpeeds {
+            horizontal_speed: positive(raw.horizontal_speed, &path, HORIZONTAL_SPEED_KEY)?,
+            vertical_speed: positive(raw.vertical_speed, &path, VERTICAL_SPEED_KEY)?,
+        })
+    };
+    let tail_path = field_path(BEAST_SECTION, TAIL_KEY);
+    checked(
+        raw.tail.wind_up_time,
+        &tail_path,
+        WIND_UP_TIME_KEY,
+        &format!(
+            "must be a finite number > 0 and >= {} ({grunt_wind_up})",
+            attack_path(&enemy_section(EnemyKind::Grunt), WIND_UP_TIME_KEY)
+        ),
+        |v| v > 0.0 && v >= grunt_wind_up,
+    )?;
+    positive(raw.tail.recovery_time, &tail_path, RECOVERY_TIME_KEY)?;
+    positive(raw.tail.height, &tail_path, ATTACK_HEIGHT_KEY)?;
+    let tail = attack(&raw.tail, &tail_path)?;
+    let by_hero_path = field_path(BEAST_SECTION, TAIL_BY_HERO_KEY);
+    let by_hero = attack(
+        &RawAttack {
+            wind_up_time: raw.tail_by_hero.wind_up_time,
+            active_time: raw.tail_by_hero.active_time,
+            recovery_time: raw.tail_by_hero.recovery_time,
+            damage: raw.tail_by_hero.damage,
+            knockback_distance: raw.tail_by_hero.knockback_distance,
+            knockback_time: raw.tail_by_hero.knockback_time,
+            ..raw.tail
+        },
+        &by_hero_path,
+    )?;
+    positive(
+        raw.tail_by_hero.recovery_time,
+        &by_hero_path,
+        RECOVERY_TIME_KEY,
+    )?;
+    Ok(BeastTuning {
+        body_width: positive(raw.body_width, BEAST_SECTION, BODY_WIDTH_KEY)?,
+        body_height: positive(raw.body_height, BEAST_SECTION, BODY_HEIGHT_KEY)?,
+        grunt_speeds: speeds(&raw.grunt_speeds, GRUNT_SPEEDS_KEY)?,
+        hero_speeds: speeds(&raw.hero_speeds, HERO_SPEEDS_KEY)?,
+        tail,
+        tail_depth_tolerance: positive(raw.tail_depth_tolerance, &tail_path, DEPTH_TOLERANCE_KEY)?,
+        tail_by_hero: TailHit {
+            wind_up_time: by_hero.wind_up_time,
+            active_time: by_hero.active_time,
+            recovery_time: by_hero.recovery_time,
+            damage: by_hero.damage,
+            knockback_distance: by_hero.knockback_distance,
+            knockback_time: by_hero.knockback_time,
+        },
+        mount_reach: positive(raw.mount_reach, BEAST_SECTION, MOUNT_REACH_KEY)?,
+        mount_depth_tolerance: positive(
+            raw.mount_depth_tolerance,
+            BEAST_SECTION,
+            MOUNT_DEPTH_TOLERANCE_KEY,
+        )?,
+        depth_offset: non_negative(raw.depth_offset, BEAST_SECTION, DEPTH_OFFSET_KEY)?,
+        saddle_height: non_negative(raw.saddle_height, BEAST_SECTION, SADDLE_HEIGHT_KEY)?,
+        despawn_margin: non_negative(raw.despawn_margin, BEAST_SECTION, DESPAWN_MARGIN_KEY)?,
+        bob_amount: non_negative(raw.bob_amount, BEAST_SECTION, BOB_AMOUNT_KEY)?,
+    })
+}
+
 /// Checks `look.players`: exactly [`MAX_PLAYERS`] entries, each with two colours.
 fn player_looks(raw: &RawPlayerLooks) -> Result<[PlayerLook; MAX_PLAYERS], TuningError> {
     let path = field_path(LOOK_SECTION, PLAYERS_KEY);
@@ -2576,6 +2924,7 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
     let stage = object_field(&root, STAGE_SECTION, STAGE_SECTION)?;
     let boss = object_field(&root, BOSS_SECTION, BOSS_SECTION)?;
     let coop = object_field(&root, COOP_SECTION, COOP_SECTION)?;
+    let beast = object_field(&root, BEAST_SECTION, BEAST_SECTION)?;
     Ok(RawTuning {
         hero: read_fighter(&hero, HERO_SECTION)?,
         invulnerability_time: number_in(&hero, HERO_SECTION, INVULNERABILITY_TIME_KEY)?,
@@ -2638,6 +2987,45 @@ pub fn read_raw_tuning() -> Result<RawTuning, TuningError> {
             revive_health_share: number_in(&coop, COOP_SECTION, REVIVE_HEALTH_SHARE_KEY)?,
         },
         player_looks: read_player_looks(&look)?,
+        beast: read_beast(&beast)?,
+    })
+}
+
+/// Reads the `beast` section, including its speeds, `tail` and `tail_by_hero` objects.
+fn read_beast(object: &VarDictionary) -> Result<RawBeast, TuningError> {
+    let speeds = |key: &str| -> Result<RawSpeeds, TuningError> {
+        let path = field_path(BEAST_SECTION, key);
+        let speeds = object_field(object, key, &path)?;
+        Ok(RawSpeeds {
+            horizontal_speed: number_in(&speeds, &path, HORIZONTAL_SPEED_KEY)?,
+            vertical_speed: number_in(&speeds, &path, VERTICAL_SPEED_KEY)?,
+        })
+    };
+    let tail_path = field_path(BEAST_SECTION, TAIL_KEY);
+    let tail = object_field(object, TAIL_KEY, &tail_path)?;
+    let by_hero_path = field_path(BEAST_SECTION, TAIL_BY_HERO_KEY);
+    let by_hero = object_field(object, TAIL_BY_HERO_KEY, &by_hero_path)?;
+    Ok(RawBeast {
+        body_width: number_in(object, BEAST_SECTION, BODY_WIDTH_KEY)?,
+        body_height: number_in(object, BEAST_SECTION, BODY_HEIGHT_KEY)?,
+        grunt_speeds: speeds(GRUNT_SPEEDS_KEY)?,
+        hero_speeds: speeds(HERO_SPEEDS_KEY)?,
+        tail: read_attack(&tail, &tail_path)?,
+        tail_depth_tolerance: number_in(&tail, &tail_path, DEPTH_TOLERANCE_KEY)?,
+        tail_by_hero: RawTailHit {
+            wind_up_time: number_in(&by_hero, &by_hero_path, WIND_UP_TIME_KEY)?,
+            active_time: number_in(&by_hero, &by_hero_path, ACTIVE_TIME_KEY)?,
+            recovery_time: number_in(&by_hero, &by_hero_path, RECOVERY_TIME_KEY)?,
+            damage: number_in(&by_hero, &by_hero_path, DAMAGE_KEY)?,
+            knockback_distance: number_in(&by_hero, &by_hero_path, KNOCKBACK_DISTANCE_KEY)?,
+            knockback_time: number_in(&by_hero, &by_hero_path, KNOCKBACK_TIME_KEY)?,
+        },
+        mount_reach: number_in(object, BEAST_SECTION, MOUNT_REACH_KEY)?,
+        mount_depth_tolerance: number_in(object, BEAST_SECTION, MOUNT_DEPTH_TOLERANCE_KEY)?,
+        depth_offset: number_in(object, BEAST_SECTION, DEPTH_OFFSET_KEY)?,
+        saddle_height: number_in(object, BEAST_SECTION, SADDLE_HEIGHT_KEY)?,
+        despawn_margin: number_in(object, BEAST_SECTION, DESPAWN_MARGIN_KEY)?,
+        bob_amount: number_in(object, BEAST_SECTION, BOB_AMOUNT_KEY)?,
     })
 }
 
@@ -2844,9 +3232,14 @@ fn list_in(object: &VarDictionary, key: &str, path: &str) -> Result<RawList, Tun
                 "must be a JSON object".into(),
             )
         })?;
+        let beast_riders = match object.get(&BEAST_RIDERS_KEY.to_variant()) {
+            None => 0.0,
+            Some(_) => number_in(&object, &entry_path, BEAST_RIDERS_KEY)?,
+        };
         entries.push(RawWave {
             grunts: number_in(&object, &entry_path, GRUNTS_KEY)?,
             brutes: number_in(&object, &entry_path, BRUTES_KEY)?,
+            beast_riders,
         });
     }
     Ok(RawList::Entries(entries))
@@ -2997,6 +3390,41 @@ mod tests {
     const POOL: f64 = 3.0;
     const NOT_FINITE: [f64; 3] = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
 
+    /// A valid `beast` section: the tail's wind-up (0.6) is longer than the grunt's (0.5).
+    fn raw_beast() -> RawBeast {
+        RawBeast {
+            body_width: 180.0,
+            body_height: 140.0,
+            grunt_speeds: RawSpeeds {
+                horizontal_speed: 160.0,
+                vertical_speed: 90.0,
+            },
+            hero_speeds: RawSpeeds {
+                horizontal_speed: 360.0,
+                vertical_speed: 200.0,
+            },
+            tail: RawAttack {
+                damage: 18.0,
+                ..raw_attack(0.6)
+            },
+            tail_depth_tolerance: 22.0,
+            tail_by_hero: RawTailHit {
+                wind_up_time: 0.15,
+                active_time: 0.12,
+                recovery_time: 0.25,
+                damage: 27.0,
+                knockback_distance: 130.0,
+                knockback_time: 0.3,
+            },
+            mount_reach: 115.0,
+            mount_depth_tolerance: 28.0,
+            depth_offset: 2.0,
+            saddle_height: 65.0,
+            despawn_margin: 60.0,
+            bob_amount: 3.0,
+        }
+    }
+
     fn raw_attack(wind_up_time: f64) -> RawAttack {
         RawAttack {
             wind_up_time,
@@ -3066,14 +3494,17 @@ mod tests {
                     RawWave {
                         grunts: 1.0,
                         brutes: 0.0,
+                        beast_riders: 0.0,
                     },
                     RawWave {
                         grunts: 2.0,
                         brutes: 1.0,
+                        beast_riders: 0.0,
                     },
                     RawWave {
                         grunts: 0.0,
                         brutes: 2.0,
+                        beast_riders: 0.0,
                     },
                 ]),
                 extra_grunts_per_wave: 2.0,
@@ -3145,6 +3576,7 @@ mod tests {
                     weapon_tint: RawText::Text("#a0c0e0".to_string()),
                 },
             ]),
+            beast: raw_beast(),
         }
     }
 
@@ -3208,7 +3640,11 @@ mod tests {
             waves: Some(RawList::Entries(
                 waves
                     .iter()
-                    .map(|&(grunts, brutes)| RawWave { grunts, brutes })
+                    .map(|&(grunts, brutes)| RawWave {
+                        grunts,
+                        brutes,
+                        beast_riders: 0.0,
+                    })
                     .collect(),
             )),
         }
@@ -3397,7 +3833,11 @@ mod tests {
         r.waves.list = RawList::Entries(
             entries
                 .iter()
-                .map(|&(grunts, brutes)| RawWave { grunts, brutes })
+                .map(|&(grunts, brutes)| RawWave {
+                    grunts,
+                    brutes,
+                    beast_riders: 0.0,
+                })
                 .collect(),
         );
         r
@@ -3443,18 +3883,9 @@ mod tests {
         assert_eq!(
             waves.list(),
             &[
-                WaveSpec {
-                    grunts: 1,
-                    brutes: 0
-                },
-                WaveSpec {
-                    grunts: 2,
-                    brutes: 1
-                },
-                WaveSpec {
-                    grunts: 0,
-                    brutes: 2
-                },
+                WaveSpec::new(1, 0),
+                WaveSpec::new(2, 1),
+                WaveSpec::new(0, 2),
             ]
         );
         assert_eq!(waves.extra_grunts_per_wave(), 2);
@@ -4150,30 +4581,18 @@ mod tests {
             vec![
                 EncounterSpec {
                     x: 500.0,
-                    content: EncounterContent::Waves(vec![WaveSpec {
-                        grunts: 2,
-                        brutes: 0
-                    }]),
+                    content: EncounterContent::Waves(vec![WaveSpec::new(2, 0)]),
                 },
                 EncounterSpec {
                     x: 2000.0,
                     content: EncounterContent::Waves(vec![
-                        WaveSpec {
-                            grunts: 1,
-                            brutes: 1
-                        },
-                        WaveSpec {
-                            grunts: 3,
-                            brutes: 0
-                        },
+                        WaveSpec::new(1, 1),
+                        WaveSpec::new(3, 0),
                     ]),
                 },
                 EncounterSpec {
                     x: 3000.0,
-                    content: EncounterContent::Waves(vec![WaveSpec {
-                        grunts: 4,
-                        brutes: 2
-                    }]),
+                    content: EncounterContent::Waves(vec![WaveSpec::new(4, 2)]),
                 },
             ]
         );
@@ -4543,6 +4962,7 @@ mod tests {
             .waves = Some(RawList::Entries(vec![RawWave {
             grunts: 1.0,
             brutes: 0.0,
+            beast_riders: 0.0,
         }]));
         assert_eq!(
             rejected(boss_with_waves).field(),
@@ -4668,5 +5088,195 @@ mod tests {
             entries[0].weapon_tint = RawText::NotText("3".to_string());
         }
         assert_eq!(rejected(bad_tint).field(), "look.players[0].weapon_tint");
+    }
+
+    #[test]
+    fn validate_accepts_the_beast_values() {
+        let (values, _) = accepted(&raw());
+        let beast = values.beast();
+        assert_eq!(beast.body_width(), 180.0);
+        assert_eq!(beast.half_width(), 90.0);
+        assert_eq!(beast.grunt_speeds().horizontal_speed(), 160.0);
+        assert_eq!(beast.hero_speeds().vertical_speed(), 200.0);
+        assert_eq!(beast.tail().wind_up_time(), 0.6);
+        assert_eq!(beast.tail().damage(), 18.0);
+        assert_eq!(beast.tail_depth_tolerance(), 22.0);
+        assert_eq!(beast.tail_by_hero().damage(), 27.0);
+        assert_eq!(beast.tail_by_hero().knockback_distance(), 130.0);
+        assert_eq!(beast.tail_by_hero().wind_up_time(), 0.15);
+        assert_eq!(beast.tail_by_hero().active_time(), 0.12);
+        assert_eq!(beast.tail_by_hero().recovery_time(), 0.25);
+        assert_eq!(beast.mount_reach(), 115.0);
+        assert_eq!(beast.mount_depth_tolerance(), 28.0);
+        assert_eq!(beast.depth_offset(), 2.0);
+        assert_eq!(beast.saddle_height(), 65.0);
+        assert_eq!(beast.despawn_margin(), 60.0);
+        assert_eq!(beast.bob_amount(), 3.0);
+    }
+
+    #[test]
+    fn validate_rejects_bad_beast_values_naming_the_field() {
+        type Setter = fn(&mut RawTuning, f64);
+        let cases: [(&str, Setter, f64); 26] = [
+            ("beast.body_width", |r, v| r.beast.body_width = v, 0.0),
+            ("beast.body_height", |r, v| r.beast.body_height = v, -1.0),
+            (
+                "beast.grunt_speeds.horizontal_speed",
+                |r, v| r.beast.grunt_speeds.horizontal_speed = v,
+                0.0,
+            ),
+            (
+                "beast.grunt_speeds.vertical_speed",
+                |r, v| r.beast.grunt_speeds.vertical_speed = v,
+                -5.0,
+            ),
+            (
+                "beast.hero_speeds.horizontal_speed",
+                |r, v| r.beast.hero_speeds.horizontal_speed = v,
+                0.0,
+            ),
+            (
+                "beast.hero_speeds.vertical_speed",
+                |r, v| r.beast.hero_speeds.vertical_speed = v,
+                f64::NAN,
+            ),
+            // Shorter than the grunt's 0.5: the enemy beast's warning must be at least as long.
+            (
+                "beast.tail.wind_up_time",
+                |r, v| r.beast.tail.wind_up_time = v,
+                0.4,
+            ),
+            (
+                "beast.tail.active_time",
+                |r, v| r.beast.tail.active_time = v,
+                0.0,
+            ),
+            (
+                "beast.tail.recovery_time",
+                |r, v| r.beast.tail.recovery_time = v,
+                0.0,
+            ),
+            ("beast.tail.reach", |r, v| r.beast.tail.reach = v, 0.0),
+            ("beast.tail.height", |r, v| r.beast.tail.height = v, 0.0),
+            ("beast.tail.damage", |r, v| r.beast.tail.damage = v, 0.0),
+            (
+                "beast.tail.knockback_distance",
+                |r, v| r.beast.tail.knockback_distance = v,
+                -1.0,
+            ),
+            (
+                "beast.tail.depth_tolerance",
+                |r, v| r.beast.tail_depth_tolerance = v,
+                0.0,
+            ),
+            (
+                "beast.tail_by_hero.wind_up_time",
+                |r, v| r.beast.tail_by_hero.wind_up_time = v,
+                -0.1,
+            ),
+            (
+                "beast.tail_by_hero.active_time",
+                |r, v| r.beast.tail_by_hero.active_time = v,
+                0.0,
+            ),
+            (
+                "beast.tail_by_hero.recovery_time",
+                |r, v| r.beast.tail_by_hero.recovery_time = v,
+                0.0,
+            ),
+            (
+                "beast.tail_by_hero.recovery_time",
+                |r, v| r.beast.tail_by_hero.recovery_time = v,
+                f64::INFINITY,
+            ),
+            (
+                "beast.tail_by_hero.damage",
+                |r, v| r.beast.tail_by_hero.damage = v,
+                -3.0,
+            ),
+            (
+                "beast.tail_by_hero.knockback_time",
+                |r, v| r.beast.tail_by_hero.knockback_time = v,
+                0.0,
+            ),
+            ("beast.mount_reach", |r, v| r.beast.mount_reach = v, 0.0),
+            (
+                "beast.mount_depth_tolerance",
+                |r, v| r.beast.mount_depth_tolerance = v,
+                0.0,
+            ),
+            ("beast.depth_offset", |r, v| r.beast.depth_offset = v, -1.0),
+            (
+                "beast.saddle_height",
+                |r, v| r.beast.saddle_height = v,
+                -1.0,
+            ),
+            (
+                "beast.despawn_margin",
+                |r, v| r.beast.despawn_margin = v,
+                -1.0,
+            ),
+            ("beast.bob_amount", |r, v| r.beast.bob_amount = v, -0.5),
+        ];
+        for (path, set, bad) in cases {
+            let mut wrong = raw();
+            set(&mut wrong, bad);
+            assert_eq!(rejected(wrong).field(), path, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_tail_wind_up_equal_to_the_grunts_is_allowed() {
+        let mut equal = raw();
+        equal.beast.tail.wind_up_time = 0.5;
+        assert_eq!(accepted(&equal).0.beast().tail().wind_up_time(), 0.5);
+    }
+
+    #[test]
+    fn the_hero_riders_wind_up_is_not_bound_by_the_grunts() {
+        let mut quick = raw();
+        quick.beast.tail_by_hero.wind_up_time = 0.0;
+        let (values, _) = accepted(&quick);
+        assert_eq!(values.beast().tail_by_hero().wind_up_time(), 0.0);
+        assert_eq!(values.beast().tail().wind_up_time(), 0.6);
+    }
+
+    #[test]
+    fn beast_riders_count_once_and_must_be_whole() {
+        let mut riders = raw();
+        if let RawEncounters::Entries(entries) = &mut riders.stage.encounters
+            && let Some(RawList::Entries(waves)) = &mut entries[2].waves
+        {
+            waves[0].beast_riders = 1.0;
+        }
+        let checked = validate(&riders, SCREEN).expect("should be accepted");
+        let EncounterContent::Waves(waves) = &checked.encounters[2].content else {
+            panic!("encounter 3 holds waves");
+        };
+        assert_eq!(waves[0].beast_riders, 1);
+        assert_eq!(waves[0].total(), 4 + 2 + 1);
+        for bad in [-1.0, 0.5] {
+            let mut wrong = raw();
+            if let RawEncounters::Entries(entries) = &mut wrong.stage.encounters
+                && let Some(RawList::Entries(waves)) = &mut entries[2].waves
+            {
+                waves[0].beast_riders = bad;
+            }
+            assert_eq!(
+                rejected(wrong).field(),
+                "stage.encounters[2].waves[0].beast_riders",
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_wave_of_only_beast_riders_holds_an_enemy() {
+        let mut only = with_list(&[(0.0, 0.0)]);
+        if let RawList::Entries(waves) = &mut only.waves.list {
+            waves[0].beast_riders = 1.0;
+        }
+        assert!(validate(&only, SCREEN).is_ok());
+        assert_eq!(WaveSpec::new(2, 1).beast_riders, 0);
     }
 }
