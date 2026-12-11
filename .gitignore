@@ -39,3 +39,9 @@ export_credentials.cfg
 Thumbs.db
 .directory
 .Trash-*/
+
+# --- Art sources and check screenshots (M9a) ---
+# Only text files and the files the game needs go into git: the keeper images stay with the
+# owner, their prompts (.txt) are committed; check screenshots are for looking at, not keeping.
+art/source/*.png
+specs/*/screenshots/
