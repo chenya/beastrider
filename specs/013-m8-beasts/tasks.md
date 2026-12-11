@@ -289,10 +289,12 @@ the playtest says stealing the beast is a reward.
   with its field named and the old values kept; Shift+F3 twice, F3 and the overlay lines.
 - [X] T037 [US4] Rerun every check: the M8 scripts, M7's, M6b's, the adapted M6a stage scripts and
   the M4a–M5b arena suite; 0 panics and 0 script errors in every log.
-- [ ] T038 [US4] (owner) Quickstart 1–3 and 10 by eye: the beast's silhouette, the bob, the tail's
+- [X] T038 [US4] (owner) Quickstart 1–3 and 10 by eye: the beast's silhouette, the bob, the tail's
   wind-up and swing, the ride pose, the F2 outline.
-- [ ] T039 [US4] (owner) Frame rate on the UHD 630: the beast, two heroes, encounter 3 with the
+  - Passed by the owner 2026-12-11.
+- [X] T039 [US4] (owner) Frame rate on the UHD 630: the beast, two heroes, encounter 3 with the
   two-player extras, a cast, 60 s, F1 open (quickstart 15); record the result in `research.md`.
+  - Passed by the owner 2026-12-11; recorded in `research.md`.
 - [ ] T040 [US4] Release export: runs cleanly; the beast plays normally; Shift+F3 and F1–F12 do
   nothing (owner presses them).
 - [ ] T041 [US4] (owner) Playtest (quickstart 16): the stage solo and in co-op from the start;

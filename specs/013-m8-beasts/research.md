@@ -287,3 +287,4 @@ match), and the whole beast kept on screen.
 - **Frame rate on this machine.** A 30 s probe with two heroes in encounter 3 (its beast rider and
   the two-player extras), F1 open and a cast held 59–61 fps; the FPS label's low reading in the
   first second of a scene is its start-up average. The owner's measurement on the UHD 630 is T039.
+  **T039 passed (2026-12-11)**: the owner's sitting on the UHD 630 held 60 fps.
