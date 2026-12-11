@@ -112,6 +112,15 @@ const BEAST_RIDERS_KEY: &str = "beast_riders";
 const PLAYERS_KEY: &str = "players";
 const RIM_COLOR_KEY: &str = "rim_color";
 const WEAPON_TINT_KEY: &str = "weapon_tint";
+/// `look.players` entries' optional tint keys (M9a).
+const TINT_COLOR_KEY: &str = "tint_color";
+const TINT_STRENGTH_KEY: &str = "tint_strength";
+/// A player's tint when the file leaves `tint_color` out: white, which a strength of 0 ignores.
+const DEFAULT_TINT_COLOR: Rgb = Rgb {
+    r: 1.0,
+    g: 1.0,
+    b: 1.0,
+};
 /// Keys inside [`BOSS_SECTION`] (it also uses the fighters' size, speed and resistance keys).
 const ENTRY_SPEED_KEY: &str = "entry_speed";
 const CLOSE_RANGE_KEY: &str = "close_range";
@@ -502,6 +511,10 @@ pub struct RawPlayerLook {
     pub rim_color: RawText,
     /// `weapon_tint`.
     pub weapon_tint: RawText,
+    /// `tint_color`, absent → white (M9a).
+    pub tint_color: Option<RawText>,
+    /// `tint_strength`, absent → 0 (M9a).
+    pub tint_strength: Option<f64>,
 }
 
 /// `look.players` as read from the file.
@@ -1524,11 +1537,14 @@ impl AttackTuning {
     }
 }
 
-/// One player's colours (`look.players[i]`): the hero's rim and its weapon's rim.
+/// One player's colours (`look.players[i]`): the hero's rim and its weapon's rim, and the tint
+/// the painted hero's masked areas move to (M9a).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PlayerLook {
     rim_color: Rgb,
     weapon_tint: Rgb,
+    tint_color: Rgb,
+    tint_strength: f32,
 }
 
 impl PlayerLook {
@@ -1540,6 +1556,16 @@ impl PlayerLook {
     /// The rim light on the hero's weapon.
     pub fn weapon_tint(&self) -> Rgb {
         self.weapon_tint
+    }
+
+    /// The colour the painted hero's cloth, fur trim and painted rim move to; white by default.
+    pub fn tint_color(&self) -> Rgb {
+        self.tint_color
+    }
+
+    /// How far they move, from 0 (as painted, the default) to 1.
+    pub fn tint_strength(&self) -> f32 {
+        self.tint_strength
     }
 }
 
@@ -1585,6 +1611,9 @@ macro_rules! look_section {
     (
         colours { $($(#[$colour_doc:meta])* $colour:ident,)* }
         numbers { $($(#[$number_doc:meta])* $number:ident: $rule:ident,)* }
+        optional_numbers {
+            $($(#[$optional_doc:meta])* $optional:ident: $optional_rule:ident = $default:expr,)*
+        }
     ) => {
         /// The `look` section, as read from the file.
         #[derive(Debug, Clone, PartialEq)]
@@ -1597,6 +1626,10 @@ macro_rules! look_section {
                 #[doc = concat!("`", stringify!($number), "`.")]
                 pub $number: f64,
             )*
+            $(
+                #[doc = concat!("`", stringify!($optional), "`; `None` when left out.")]
+                pub $optional: Option<f64>,
+            )*
         }
 
         /// The look's values (`look` section): presentation only, never read by a rule.
@@ -1604,6 +1637,7 @@ macro_rules! look_section {
         pub struct LookTuning {
             $($colour: Rgb,)*
             $($number: f32,)*
+            $($optional: f32,)*
         }
 
         impl LookTuning {
@@ -1619,6 +1653,12 @@ macro_rules! look_section {
                     self.$number
                 }
             )*
+            $(
+                $(#[$optional_doc])*
+                pub fn $optional(&self) -> f32 {
+                    self.$optional
+                }
+            )*
         }
 
         /// Checks the `look` section.
@@ -1626,6 +1666,13 @@ macro_rules! look_section {
             Ok(LookTuning {
                 $($colour: colour(&raw.$colour, LOOK_SECTION, stringify!($colour))?,)*
                 $($number: $rule(raw.$number, LOOK_SECTION, stringify!($number))?,)*
+                $(
+                    $optional: $optional_rule(
+                        raw.$optional.unwrap_or($default),
+                        LOOK_SECTION,
+                        stringify!($optional),
+                    )?,
+                )*
             })
         }
 
@@ -1634,6 +1681,7 @@ macro_rules! look_section {
             Ok(RawLook {
                 $($colour: text_in(object, LOOK_SECTION, stringify!($colour))?,)*
                 $($number: number_in(object, LOOK_SECTION, stringify!($number))?,)*
+                $($optional: optional_number_in(object, LOOK_SECTION, stringify!($optional))?,)*
             })
         }
     };
@@ -1697,6 +1745,11 @@ look_section! {
         boss_dim: fraction,
         /// How opaque a fallen hero is while it lies waiting for the revive; above 0, at most 1.
         fallen_hero_alpha: positive_fraction,
+    }
+    optional_numbers {
+        /// How far the painted hero's world-space rim shows, in pixels; 0 (the default) hides it
+        /// (M9a's fallback for facing left).
+        hero_world_rim: non_negative = 0.0,
     }
 }
 
@@ -2706,7 +2759,8 @@ fn beast(raw: &RawBeast, grunt_wind_up: f32) -> Result<BeastTuning, TuningError>
     })
 }
 
-/// Checks `look.players`: exactly [`MAX_PLAYERS`] entries, each with two colours.
+/// Checks `look.players`: exactly [`MAX_PLAYERS`] entries, each with two colours and an optional
+/// tint.
 fn player_looks(raw: &RawPlayerLooks) -> Result<[PlayerLook; MAX_PLAYERS], TuningError> {
     let path = field_path(LOOK_SECTION, PLAYERS_KEY);
     let entries = match raw {
@@ -2728,9 +2782,19 @@ fn player_looks(raw: &RawPlayerLooks) -> Result<[PlayerLook; MAX_PLAYERS], Tunin
     };
     let look = |index: usize| -> Result<PlayerLook, TuningError> {
         let entry_path = indexed_path(&path, index);
+        let entry = &entries[index];
         Ok(PlayerLook {
-            rim_color: colour(&entries[index].rim_color, &entry_path, RIM_COLOR_KEY)?,
-            weapon_tint: colour(&entries[index].weapon_tint, &entry_path, WEAPON_TINT_KEY)?,
+            rim_color: colour(&entry.rim_color, &entry_path, RIM_COLOR_KEY)?,
+            weapon_tint: colour(&entry.weapon_tint, &entry_path, WEAPON_TINT_KEY)?,
+            tint_color: match &entry.tint_color {
+                Some(raw) => colour(raw, &entry_path, TINT_COLOR_KEY)?,
+                None => DEFAULT_TINT_COLOR,
+            },
+            tint_strength: fraction(
+                entry.tint_strength.unwrap_or(0.0),
+                &entry_path,
+                TINT_STRENGTH_KEY,
+            )?,
         })
     };
     Ok([look(0)?, look(1)?])
@@ -3046,9 +3110,15 @@ fn read_player_looks(look: &VarDictionary) -> Result<RawPlayerLooks, TuningError
                 "must be a JSON object".into(),
             )
         })?;
+        let tint_color = match entry.get(&TINT_COLOR_KEY.to_variant()) {
+            None => None,
+            Some(_) => Some(text_in(&entry, &entry_path, TINT_COLOR_KEY)?),
+        };
         entries.push(RawPlayerLook {
             rim_color: text_in(&entry, &entry_path, RIM_COLOR_KEY)?,
             weapon_tint: text_in(&entry, &entry_path, WEAPON_TINT_KEY)?,
+            tint_color,
+            tint_strength: optional_number_in(&entry, &entry_path, TINT_STRENGTH_KEY)?,
         });
     }
     Ok(RawPlayerLooks::Entries(entries))
@@ -3248,6 +3318,19 @@ fn list_in(object: &VarDictionary, key: &str, path: &str) -> Result<RawList, Tun
 /// Reads the number at `section.key` from the already-read `section` object.
 fn number_in(object: &VarDictionary, section: &str, key: &str) -> Result<f64, TuningError> {
     number_field(object, key, &field_path(section, key))
+}
+
+/// Reads the value at `section.key` as a number when the file has it, `None` when it leaves the
+/// key out (an optional value with a default, M9a).
+fn optional_number_in(
+    object: &VarDictionary,
+    section: &str,
+    key: &str,
+) -> Result<Option<f64>, TuningError> {
+    match object.get(&key.to_variant()) {
+        None => Ok(None),
+        Some(_) => number_in(object, section, key).map(Some),
+    }
 }
 
 /// Reads the value at `section.key` as a flag; anything but a boolean is kept as text for
@@ -3570,10 +3653,14 @@ mod tests {
                 RawPlayerLook {
                     rim_color: RawText::Text("#e0d8c0".to_string()),
                     weapon_tint: RawText::Text("#d0c8b0".to_string()),
+                    tint_color: None,
+                    tint_strength: None,
                 },
                 RawPlayerLook {
                     rim_color: RawText::Text("#70a0ff".to_string()),
                     weapon_tint: RawText::Text("#a0c0e0".to_string()),
+                    tint_color: Some(RawText::Text("#4070d0".to_string())),
+                    tint_strength: Some(0.7),
                 },
             ]),
             beast: raw_beast(),
@@ -3689,6 +3776,7 @@ mod tests {
             boss_lean_degrees: 10.0,
             boss_dim: 0.2,
             fallen_hero_alpha: 0.4,
+            hero_world_rim: None,
         }
     }
 
@@ -5088,6 +5176,51 @@ mod tests {
             entries[0].weapon_tint = RawText::NotText("3".to_string());
         }
         assert_eq!(rejected(bad_tint).field(), "look.players[0].weapon_tint");
+    }
+
+    #[test]
+    fn the_player_tint_and_hero_world_rim_default_when_absent() {
+        let (values, _) = accepted(&raw());
+        let one = values.player_look(PlayerId::ONE);
+        assert_eq!(one.tint_color(), Rgb::parse_hex("#ffffff").unwrap());
+        assert_eq!(one.tint_strength(), 0.0);
+        assert_eq!(values.look().hero_world_rim(), 0.0);
+    }
+
+    #[test]
+    fn the_player_tint_and_hero_world_rim_are_read_when_present() {
+        let mut present = raw();
+        present.look.hero_world_rim = Some(3.0);
+        let (values, _) = accepted(&present);
+        let two = values.player_look(PlayerId::TWO);
+        assert_eq!(two.tint_color(), Rgb::parse_hex("#4070d0").unwrap());
+        assert_eq!(two.tint_strength(), 0.7);
+        assert_eq!(values.look().hero_world_rim(), 3.0);
+    }
+
+    #[test]
+    fn bad_player_tints_and_hero_world_rim_are_rejected_naming_the_field() {
+        for bad in [-0.1, 1.5, f64::NAN] {
+            let mut wrong = raw();
+            if let RawPlayerLooks::Entries(entries) = &mut wrong.player_looks {
+                entries[1].tint_strength = Some(bad);
+            }
+            assert_eq!(
+                rejected(wrong).field(),
+                "look.players[1].tint_strength",
+                "{bad}"
+            );
+        }
+        let mut not_colour = raw();
+        if let RawPlayerLooks::Entries(entries) = &mut not_colour.player_looks {
+            entries[0].tint_color = Some(RawText::Text("blue".to_string()));
+        }
+        assert_eq!(rejected(not_colour).field(), "look.players[0].tint_color");
+        for bad in [-1.0, f64::INFINITY] {
+            let mut wrong = raw();
+            wrong.look.hero_world_rim = Some(bad);
+            assert_eq!(rejected(wrong).field(), "look.hero_world_rim", "{bad}");
+        }
     }
 
     #[test]

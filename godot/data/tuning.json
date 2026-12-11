@@ -168,9 +168,10 @@
     "boss_lean_degrees": 8,
     "boss_dim": 0.15,
     "fallen_hero_alpha": 0.4,
+    "hero_world_rim": 0,
     "players": [
-      { "rim_color": "#efe6d2", "weapon_tint": "#efe6d2" },
-      { "rim_color": "#7fb8ff", "weapon_tint": "#a9c8e8" }
+      { "rim_color": "#efe6d2", "weapon_tint": "#efe6d2", "tint_color": "#ffffff", "tint_strength": 0 },
+      { "rim_color": "#7fb8ff", "weapon_tint": "#a9c8e8", "tint_color": "#5a8fd8", "tint_strength": 0.8 }
     ]
   },
   "animation": {
