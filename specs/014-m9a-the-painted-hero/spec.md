@@ -26,6 +26,16 @@ description, pipeline steps, acceptance checks and out-of-scope list as given by
   elbow; should the far arm be two pieces or one? → A: Two pieces, a far upper arm and a far
   forearm, both made from darkened copies of the near ones, so every clip keeps its motion. The
   cutting plan gains a ninth piece.
+- Q: Should the hero's source image and its prompt be committed to the repository? → A: Only text
+  files and the files the game needs go into git: the prompt, the finished pieces, their masks and
+  the pivot list are committed; the source image stays out of git (ignored) and is kept by the
+  owner on this machine.
+- Q: If an art-pass step does not work well enough through the image-editor tools, is it done by
+  hand or does the milestone stop? → A: It may become a hand step, but each one is recorded (which
+  step, why, roughly how long) and the art bible is updated to match before the milestone is done.
+- Q: When the hero faces left, should its painted warm edge mirror with it or always face the sky's
+  glow? → A: Mirror plainly; the owner judges facing left by eye in the game, and a correction is
+  built only if it looks wrong.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -147,6 +157,9 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 
 - **The keeper fails a check.** A keeper that fails any of the art bible's "Pick the keeper" checks
   is not cut; the owner generates or fixes another first.
+- **An agent step falls short.** A background left with a fringe, a smeared overlap, or any other
+  step the agent cannot do well enough becomes a hand step: done by the owner, recorded, and written
+  into the art bible, so the next character knows it.
 - **A cut line is rejected.** The owner's corrections replace the proposed lines, and the first
   pass's preview is redone until the owner approves; nothing is exported before that.
 - **A seam shows only in one pose.** The widest pose of every animation is checked, not just the
@@ -154,8 +167,8 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 - **The axe crosses the body in a pose.** The fist is drawn over the axe, so the join stays hidden
   wherever the axe turns.
 - **Facing left.** Mirroring moves the painted warm light to the left side, away from the sky's
-  glow. If it looks wrong, it is fixed (for example by a lighting correction) before the milestone
-  is done; how is left to the plan.
+  glow. That is accepted by default (clarified); if the owner finds it looks wrong in the game, a
+  correction is made before the milestone is done, and how is then decided.
 - **Riding.** The painted rider sits on the beast, which is still a silhouette; the rider is lifted
   to the saddle as at M8.
 - **Fallen hero in co-op.** A fallen player 2 keeps its blue on the faded hero.
@@ -180,8 +193,9 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 - **FR-005**: The far arm and the far leg MUST be made from darkened, slightly cooler copies of the
   near ones, so they read as further from the light; the far arm MUST be two pieces, a far upper
   arm and a far forearm, so every clip keeps its far-elbow bend (clarified).
-- **FR-006**: The hero MUST look right facing both left and right; if the mirrored painted light
-  looks wrong facing left, it MUST be corrected before the milestone is done.
+- **FR-006**: The hero MUST be mirrored plainly when facing left, painted light included
+  (clarified). The owner judges facing left by eye in the game; only if it looks wrong MUST a
+  correction be made before the milestone is done.
 - **FR-007**: The painted hero's warm painted edge MUST replace the code-drawn rim light on the
   hero; enemies MUST keep their code rim light unchanged.
 - **FR-008**: Player 2's hero MUST show the same painting with its cloth, fur trim and painted rim
@@ -201,10 +215,15 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
   one shared scale (the whole hero at twice its in-game height), its pivot in the pivot list, and
   its tint mask; and a reassembled preview in the original pose.
 - **FR-014**: Source images and prompts MUST stay outside the game project; only the finished
-  pieces, their masks and the pivot list MUST be inside it.
+  pieces, their masks and the pivot list MUST be inside it. The source image MUST NOT be committed
+  (git ignores it, clarified); the prompt, the finished pieces, their masks and the pivot list MUST
+  be committed, so every clone and the release export build has the hero's art.
 - **FR-015**: The assets log MUST have a row for the keeper and its pieces with the tool and its
   model version, the date, a pointer to the prompt, the tool's terms for generated images (checked
   on the day, with a link) and the edits made.
+- **FR-015a**: Any art-pass step beyond the planned seam touch-up that the agent cannot do well
+  enough MAY be done by hand by the owner; each such step MUST be recorded (which step, why, roughly
+  how long), and the art bible MUST be updated to match before the milestone is done (clarified).
 - **FR-016**: Visual changes MUST be presentation only (scripts, shaders and scenes); the rules side
   MUST NOT change unless a value the art needs is not yet exposed, and any such change MUST NOT
   alter play.
@@ -218,7 +237,8 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 ### Key Entities
 
 - **Keeper**: the one owner-generated source image of the hero that passes every "Pick the keeper"
-  check, with its prompt beside it; every piece is cut from it.
+  check, with its prompt beside it; every piece is cut from it. The image is kept by the owner,
+  outside git; the prompt is committed.
 - **Cut plan**: the proposed cut line for each piece, shown in a labelled preview; approved or
   corrected by the owner before export.
 - **Piece**: one transparent painted image the rig poses (head and helm, torso with mantle and belt,
@@ -252,14 +272,18 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 - **SC-009**: The owner approved the cut lines before any piece was exported, and the keeper passed
   every one of the art bible's 7 "Pick the keeper" checks.
 - **SC-010**: The assets log lists the keeper and every piece; 0 source images sit inside the game
-  project.
+  project or in git, and a fresh clone has every piece, mask and the pivot list.
 - **SC-011**: The Quality Gate passes with 0 warnings.
+- **SC-012**: Every art-pass step done by hand beyond the seam touch-up is recorded with its reason
+  and rough time, and the art bible describes the recipe as it was actually done.
 
 ## Assumptions
 
 - **The keeper comes first.** The owner generates the image and saves it, with its prompt, before
   the art passes begin; the plan and the code can be prepared before it exists, but the art tasks
   wait for it.
+- **The source image's only copy is the owner's.** Git does not hold it (clarified), so its backup
+  is the owner's; the assets log and the committed prompt still record where it came from.
 - **The recipe is the art bible.** `docs/art-bible.md` (style guide, hero brief, prompt, keeper
   checks, cutting plan, agent prompt) is followed as written unless this spec says otherwise.
 - **The image editor is driven by the coding agent** through the owner's working GIMP 3.2.8 MCP
