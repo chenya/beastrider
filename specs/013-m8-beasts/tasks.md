@@ -295,8 +295,9 @@ the playtest says stealing the beast is a reward.
 - [X] T039 [US4] (owner) Frame rate on the UHD 630: the beast, two heroes, encounter 3 with the
   two-player extras, a cast, 60 s, F1 open (quickstart 15); record the result in `research.md`.
   - Passed by the owner 2026-12-11; recorded in `research.md`.
-- [ ] T040 [US4] Release export: runs cleanly; the beast plays normally; Shift+F3 and F1–F12 do
+- [X] T040 [US4] Release export: runs cleanly; the beast plays normally; Shift+F3 and F1–F12 do
   nothing (owner presses them).
+  - Passed by the owner 2026-12-11; one exit-time leak warning in five starts (`research.md`).
 - [ ] T041 [US4] (owner) Playtest (quickstart 16): the stage solo and in co-op from the start;
   stealing the beast feels like a reward and the sweep satisfying. If not, find what felt like a
   chore, retune the `beast` values and repeat; record each pass and the verdict in `research.md`.

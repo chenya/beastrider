@@ -288,3 +288,7 @@ match), and the whole beast kept on screen.
   the two-player extras), F1 open and a cast held 59–61 fps; the FPS label's low reading in the
   first second of a scene is its start-up average. The owner's measurement on the UHD 630 is T039.
   **T039 passed (2026-12-11)**: the owner's sitting on the UHD 630 held 60 fps.
+- **Release export (T040, 2026-12-11).** Exported from `1ffb09a`; five timed starts ran cleanly.
+  One of them printed "1 ObjectDB instance was leaked at exit" on its forced quit; the other four,
+  one verbose, did not, so it looks like a quit-timing artifact, not confirmed. The owner passed
+  the presses: Shift+F3 and F1–F12 do nothing, and the beast plays normally.
