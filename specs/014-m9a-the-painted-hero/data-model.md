@@ -11,7 +11,8 @@ Presentation data only: no Rust game state changes. Rust's tuning gains three lo
 
 ## Piece
 
-One per rig part, nine in all ([R2](research.md)).
+One per rig part, eleven in all: R2's nine, with each leg cut at the knee for the seated ride
+(found in play; see research.md, "Found while implementing").
 
 | Field | Rule |
 | --- | --- |
@@ -24,7 +25,7 @@ One per rig part, nine in all ([R2](research.md)).
 | Material | Its own shared `ShaderMaterial` (`painted_piece.gdshader`, `mask` set); shared by both heroes. |
 
 Pieces: `head`, `torso`, `arm_upper_near`, `arm_lower_near`, `arm_upper_far`, `arm_lower_far`,
-`leg_near`, `leg_far`, `axe`.
+`thigh_near`, `shin_near`, `thigh_far`, `shin_far`, `axe`.
 
 ## Rig map
 
@@ -68,7 +69,7 @@ and the art bible change it led to; kept in `research.md`, "Found while implemen
 
 ## Assets log row
 
-Asset (`hero_source.png` and the nine pieces and masks), source (tool and model version), date,
+Asset (`hero_source.png` and the eleven pieces and masks), source (tool and model version), date,
 prompt (`art/source/hero_source.txt`), the tool's terms for generated images with a link (checked
 that day), edits (cut and extended in GIMP by the agent; touch-up by the owner; any hand steps),
 where used (`godot/art/hero/`).

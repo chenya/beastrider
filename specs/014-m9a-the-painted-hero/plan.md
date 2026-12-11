@@ -53,7 +53,8 @@ GIMP 3.2.8 driven through the owner's gimp3-mcp server, Krita or GIMP for touch-
 owner's free AI image tool. None is a project dependency (constitution: Technology and
 Constraints).
 
-**Storage**: Painted pieces and masks as PNG in `godot/art/hero/` (committed, imported lossless);
+**Storage**: Painted pieces and masks as PNG in `godot/art/hero/` (git-ignored, clarified after the
+cut; their `.import` files committed; imported lossless);
 `pivots.txt` and the rig map as text; the source image in `art/source/` outside the project and
 out of git (clarified); `tuning.json` gains three optional look values.
 

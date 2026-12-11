@@ -139,39 +139,39 @@ owner's keeper, with the cut lines approved before export and every hand step re
 reassembled preview shows no gaps; the assets log lists everything; no source image is in git
 (quickstart 1, 2, 12).
 
-- [ ] T015 [US3] Check `art/source/hero_source.png` and `art/source/hero_source.txt` exist; if
+- [X] T015 [US3] Check `art/source/hero_source.png` and `art/source/hero_source.txt` exist; if
   not, stop and ask the owner to generate the keeper with the art bible's prompt.
-- [ ] T016 [US3] (owner) Confirm the keeper passes all seven "Pick the keeper" checks in
+- [X] T016 [US3] (owner) Confirm the keeper passes all seven "Pick the keeper" checks in
   `docs/art-bible.md`; record the answer in `research.md`.
-- [ ] T017 [US3] Pass 1 in GIMP over MCP ([R1](research.md)): open the keeper, remove the
+- [X] T017 [US3] Pass 1 in GIMP over MCP ([R1](research.md)): open the keeper, remove the
   background to full transparency with slightly feathered edges, and draw every piece's proposed
   cut line (head, torso, near upper arm, near forearm with fist, near leg, axe; the far pieces are
   copies) in a bright colour, labelled, on one preview image in the scratchpad. Export nothing.
   Show the preview to the owner.
-- [ ] T018 [US3] (owner) (gate) Approve or correct the cut lines; redo T017's preview until
+- [X] T018 [US3] (owner) (gate) Approve or correct the cut lines; redo T017's preview until
   approved. Record the approval (and any corrections) in `research.md`. No later art task starts
   before this.
-- [ ] T019 [US3] Pass 2 in GIMP over MCP: each piece on its own layer, extended about 10% past its
+- [X] T019 [US3] Pass 2 in GIMP over MCP: each piece on its own layer, extended about 10% past its
   joint from the image beyond the cut; the axe cut off at the fist with its haft continued through
   the fist's area; the far upper arm, far forearm and far leg from copies of the near ones, about
   30% darker and a little cooler; all layers scaled together so the figure is 192 px tall; export
   the nine `hero_<piece>.png` as transparent sRGB PNGs into `godot/art/hero/`.
-- [ ] T020 [US3] Write `godot/art/hero/pivots.txt` per the [contract](contracts/art-files.md):
+- [X] T020 [US3] Write `godot/art/hero/pivots.txt` per the [contract](contracts/art-files.md):
   `figure_height 192` and one line per piece with its pivot, end and origin; show the owner a
   reassembled preview of the nine pieces in the source pose (scratchpad).
-- [ ] T021 [US3] Make the nine masks in GIMP over MCP: `godot/art/hero/hero_<piece>_mask.png`,
+- [X] T021 [US3] Make the nine masks in GIMP over MCP: `godot/art/hero/hero_<piece>_mask.png`,
   each the size of its piece, greyscale, white on cloth, fur trim and painted rim light, black
   elsewhere; show the owner the masks over their pieces.
-- [ ] T022 [US3] (owner) Touch up joint seams in the pieces by hand (Krita or GIMP), keeping their
+- [X] T022 [US3] (owner) Touch up joint seams in the pieces by hand (Krita or GIMP), keeping their
   size and pivots; tell the agent when done.
-- [ ] T023 [US3] Set the import of every PNG in `godot/art/hero/` to lossless
+- [X] T023 [US3] Set the import of every PNG in `godot/art/hero/` to lossless
   (`compress/mode=0`), no mipmaps; reimport; commit the `.import` files with the PNGs. Confirm the
   folder holds only the nine pieces, nine masks and `pivots.txt`.
-- [ ] T024 [P] [US3] Add the keeper's row to `docs/assets-log.md` ([data model](data-model.md)):
+- [X] T024 [P] [US3] Add the keeper's row to `docs/assets-log.md` ([data model](data-model.md)):
   the source image and the nine pieces and masks, the tool and model version, the date, the
   prompt pointer `art/source/hero_source.txt`, the tool's terms for generated images with a link
   (the owner names the tool; checked that day), the edits and any hand steps, where used.
-- [ ] T025 [US3] For each step of T017–T021 the agent could not do well enough and the owner did by
+- [X] T025 [US3] For each step of T017–T021 the agent could not do well enough and the owner did by
   hand: record it in `research.md` ("Found while implementing": step, why, rough time). Leave
   `docs/art-bible.md` for T040.
 
@@ -187,22 +187,22 @@ timing and fight, no seams, flashing whole.
 **Independent Test**: Play the stage solo through encounter 3, ride, cast, take hits, die; F2's
 boxes match M8 (quickstart 3–7, 9).
 
-- [ ] T026 [US1] Import the art (`godot --headless --path godot --import`), then run
+- [X] T026 [US1] Import the art (`godot --headless --path godot --import`), then run
   `godot/tools/apply_cutout_art.gd` with `res://tools/rigs/hero.json` on
   `godot/world/hero.tscn`; review the scene diff (only `Art` sprites, pivot types, joint
   positions, the removed decorative pieces, `HeroLook`, and shifted `Shape/Hips:position` keys).
-- [ ] T027 [US1] Check script (scratchpad `m9a/`): no `Polygon2D` under the hero's `Shape`; each
+- [X] T027 [US1] Check script (scratchpad `m9a/`): no `Polygon2D` under the hero's `Shape`; each
   of the nine pivots has one `Art` with a texture and a `painted_piece` material; every clip plays;
   the feet stay on the ground line in every clip (hip shift right).
-- [ ] T028 [US1] Check script: F2's boxes against M8 to within 1 px (hurtbox standing, attack box
+- [X] T028 [US1] Check script: F2's boxes against M8 to within 1 px (hurtbox standing, attack box
   during a swing, mounted hurtbox and the sweep box), and a scripted fight on the M8 tuning file
   gives the same damage, reach, speeds and phase timings as at M8 (SC-003, SC-004).
-- [ ] T029 [US1] Check script: a hit sets `flash_amount` to 1 on all nine pieces and back to 0
+- [X] T029 [US1] Check script: a hit sets `flash_amount` to 1 on all nine pieces and back to 0
   (SC-007).
-- [ ] T030 [US1] Check script: sample every clip across its length, keep the widest pose (largest
+- [X] T030 [US1] Check script: sample every clip across its length, keep the widest pose (largest
   painted bounds), and save screenshots facing right and left to
   `specs/014-m9a-the-painted-hero/screenshots/` (git-ignored).
-- [ ] T031 [US1] Where a widest pose shows a gap, fix it by more overlap in that piece (back to
+- [X] T031 [US1] Where a widest pose shows a gap, fix it by more overlap in that piece (back to
   T019/T022 for that piece) rather than limiting the motion; rerun T026 and T030.
 - [ ] T032 [US1] (owner) Look at the screenshots and play solo (quickstart 4–5, 7, 9): no seam at
   the neck, shoulders, elbows, hips or axe grip in any pose, facing either way; the flash covers
@@ -222,10 +222,10 @@ boxes match M8 (quickstart 3–7, 9).
 **Independent Test**: Join player 2; side by side and in encounter 3 each hero is recognisable;
 an F5 change applies and a bad value is rejected (quickstart 8).
 
-- [ ] T034 [US2] Check script: with player 2 joined, its nine pieces carry `tint_strength` 0.8 and
+- [X] T034 [US2] Check script: with player 2 joined, its nine pieces carry `tint_strength` 0.8 and
   player 1's carry 0, in idle, mounted, hit, casting and fallen; screenshots of both side by side
   saved to `screenshots/`.
-- [ ] T035 [US2] Check script: change `look.players[1].tint_strength` and `tint_color` in a
+- [X] T035 [US2] Check script: change `look.players[1].tint_strength` and `tint_color` in a
   backed-up `godot/data/tuning.json`, reload: the new values reach the pieces within a frame;
   `tint_strength` 2, `hero_world_rim` −1 and a bad `tint_color` are each rejected with the
   field named and the previous look kept; restore the file (SC-006).
@@ -243,9 +243,9 @@ an F5 change applies and a bad value is rejected (quickstart 8).
 
 **Independent Test**: Quickstart 10–11.
 
-- [ ] T037 [US4] Check script: in encounter 3 with both heroes, save a screenshot, and one with each
+- [X] T037 [US4] Check script: in encounter 3 with both heroes, save a screenshot, and one with each
   hero's `Body.modulate` black (the outline), to `screenshots/`.
-- [ ] T038 [US4] Frame-rate probe (the M8 probe adapted): two painted heroes, encounter 3 with its
+- [X] T038 [US4] Frame-rate probe (the M8 probe adapted): two painted heroes, encounter 3 with its
   beast rider and the two-player extras, a cast, F1 open, 30 s; record the result in `research.md`.
 - [ ] T039 [US4] (owner) Look at the screenshots and play encounter 3 in co-op on the UHD 630 for a
   minute with a cast (quickstart 10–11): each hero stands out, the outline shows the horns, axe

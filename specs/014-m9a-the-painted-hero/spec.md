@@ -30,6 +30,10 @@ description, pipeline steps, acceptance checks and out-of-scope list as given by
   files and the files the game needs go into git: the prompt, the finished pieces, their masks and
   the pivot list are committed; the source image stays out of git (ignored) and is kept by the
   owner on this machine.
+- Q (2026-12-11, after the pieces were cut): Should the painted pieces and masks be committed? →
+  A: No. Only text files go into git: the pieces and masks are git-ignored like the source image
+  and stay on the owner's machine; their `.import` settings and the pivot list are committed. A
+  fresh clone has no hero art until the pieces are copied in.
 - Q: If an art-pass step does not work well enough through the image-editor tools, is it done by
   hand or does the milestone stop? → A: It may become a hand step, but each one is recorded (which
   step, why, roughly how long) and the art bible is updated to match before the milestone is done.
@@ -219,9 +223,10 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
   one shared scale (the whole hero at twice its in-game height), its pivot in the pivot list, and
   its tint mask; and a reassembled preview in the original pose.
 - **FR-014**: Source images and prompts MUST stay outside the game project; only the finished
-  pieces, their masks and the pivot list MUST be inside it. The source image MUST NOT be committed
-  (git ignores it, clarified); the prompt, the finished pieces, their masks and the pivot list MUST
-  be committed, so every clone and the release export build has the hero's art.
+  pieces, their masks and the pivot list MUST be inside it. No image is committed (git ignores the
+  source image and the pieces and masks, clarified twice): the prompt, the pieces' import settings
+  and the pivot list are committed; the pieces and masks stay on the owner's machine, which builds
+  the release export.
 - **FR-015**: The assets log MUST have a row for the keeper and its pieces with the tool and its
   model version, the date, a pointer to the prompt, the tool's terms for generated images (checked
   on the day, with a link) and the edits made.
@@ -276,7 +281,7 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 - **SC-009**: The owner approved the cut lines before any piece was exported, and the keeper passed
   every one of the art bible's 7 "Pick the keeper" checks.
 - **SC-010**: The assets log lists the keeper and every piece; 0 source images sit inside the game
-  project or in git, and a fresh clone has every piece, mask and the pivot list.
+  project, 0 images are in git, and a clone has the pivot list and every piece's import settings.
 - **SC-011**: The Quality Gate passes with 0 warnings.
 - **SC-012**: Every art-pass step done by hand beyond the seam touch-up is recorded with its reason
   and rough time, and the art bible describes the recipe as it was actually done.

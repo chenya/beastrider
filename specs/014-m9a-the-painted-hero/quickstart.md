@@ -16,8 +16,8 @@ is exported before that.
 
 ## 2. The reassembled preview
 
-After pass 2, the preview shows the nine pieces back in the source pose with no gaps; the folder
-`godot/art/hero/` holds nine pieces, nine masks and `pivots.txt`, nothing else.
+After pass 2, the preview shows the eleven pieces back in the source pose with no gaps; the folder
+`godot/art/hero/` holds eleven pieces, eleven masks and `pivots.txt`, nothing else.
 
 ## 3. Placing the art
 

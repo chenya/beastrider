@@ -69,14 +69,15 @@ The keeper is cut into the same pieces as the M5b rig, each exported as its own 
 | Near forearm and fist | hero\_arm\_lower\_near.png | Elbow | Rounded elbow extends into the upper arm |
 | Far upper arm | hero\_arm\_upper\_far.png | Shoulder | Same as near upper arm |
 | Far forearm | hero\_arm\_lower\_far.png | Elbow | Same as near forearm |
-| Near leg | hero\_leg\_near.png | Hip joint | Top of thigh extends up under the kilt |
-| Far leg | hero\_leg\_far.png | Hip joint | Same as near leg |
+| Near thigh | hero\_thigh\_near.png | Hip joint | Top of thigh extends up under the kilt; a round disc around the knee |
+| Near shin and boot | hero\_shin\_near.png | Knee | A round disc around the knee, so the bent knee never opens |
+| Far thigh, far shin | hero\_thigh\_far.png, hero\_shin\_far.png | Hip, knee | Same as the near ones |
 | Axe | hero\_axe.png | Centre of the fist | Haft continues through where the fist was |
 
 1. **Background.** Remove the plain background so everything outside the figure is fully transparent. Keep edges soft (slightly feathered), not jagged.
 2. **Cut along joints.** Cut each piece at the middle of its joint, then use a copy of the area beyond the cut as the overlap: the piece should continue a little past the joint so it hides the gap when it turns.
 3. **The axe and the fist.** Cut the axe off at the fist, then repaint the haft through the area the fist covered. In Godot the fist is drawn on top of the axe, so the join stays hidden.
-4. **Far limbs.** The side view hides the far arm and leg. Make them by copying the near limb, then darkening it by about 30% and shifting it slightly cooler, so it reads as further from the light. This is the classic cutout trick. The far arm is two pieces, copied from the near upper arm and the near forearm, because the rig bends the far arm at the elbow too.
+4. **Far limbs.** The side view hides the far arm and leg. Make them by copying the near limb, then darkening it by about 30% and shifting it slightly cooler, so it reads as further from the light. This is the classic cutout trick. The far arm is two pieces, copied from the near upper arm and the near forearm, because the rig bends the far arm at the elbow too; each leg is two pieces, thigh and shin, because a rider sits with the knee bent.
 5. **Hand touch-up.** Smooth any visible seam in the overlap areas by hand in Krita or GIMP. Expect about an hour the first time.
 6. **Export.** PNG with transparency, no colour profile, sRGB. Scale so the whole hero is twice its in-game height in pixels (crisp on screen), with every piece at the same scale. Save to `godot/art/hero/`.
 7. **Pivot list.** Write `godot/art/hero/pivots.txt` with each piece's pivot position in pixels, measured from that piece's top-left corner, so the rig can place them exactly.
@@ -90,13 +91,13 @@ Using the GIMP MCP tools, prepare the Beastrider hero's cutout pieces from art/s
 
 Pass 1 (stop after it):
 1. Open the image in GIMP. Remove the plain grey background to full transparency, with slightly feathered edges.
-2. Propose the cut for each piece in the Cutting plan table (head, torso, near upper arm, near forearm with fist, near leg, axe) as a selection or polygon, and show me a preview image with every cut line drawn on the figure in a bright colour, labelled.
+2. Propose the cut for each piece in the Cutting plan table (head, torso, near upper arm, near forearm with fist, near thigh, near shin and boot, axe) as a selection or polygon, and show me a preview image with every cut line drawn on the figure in a bright colour, labelled.
 3. Wait for my approval or corrections.
 
 Pass 2 (after I approve):
 4. Put each piece on its own layer, extending each one past its joint by roughly 10% of the piece's length using the image content beyond the cut.
 5. Cut the axe off at the fist and continue the haft through the area the fist covered.
-6. Make the far upper arm, far forearm and far leg by duplicating the near ones, darkening by about 30% and shifting slightly cooler.
+6. Make the far upper arm, far forearm, far thigh and far shin by duplicating the near ones, darkening by about 30% and shifting slightly cooler.
 7. Scale all layers together so the full figure is twice the hero's in-game height, keeping one shared scale.
 8. Export each layer as a transparent sRGB PNG into godot/art/hero/ with the file names from the table.
 9. Write godot/art/hero/pivots.txt with each piece's pivot in pixels from its own top-left corner.
@@ -113,7 +114,7 @@ The constitution requires every non-placeholder asset to be logged with its sour
 
 | Field | Example |
 | --- | --- |
-| Asset | hero\_source.png and the nine hero\_\*.png pieces cut from it |
+| Asset | hero\_source.png and the eleven hero\_\*.png pieces cut from it |
 | Source | AI image tool (name and model version) |
 | Date | The day it was generated |
 | Prompt | Pointer to art/source/hero\_source.txt |
