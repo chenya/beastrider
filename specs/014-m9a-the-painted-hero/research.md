@@ -198,4 +198,23 @@ code were read from the M8 tree; the instance-uniform facts were probed on this 
 
 ## Found while implementing
 
-(Filled during `/speckit-implement`, including every hand step.)
+- **The legs are placed from the torso.** They are the torso's siblings under `Hips`, so the
+  painted hip joints would otherwise keep their M5b places whatever the painting does; the rig
+  map's `parent` may name a sibling, whose position is then added. A leg's `end` is the sole of
+  its foot, so the hip height follows the painted leg (the contract says so now).
+- **The rig map carries what the tool needs beyond the contract's first draft**: `rest_length`,
+  `hip_reference`, `remove` and `draw_order` (contract updated).
+- **Stand-in proof (T014).** The M5b pieces drawn at 2 px per unit, with pivots and test masks
+  (torso white), placed by the tool into `hero.tscn`: 0 polygons left; every clip sampled at 9
+  points, 9207 polygon corners compared with the M8 silhouette, worst distance 0.000 units (the
+  stand-ins sit at the rig's rest angles, so the tool's turns were 0: the turn itself is first
+  exercised by the real art). In the stage: nine pieces found; a hit flashes all nine and fades;
+  player 1 untinted, player 2 at 0.8; both heroes share each piece's material; the world rim is
+  hidden at 0 and shows nine copies in the players' colours at 3. A mid-grey test sprite read
+  back through `painted_piece.gdshader`: untinted 0.498 grey; tinted inside the mask
+  (0.33, 0.53, 0.80), the same brightness; untouched outside it; flashed to bone. The M8 scene was
+  restored byte for byte and the stand-ins deleted.
+- **Check scripts must not name `HeroLook`'s class**: a script run with `-s` compiles the classes
+  it names before the autoloads exist, and `HeroLook` uses `Tuning`; call its methods by name.
+- **A tuning reload stalls the frame**, and physics catches up several steps before the next
+  drawn frame; a check reading a drawn property after a reload waits for process frames.

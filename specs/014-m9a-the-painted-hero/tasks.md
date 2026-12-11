@@ -45,9 +45,9 @@ gimp3-mcp tools; previews go to the scratchpad and are shown to the owner, never
 
 **Purpose**: Files and git rules for art that will exist later.
 
-- [ ] T001 Add `art/source/*.png` and `specs/*/screenshots/` to `.gitignore` (the keeper and check
+- [X] T001 Add `art/source/*.png` and `specs/*/screenshots/` to `.gitignore` (the keeper and check
   screenshots stay out of git, clarified); create `godot/art/hero/` and `godot/tools/rigs/`.
-- [ ] T002 [P] Exclude `tools/*` from the Linux preset's export in `godot/export_presets.cfg` (the
+- [X] T002 [P] Exclude `tools/*` from the Linux preset's export in `godot/export_presets.cfg` (the
   placing tool is not part of the game).
 
 ---
@@ -61,50 +61,50 @@ pieces in `Silhouette`, `HeroLook`, the placing tool, all proven on stand-in pie
 
 ### Look values (Rust, tests first)
 
-- [ ] T003 Write failing tests in `rust/src/tuning.rs` for the three optional look values
+- [X] T003 Write failing tests in `rust/src/tuning.rs` for the three optional look values
   ([contract](contracts/tuning-data.md)): absent → `tint_color` white, `tint_strength` 0,
   `hero_world_rim` 0; present → read back; rejected with the field named:
   `look.players[i].tint_strength` outside "0 to 1", `look.hero_world_rim` below "0 or more",
   `look.players[i].tint_color` not a colour.
-- [ ] T004 Implement them in `rust/src/tuning.rs`: key constants, raw fields (optional), checks,
+- [X] T004 Implement them in `rust/src/tuning.rs`: key constants, raw fields (optional), checks,
   `PlayerLook.tint_color` and `tint_strength`, `LookTuning.hero_world_rim`, `for_tests` values;
   make T003 pass. No other section changes.
-- [ ] T005 Add `#[func]` getters `player_tint_color(index)`, `player_tint_strength(index)` and
+- [X] T005 Add `#[func]` getters `player_tint_color(index)`, `player_tint_strength(index)` and
   `hero_world_rim()` to `rust/src/tuning_store.rs`, with defaults when no tuning is loaded, as
   `player_rim_color`.
-- [ ] T006 Add the values to `godot/data/tuning.json`: `look.hero_world_rim: 0`; player 1
+- [X] T006 Add the values to `godot/data/tuning.json`: `look.hero_world_rim: 0`; player 1
   `tint_color "#ffffff"`, `tint_strength 0`; player 2 `tint_color "#5a8fd8"`, `tint_strength 0.8`.
   Run `cargo fmt --check`, `cargo clippy` (0 warnings), `cargo test`.
 
 ### Shaders and scripts
 
-- [ ] T007 [P] Write `godot/world/painted_piece.gdshader` per the
+- [X] T007 [P] Write `godot/world/painted_piece.gdshader` per the
   [look contract](contracts/hero-look.md): `render_mode unshaded`; material `mask`; instance
   `flash_amount`, `tint_color`, `tint_strength`; texture × vertex colour, then the masked
   luminance-keeping recolour by `mask × tint_strength`, then the flash toward bone (the colour in
   `flash.gdshader`). Comment it as `flash.gdshader` is.
-- [ ] T008 [P] Write `godot/world/rim_fill.gdshader`: the texture's alpha in the vertex colour.
-- [ ] T009 Extend `godot/world/silhouette.gd`: collect `Sprite2D` pieces as well as `Polygon2D`, in
+- [X] T008 [P] Write `godot/world/rim_fill.gdshader`: the texture's alpha in the vertex colour.
+- [X] T009 Extend `godot/world/silhouette.gd`: collect `Sprite2D` pieces as well as `Polygon2D`, in
   tree order; recolour only `Polygon2D`s; a `Sprite2D` piece's rim copy is a `Sprite2D` with its
   texture, `offset`, `centered = false` and a `rim_fill` material, placed as today; hide `Rim`
   when the rim width is 0. Enemies, the dummy, the boss and the beast must look exactly as at M8.
-- [ ] T010 [P] Write `godot/world/hero_look.gd` (`class_name HeroLook`, child of the hero's
+- [X] T010 [P] Write `godot/world/hero_look.gd` (`class_name HeroLook`, child of the hero's
   `Body`): collect every `Art` sprite under `Shape`; each frame set `tint_color` and
   `tint_strength` instance uniforms from `Tuning` for the hero's player index; `set_flash(amount)`
   sets `flash_amount` on every piece. No game state.
-- [ ] T011 Change `godot/world/hero_body.gd`: `_rim_width()` returns `Tuning.hero_world_rim()`;
+- [X] T011 Change `godot/world/hero_body.gd`: `_rim_width()` returns `Tuning.hero_world_rim()`;
   the flash goes to `HeroLook.set_flash` (override the flash setter of `godot/world/hit_flash.gd`,
   making it overridable there without changing enemies); rim copies keep the player's `rim_color`
   and `weapon_tint`; lift, blink, fade and facing unchanged.
 
 ### The placing tool
 
-- [ ] T012 [P] Write `godot/tools/rigs/hero.json` per the
+- [X] T012 [P] Write `godot/tools/rigs/hero.json` per the
   [art files contract](contracts/art-files.md): scene, art folder, prefix `hero`,
   `authored_height` 96, the hip key track, and for each of the nine pieces its pivot path, parent
   piece and `rest_direction` (and `copy_of` for the three far pieces), read from the M5b pieces in
   `godot/world/hero.tscn` ([R2](research.md)).
-- [ ] T013 Write `godot/tools/apply_cutout_art.gd` (headless `SceneTree` script) per
+- [X] T013 Write `godot/tools/apply_cutout_art.gd` (headless `SceneTree` script) per
   [R4](research.md) and the contract: read the rig map and `pivots.txt` (stop with the name on a
   missing or unknown piece); `s = authored_height / figure_height`; per piece turn the pivot→end
   bone onto `rest_direction`, set `Art` (`Sprite2D`, `centered = false`, linear filter) texture,
@@ -117,7 +117,7 @@ pieces in `Silhouette`, `HeroLook`, the placing tool, all proven on stand-in pie
   the parent's rest angle, far pieces at their M5b offset from their near piece; shift every clip's
   `Shape/Hips:position` keys by the hip-height change; add `HeroLook` under `Body` if missing;
   print each change; save only if no error.
-- [ ] T014 Prove the tool on stand-ins: render each M5b piece of the hero to a PNG at twice size
+- [X] T014 Prove the tool on stand-ins: render each M5b piece of the hero to a PNG at twice size
   (a scratchpad script), write a stand-in `pivots.txt` and blank masks into a temporary
   `godot/art/_standin/`, import them (`godot --headless --path godot --import`), run the tool
   against a temporary copy of `hero.tscn` with a stand-in rig
