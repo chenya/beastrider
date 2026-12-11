@@ -10,6 +10,10 @@ extends Silhouette
 ## colours from [code]Tuning[/code] ([code]look.players[/code]), hands the hero to the animator, and
 ## reacts to [signal Hero.died] and [signal Hero.revived]. The blink acts on the whole body, rim
 ## included; a fallen hero fades to [code]look.fallen_hero_alpha[/code] once its fall has played.
+##
+## With painted pieces (M9a) the painting carries its own warm edge, so the world-space rim is a
+## fallback, [code]look.hero_world_rim[/code] pixels wide and hidden at its default of 0, and the
+## flash and the player's tint go through the body's [HeroLook] to every painted piece.
 
 ## Seconds between blinks while the hero cannot be hit.
 const BLINK_SECONDS := 0.08
@@ -17,6 +21,8 @@ const BLINK_SECONDS := 0.08
 const WEAPON_NODE := ^"Shape/Hips/Torso/ArmFront/ForearmFront/Axe"
 
 var _hero: Hero
+## The painted pieces' look; null while the hero is still the M5b silhouette.
+var _look: HeroLook
 var _blink_time := 0.0
 var _fallen := false
 ## Whether each rim copy (by index) belongs to the weapon.
@@ -30,8 +36,9 @@ func _ready() -> void:
 	_hero = get_parent() as Hero
 	_hero.died.connect(_on_died)
 	_hero.revived.connect(_on_revived)
+	_look = get_node_or_null(^"HeroLook") as HeroLook
 	var weapon := get_node_or_null(WEAPON_NODE)
-	for piece: Polygon2D in _pieces:
+	for piece: Node2D in _pieces:
 		_weapon_copy.append(weapon != null and (piece == weapon or weapon.is_ancestor_of(piece)))
 
 
@@ -62,6 +69,18 @@ func _rim_color() -> Color:
 	return Tuning.player_rim_color(_hero.player_index())
 
 
+func _rim_width() -> float:
+	# The painted hero's world rim is a fallback, off by default (M9a); the silhouette keeps M5a's.
+	return Tuning.hero_world_rim() if _look != null else Tuning.rim_width()
+
+
+func _set_flash(amount: float) -> void:
+	if _look != null:
+		_look.set_flash(amount)
+	else:
+		super._set_flash(amount)
+
+
 func _extra_scale() -> Vector2:
 	return Vector2(_hero.facing_x(), 1.0)
 
@@ -74,7 +93,7 @@ func _tint_rim() -> void:
 	var weapon: Color = Tuning.player_weapon_tint(index)
 	_rim.modulate = Color.WHITE
 	for i: int in _copies.size():
-		_copies[i].color = weapon if _weapon_copy[i] else rim
+		_set_copy_color(i, weapon if _weapon_copy[i] else rim)
 
 
 ## The fall itself is the animator's [code]death[/code] clip; here the blink stops until the hero
