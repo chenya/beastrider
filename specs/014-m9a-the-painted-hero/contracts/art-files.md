@@ -56,8 +56,11 @@ torso    30 70   31 6    48 34
 ```
 
 - `pivot`: the node path under `Body`; it must exist and keep its name.
-- `parent`: the piece whose bone ends at this piece's pivot (sets this pivot's position); `null`
-  for pieces hanging from `Hips`, whose positions stay as authored.
+- `parent`: the piece this piece's pivot hangs from in the rig (sets this pivot's position from
+  both pivots' places in the figure); `null` for pieces hanging from `Hips`, whose positions stay
+  as authored.
+- `copy_of` (far limbs only): the near piece this one copies; its pivot keeps the M5b offset from
+  that near piece's pivot instead of a painted place.
 - `rest_direction`: the rig's bone direction at zero rotation, read once from the M5b pieces.
 
 ## The tool: `godot/tools/apply_cutout_art.gd`
@@ -69,5 +72,6 @@ godot --headless --path godot -s res://tools/apply_cutout_art.gd -- res://tools/
 - Reads the rig map and `pivots.txt`, writes the rig scene (R4): `Art` sprites, joint positions,
   the hip-height shift on every clip, the shared materials.
 - Prints one line per change and a summary; exits non-zero on any error and saves nothing then.
-- Never touches files outside the rig scene and the character's material resources.
+- Never touches files outside the rig scene. The nine `painted_piece` materials are saved inside
+  the rig scene, not local to each scene, so every instance of it (both heroes) shares them.
 - Left out of the release export.

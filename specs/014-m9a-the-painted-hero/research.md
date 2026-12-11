@@ -89,11 +89,16 @@ code were read from the M8 tree; the instance-uniform facts were probed on this 
   2. for each piece, the rest angle that turns its painted bone (pivot to its end point) onto the
      rig's bone direction from the rig map, and sets `Art.texture`, `Art.offset = −pivot`,
      `Art.rotation` and `Art.scale = s`;
-  3. sets each child pivot's position from the painted bone length along the rig's direction, so
-     joints follow the painted proportions;
+  3. sets each child pivot's position from the painted figure: (the child's pivot − its parent
+     piece's pivot), both in figure pixels (`origin + pivot`), turned by the parent piece's rest
+     angle, times `s`. This places every joint as painted: the neck, the shoulders (not at a
+     bone's end), the elbows and the fist. A far limb is a copy of its near limb with no painted
+     place of its own, so it keeps its M5b offset from its near limb (`ArmBack` stays 14 px
+     behind `ArmFront`). Pieces hanging from `Hips` keep their authored position;
   4. shifts every `Hips:position` key in every clip by the change in hip height (the painted leg
      length against the M5b one), keeping the feet on the ground; other keys are left alone;
-  5. assigns each piece its shared material (R5) and saves the scene.
+  5. assigns each piece its material (R5), saved inside the scene and not local to each scene,
+     so both heroes share it, and saves the scene.
 
   It is excluded from the release export. It prints what it changed, and the scene diff is
   reviewed before commit.

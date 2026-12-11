@@ -102,23 +102,25 @@ pieces in `Silhouette`, `HeroLook`, the placing tool, all proven on stand-in pie
 - [ ] T012 [P] Write `godot/tools/rigs/hero.json` per the
   [art files contract](contracts/art-files.md): scene, art folder, prefix `hero`,
   `authored_height` 96, the hip key track, and for each of the nine pieces its pivot path, parent
-  piece and `rest_direction`, read from the M5b pieces in `godot/world/hero.tscn`
-  ([R2](research.md)).
+  piece and `rest_direction` (and `copy_of` for the three far pieces), read from the M5b pieces in
+  `godot/world/hero.tscn` ([R2](research.md)).
 - [ ] T013 Write `godot/tools/apply_cutout_art.gd` (headless `SceneTree` script) per
   [R4](research.md) and the contract: read the rig map and `pivots.txt` (stop with the name on a
-  missing or unknown piece); `s = authored_height / figure_height`; per piece turn the
-  pivot→end bone onto `rest_direction`, set `Art` (`Sprite2D`, `centered = false`, linear filter)
-  texture, `offset = −pivot`, rotation and `scale = s`, create the piece's shared
-  `painted_piece` material with its mask if missing; convert pieces' pivots from `Polygon2D` to
-  `Node2D` keeping name, transform and children; remove `Cape`, `TorsoPiece`, `Helm`,
-  `HornBack`, `HornFront`, `AxeHaft`, `AxeHead`; order children so the draw order is far leg,
-  near leg, far arm, torso, head, near upper arm, axe, near forearm ([R3](research.md)); set child
-  pivot positions from painted bone lengths; shift every clip's `Shape/Hips:position` keys by the
-  hip-height change; add `HeroLook` under `Body` if missing; print each change; save only if no
-  error.
+  missing or unknown piece); `s = authored_height / figure_height`; per piece turn the pivot→end
+  bone onto `rest_direction`, set `Art` (`Sprite2D`, `centered = false`, linear filter) texture,
+  `offset = −pivot`, rotation and `scale = s`, create the piece's `painted_piece` material with its
+  mask inside the scene (not local to each scene), reusing it if already there; convert pieces'
+  pivots from `Polygon2D` to `Node2D` keeping name, transform and children; remove `Cape`,
+  `TorsoPiece`, `Helm`, `HornBack`, `HornFront`, `AxeHaft`, `AxeHead`; order children so the draw
+  order is far leg, near leg, far arm, torso, head, near upper arm, axe, near forearm
+  ([R3](research.md)); set child pivot positions from the pivots' places in the figure turned by
+  the parent's rest angle, far pieces at their M5b offset from their near piece; shift every clip's
+  `Shape/Hips:position` keys by the hip-height change; add `HeroLook` under `Body` if missing;
+  print each change; save only if no error.
 - [ ] T014 Prove the tool on stand-ins: render each M5b piece of the hero to a PNG at twice size
   (a scratchpad script), write a stand-in `pivots.txt` and blank masks into a temporary
-  `godot/art/_standin/`, run the tool against a temporary copy of `hero.tscn` with a stand-in rig
+  `godot/art/_standin/`, import them (`godot --headless --path godot --import`), run the tool
+  against a temporary copy of `hero.tscn` with a stand-in rig
   map, and check in a windowed run that the stand-in hero matches the M8 silhouette's pose in
   every clip (pieces within 1 px of their M8 places at sampled frames), the flash covers every
   piece, and a test tint shows only where a test mask is white. Then delete the stand-ins and the
@@ -185,7 +187,8 @@ timing and fight, no seams, flashing whole.
 **Independent Test**: Play the stage solo through encounter 3, ride, cast, take hits, die; F2's
 boxes match M8 (quickstart 3–7, 9).
 
-- [ ] T026 [US1] Run `godot/tools/apply_cutout_art.gd` with `res://tools/rigs/hero.json` on
+- [ ] T026 [US1] Import the art (`godot --headless --path godot --import`), then run
+  `godot/tools/apply_cutout_art.gd` with `res://tools/rigs/hero.json` on
   `godot/world/hero.tscn`; review the scene diff (only `Art` sprites, pivot types, joint
   positions, the removed decorative pieces, `HeroLook`, and shifted `Shape/Hips:position` keys).
 - [ ] T027 [US1] Check script (scratchpad `m9a/`): no `Polygon2D` under the hero's `Shape`; each

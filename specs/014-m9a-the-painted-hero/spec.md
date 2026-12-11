@@ -35,7 +35,8 @@ description, pipeline steps, acceptance checks and out-of-scope list as given by
   step, why, roughly how long) and the art bible is updated to match before the milestone is done.
 - Q: When the hero faces left, should its painted warm edge mirror with it or always face the sky's
   glow? → A: Mirror plainly; the owner judges facing left by eye in the game, and a correction is
-  built only if it looks wrong.
+  built only if it looks wrong. At planning, the owner had a fallback built in from the start,
+  off by default (FR-006).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -167,8 +168,9 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
 - **The axe crosses the body in a pose.** The fist is drawn over the axe, so the join stays hidden
   wherever the axe turns.
 - **Facing left.** Mirroring moves the painted warm light to the left side, away from the sky's
-  glow. That is accepted by default (clarified); if the owner finds it looks wrong in the game, a
-  correction is made before the milestone is done, and how is then decided.
+  glow. That is accepted by default (clarified); if the owner finds it looks wrong, the ready
+  fallback (a warm edge toward the glow, off by default) is turned on with F5 and its value kept
+  in the tuning data.
 - **Riding.** The painted rider sits on the beast, which is still a silhouette; the rider is lifted
   to the saddle as at M8.
 - **Fallen hero in co-op.** A fallen player 2 keeps its blue on the faded hero.
@@ -194,8 +196,10 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
   near ones, so they read as further from the light; the far arm MUST be two pieces, a far upper
   arm and a far forearm, so every clip keeps its far-elbow bend (clarified).
 - **FR-006**: The hero MUST be mirrored plainly when facing left, painted light included
-  (clarified). The owner judges facing left by eye in the game; only if it looks wrong MUST a
-  correction be made before the milestone is done.
+  (clarified). The owner judges facing left by eye in the game. A world-space warm edge MUST be
+  available as a fallback, off by default and switched on from the tuning data with F5; if facing
+  left looks wrong, it is turned on before the milestone is done, and new code is written only if
+  the fallback is not enough.
 - **FR-007**: The painted hero's warm painted edge MUST replace the code-drawn rim light on the
   hero; enemies MUST keep their code rim light unchanged.
 - **FR-008**: Player 2's hero MUST show the same painting with its cloth, fur trim and painted rim
@@ -304,4 +308,5 @@ spell cast; check the frame rate, then a screenshot and a filled-black copy of t
   exported at twice that height and drawn at half.
 - **Target hardware is the Intel UHD 630**, with the Compatibility renderer and V-Sync on.
 - **Out of scope**: painted art for any other character, the enemy telegraph glow (M9b), new
-  animations or moves, changes to hitboxes or tuning beyond player 2's tint values, Blender, sound.
+  animations or moves, changes to hitboxes or tuning beyond the players' tint values and the
+  optional world rim width, Blender, sound.

@@ -22,6 +22,7 @@ After pass 2, the preview shows the nine pieces back in the source pose with no 
 ## 3. Placing the art
 
 ```text
+godot --headless --path godot --import
 godot --headless --path godot -s res://tools/apply_cutout_art.gd -- res://tools/rigs/hero.json
 ```
 
