@@ -302,4 +302,10 @@ code were read from the M8 tree; the instance-uniform facts were probed on this 
   two halves reassemble the painted leg (13 edge pixels differ), the hips drop 0.78 as before, and
   T027's soles stay within 0.8 units of M8's ground line (the shin's bone end lies on the
   hip-to-sole line, not exactly on the sole).
-
+- **The owner's play checks passed** (T032, T033, T036 and T039, 2026-12-12), after the knees: solo,
+  facing left, co-op, and encounter 3 in co-op with a cast. No tuning value was changed, so
+  `look.hero_world_rim` stays 0 (the mirrored painted light is fine), player 2's tint stays
+  `#5a8fd8` at 0.8, and the painted axe keeps its length.
+- **T040: the art bible now tells the recipe as it was done**: the keeper painted in GIMP with a
+  layer per piece, no touch-up by hand, the legs cut at the knee, the masks and the Google Drive
+  step added, and its open questions answered.

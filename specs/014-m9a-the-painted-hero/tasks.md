@@ -204,10 +204,10 @@ boxes match M8 (quickstart 3–7, 9).
   `specs/014-m9a-the-painted-hero/screenshots/` (git-ignored).
 - [X] T031 [US1] Where a widest pose shows a gap, fix it by more overlap in that piece (back to
   T019/T022 for that piece) rather than limiting the motion; rerun T026 and T030.
-- [ ] T032 [US1] (owner) Look at the screenshots and play solo (quickstart 4–5, 7, 9): no seam at
+- [X] T032 [US1] (owner) Look at the screenshots and play solo (quickstart 4–5, 7, 9): no seam at
   the neck, shoulders, elbows, hips or axe grip in any pose, facing either way; the flash covers
   the whole hero; the boxes fit.
-- [ ] T033 [US1] (owner) Facing left (quickstart 6): judge by eye; if it looks wrong, raise
+- [X] T033 [US1] (owner) Facing left (quickstart 6): judge by eye; if it looks wrong, raise
   `look.hero_world_rim` with F5 until it looks right and keep that value in
   `godot/data/tuning.json`; record the verdict in `research.md`.
 
@@ -229,7 +229,7 @@ an F5 change applies and a bad value is rejected (quickstart 8).
   backed-up `godot/data/tuning.json`, reload: the new values reach the pieces within a frame;
   `tint_strength` 2, `hero_world_rim` −1 and a bad `tint_color` are each rejected with the
   field named and the previous look kept; restore the file (SC-006).
-- [ ] T036 [US2] (owner) Co-op by eye (quickstart 8): player 2's cloth, fur and rim are blue,
+- [X] T036 [US2] (owner) Co-op by eye (quickstart 8): player 2's cloth, fur and rim are blue,
   skin, metal and leather match player 1's; retune the tint with F5 if wanted and keep the values
   in `godot/data/tuning.json`.
 
@@ -247,7 +247,7 @@ an F5 change applies and a bad value is rejected (quickstart 8).
   hero's `Body.modulate` black (the outline), to `screenshots/`.
 - [X] T038 [US4] Frame-rate probe (the M8 probe adapted): two painted heroes, encounter 3 with its
   beast rider and the two-player extras, a cast, F1 open, 30 s; record the result in `research.md`.
-- [ ] T039 [US4] (owner) Look at the screenshots and play encounter 3 in co-op on the UHD 630 for a
+- [X] T039 [US4] (owner) Look at the screenshots and play encounter 3 in co-op on the UHD 630 for a
   minute with a cast (quickstart 10–11): each hero stands out, the outline shows the horns, axe
   and stance, 60 fps; record the result in `research.md`.
 
@@ -255,7 +255,7 @@ an F5 change applies and a bad value is rejected (quickstart 8).
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T040 Write every hand step from T025 into `docs/art-bible.md` so the recipe reads as it was
+- [X] T040 Write every hand step from T025 into `docs/art-bible.md` so the recipe reads as it was
   done; if none, note in `research.md` that the recipe ran as written (FR-015a, SC-012).
 - [ ] T041 Rerun every check: the M9a scripts, M8's (`m8/`), M7's, M6b's, the M6a stage scripts and
   the arena suite; 0 panics and 0 script errors in every log. Adapt a stale check only where it
