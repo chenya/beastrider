@@ -165,7 +165,8 @@ code were read from the M8 tree; the instance-uniform facts were probed on this 
 
 - **Decision**: Pieces and masks import as lossless (`compress/mode = 0`), no mipmaps; the pieces'
   sprites use linear filtering. The `.import` files are text and committed; the PNGs themselves are git-ignored (clarified
-  after the cut: only text files go into git).
+  after the cut: only text files go into git) and kept in the owner's Google Drive, with the path and
+  checksums in `docs/art-files.md`.
   `.gitignore` gains `art/source/*.png` (the keeper stays out of git, clarified) and
   `specs/*/screenshots/`. `export_presets.cfg` excludes `tools/*`.
 - **Rationale**: VRAM compression smears painted edges; mipmaps are useless at half size and

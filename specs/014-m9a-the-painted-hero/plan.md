@@ -56,7 +56,8 @@ Constraints).
 **Storage**: Painted pieces and masks as PNG in `godot/art/hero/` (git-ignored, clarified after the
 cut; their `.import` files committed; imported lossless);
 `pivots.txt` and the rig map as text; the source image in `art/source/` outside the project and
-out of git (clarified); `tuning.json` gains three optional look values.
+out of git (clarified); all images kept in the owner's Google Drive, with their path and checksums
+in `docs/art-files.md` (clarified); `tuning.json` gains three optional look values.
 
 **Testing**: `cargo test` for the new look values and their checks; windowed GDScript check
 scripts run against the stage (the pattern of every milestone since M2b); owner checks by eye
