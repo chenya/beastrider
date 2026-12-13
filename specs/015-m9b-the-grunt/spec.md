@@ -23,6 +23,13 @@ the `/speckit-specify` request; the grunt's brief is "The grunt (M9b)" in `docs/
 - Q: The brief makes the grunt about a head shorter than the hero, but its hurtbox is 100 px tall and
   the hero's 96 px; should it be drawn shorter than its box or fill it? → A: Shorter, 82 to 85 px, with
   the feet at the bottom of the box; the empty space above the hood is accepted.
+- Q: How should the ember glow behave during the wind-up? → A: It rises quickly to full, in about 0.1
+  seconds, then holds until the strike begins.
+- Q: Should M9b be one milestone or split now into two? → A: One milestone, with the on-foot grunt
+  finished and playable first; the beast rider is split off only if time runs out.
+- Q: What should a grunt look like when it stands still but isn't waiting for its turn? → A: Two
+  animations: waiting is tense and restless (shuffling, blade ready); idle is calm breathing, shown
+  when there is nobody left to fight.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -48,12 +55,14 @@ be hit, be knocked down by the spell and die, and compare the fight with M9a.
 2. **Given** any grunt animation, **When** it reaches its widest pose, **Then** no gap or seam shows
    at any joint or at the blade's grip, facing left or right.
 3. **Given** a grunt walks at any speed, **When** its feet touch the ground, **Then** they do not
-   visibly skate; a grunt standing at its waiting spot still sways a little.
+   visibly skate; a grunt standing at its waiting spot is restless, shuffling with its blade ready.
 4. **Given** the spell knocks a grunt flat, **When** its knockdown runs, **Then** it falls, lies
    still and is back on its feet by the moment it can act again.
-5. **Given** a grunt is hit, **When** the white flash plays, **Then** it covers every painted piece,
+5. **Given** every hero has fallen, **When** a grunt is left with nobody to fight, **Then** it goes slack
+   and breathes calmly, visibly different from waiting.
+6. **Given** a grunt is hit, **When** the white flash plays, **Then** it covers every painted piece,
    including the blade.
-6. **Given** the F2 boxes are on, **When** a grunt stands, attacks and rides, **Then** its hurtbox and
+7. **Given** the F2 boxes are on, **When** a grunt stands, attacks and rides, **Then** its hurtbox and
    attack boxes have their M9a sizes and positions.
 
 ---
@@ -75,10 +84,10 @@ runs from the stage start and judge every hit taken.
 1. **Given** three or more grunts on screen, **When** one winds up, **Then** its drawn-back pose and
    glowing arm and blade make it easy to pick out from the others.
 2. **Given** a grunt is winding up, **When** the strike begins, **Then** the blade's widest arc meets
-   the moment the hit can land, and the glow has ended or ends with the strike.
+   the moment the hit can land, and the glow ends as the strike begins.
 3. **Given** a grunt is hit, knocked down or killed during its wind-up, **When** the wind-up stops,
    **Then** the glow stops with it and does not linger on the flinch, fall or death.
-4. **Given** the glow's colour, strength or timing is changed in the look section of the tuning data,
+4. **Given** the glow's colour, strength or rise time is changed in the look section of the tuning data,
    **When** F5 is pressed, **Then** the next frame uses it; a bad value is rejected with its field
    named and the previous look kept.
 5. **Given** the grunt's attack phase times are changed in the tuning data, **When** F5 is pressed,
@@ -175,6 +184,7 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
   phase from its first pose to its last.
 - **Slow and sideways movement.** Drifting at a waiting spot, moving in depth only and being pushed
   back do not play a full forward stride.
+- **A wind-up shorter than the glow's rise.** The glow still reaches full strength before the strike.
 - **Many attackers.** In co-op more grunts may attack at once; each shows its own glow.
 - **Facing left.** The painted light is mirrored plainly, as accepted for the hero in M9a; the glow
   stays on the same arm and blade.
@@ -194,7 +204,9 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 - **FR-001**: Every grunt in the game (wave grunts, the beast's rider, the Warlord's summoned grunts)
   MUST be drawn from the painted grunt pieces, with no silhouette piece or code-drawn rim left.
 - **FR-002**: The grunt MUST have these animations: idle, walk, waiting, wind-up, strike, recovery,
-  hit-stun, knocked down and getting up, dying, riding, and riding sweep; each MUST be readable.
+  hit-stun, knocked down and getting up, dying, riding, and riding sweep; each MUST be readable. Waiting
+  MUST be tense and restless, with the blade ready; idle MUST be calm breathing, shown when no hero is
+  left to fight (clarified).
 - **FR-003**: No gap or seam MUST show at any joint or at the blade's grip at the widest pose of any
   animation, facing either way.
 - **FR-004**: The walk MUST follow the grunt's actual movement so its feet do not visibly skate, and a
@@ -210,8 +222,9 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 
 - **FR-008**: Every grunt wind-up, on foot and mounted, MUST show a pose that clearly announces the
   blow (the blade drawn back on foot, the lean when mounted) and a warm ember glow on the striking arm
-  and blade. The glow MUST appear only for a wind-up and MUST end at once when it is interrupted.
-- **FR-009**: The glow's colour, strength and timing MUST come from the look section of the tuning
+  and blade. The glow MUST rise to full strength in about 0.1 seconds, hold until the strike begins, and
+  end there (clarified). It MUST appear only for a wind-up and MUST end at once when it is interrupted.
+- **FR-009**: The glow's colour, strength and rise time MUST come from the look section of the tuning
   data and be applied live with F5; a bad value MUST be rejected with its field named and the previous
   look kept.
 - **FR-010**: The wind-up's length MUST NOT change; if the playtest finds a hit that could not be seen
@@ -261,7 +274,7 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 - **Pivot list and rig map**: where each piece's joint is, and how the pieces fit the grunt's rig.
 - **Enemy rig and animator**: the shared parts that pose any enemy from what the rules say it is doing.
 - **Telegraph glow**: the warm light on a striking limb and weapon during a wind-up; its colour,
-  strength and timing are tuning values in the look section.
+  strength and rise time are tuning values in the look section.
 
 ## Success Criteria *(mandatory)*
 
@@ -301,8 +314,10 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
   so the painted rider's arm and blade glow in its place. The beast's flare stays.
 - **No tint and no masks.** Grunts all look alike; player 2's blue stays unique to player 2.
 - **Health bars and points are unchanged**, as are spawning, turn-taking and knockback.
-- **Size.** The milestone is larger than M9a. If it cannot be finished in about two weeks, it is split
-  after User Stories 1, 2 and 4, leaving riders for a second part (constitution Principle II).
+- **One milestone, on-foot grunt first (clarified).** The grunt on foot (User Stories 1, 2 and 4),
+  summoned grunts included, is finished and playable before the beast rider is started. Only if the
+  milestone cannot be finished in about two weeks is the rider split off into a second part
+  (constitution Principle II); until then nothing is dropped.
 - **The image editor must be reachable** by the coding agent before the painting starts; its connection
   failed at the start of the session in which this spec was written.
 - **Target hardware is the Intel UHD 630**, with V-Sync on.
