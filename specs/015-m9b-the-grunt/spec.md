@@ -176,8 +176,9 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 - **Interrupted animation.** A grunt hit mid-stride, mid-wind-up or mid-recovery goes to its flinch
   at once; timing follows the rules, never the end of a clip.
 - **Hit while already stunned.** The flinch starts again with the new stun.
-- **Killed while knocked down or winding up.** The death starts from the pose the grunt is in,
-  without popping upright first, and the fade still ends when the grunt is removed.
+- **Killed while knocked down or winding up.** The death cuts at once to a matching pose: lying if the
+  grunt is still down, else a low crouch. It never pops upright first, a grunt nearly back on its feet
+  never snaps flat, and the fade still ends when the grunt is removed.
 - **Play frozen.** During the impact freeze and the spell's cast, the grunt's pose and glow hold
   still with the rest of play.
 - **Very short or very long phases.** A tuned phase time, however short or long, still shows the whole
@@ -259,8 +260,10 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 - **FR-019**: The enemy rig, animator and telegraph MUST be shared, so the brute can use them in M9c
   without copying; only the art, the rig map and the clips are specific to the grunt. The M9a placement
   tool MUST place the grunt from its rig map.
-- **FR-020**: Visual changes MUST be presentation only; the rules side MAY change only to expose a mode
-  or phase value the animator needs, and any such change MUST NOT alter play.
+- **FR-020**: Visual changes MUST be presentation only; the rules side MAY change only to expose
+  read-only values the drawing needs (such as mode, phase progress, speed, facing and the ridden beast),
+  and to read and check the look values (FR-009 and a painted enemy's rim width). Such changes MUST NOT
+  alter play.
 - **FR-021**: The game MUST hold 60 fps at 1280x720 with V-Sync on, on the UHD 630, with ten painted
   grunts animating, two painted heroes, the beast and a spell cast.
 - **FR-022**: The Quality Gate MUST pass: formatting, build and lint with no warnings, every test, and

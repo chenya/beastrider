@@ -120,11 +120,12 @@ that needed a decision:
   mode, so a grunt caught in a wind-up would glow for ever. The animator then shows idle with the glow
   off. A knocked-down grunt stays where it is and a dying one finishes.
 - **Knocked down again.** A second spell can hit a grunt that is already down. The fall must not replay
-  from standing, so when progress jumps back the animator switches to `knocked_again`, which starts
-  lying.
+  from standing, so when progress jumps back by more than 5% of the clip (a margin against rounding) the
+  animator switches to `knocked_again`, which starts lying. A grunt already past the config's `rise_from`
+  is nearly up, so it plays `knocked_down` from its start instead of snapping flat.
 - **Dying.** It cuts instantly, as the owner asked. `dying` starts in a low crouch, below every standing
-  pose, and `dying_lying` is used when the grunt was knocked down, so nothing pops upright (spec, Edge
-  Cases). The first step is therefore a cut to a matching pose, not a smooth blend from the exact one.
+  pose, and `dying_lying` is used when the grunt was knocked down and not past `rise_from`, so nothing pops
+  upright or snaps flat (spec, Edge Cases). The first step is therefore a cut to a matching pose, not a smooth blend from the exact one.
 - **Frozen play.** During the hit freeze and the cast freeze nothing advances and the glow holds.
 
 **Rationale**: It is the M5b approach, which has held up for the hero. The config resource is what lets

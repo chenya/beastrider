@@ -62,11 +62,13 @@ pressing F5. Expect the widest arc inside the active part each time.
 
 White flash on all ten pieces, over the glow. Flinch, knockdown, getting up, and dying on foot. Killed
 while down: stays down and fades. Hit by a second spell while down: doesn't fall again from standing.
+Killed or hit by a second spell when nearly back on its feet: doesn't snap flat.
 
 ## 8. The rider and the summoned grunts
 
 Encounter 3: the rider sits with bent legs, follows the bob, and leans in time with the tail, its arm and
-blade glowing in the wind-up. Warlord fight: summoned grunts look and move like the rest.
+blade glowing in the wind-up. Warlord fight: summoned grunts look and move like the rest. Ashen
+Stand: the same grunt, animations and glow.
 
 ## 9. Live tuning
 
@@ -75,7 +77,7 @@ rejected by name and the look stays.
 
 ## 10. Play unchanged
 
-Against `main`: the F2 boxes match to 1 px, the scripted fight gives the same damage, reach, speeds and
+Against `main`: the F2 boxes match to 1 px (standing, attacking, riding and the tail sweep), the scripted fight gives the same damage, reach, speeds and
 timing, and the brute, the Warlord, the beast and the dummy look the same in matching screenshots.
 
 ## 11. The recording

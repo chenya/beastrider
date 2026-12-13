@@ -16,10 +16,12 @@ record of what the enemy was doing.
 
 The first row that fits in "What is shown when" in [the data model](../data-model.md).
 
-- `knocked_again` is chosen when the enemy is knocked down and its progress is behind the position shown.
-  It stays until the enemy leaves that state.
-- `dying_lying` is chosen on entering `DYING` if a knocked-down clip was showing. It stays until the enemy
-  is removed.
+- The enemy was knocked down **again** when a knocked-down clip is showing and its progress is more than 5%
+  of the clip behind the position shown. If that position was before `rise_from`, `knocked_again` is
+  chosen; otherwise `knocked_down`, from its start. The choice stays until the enemy leaves that state or is
+  knocked down again.
+- `dying_lying` is chosen on entering `DYING` if a knocked-down clip was showing, before `rise_from`;
+  otherwise `dying`. The choice stays until the enemy is removed.
 - A clip missing from the library falls back to `idle`, so the game stays playable while clips are made.
 
 ## Placing the clip

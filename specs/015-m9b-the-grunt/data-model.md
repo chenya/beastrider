@@ -71,6 +71,7 @@ One `.tres` per character. Presentation only.
 | `clips` | `Dictionary[StringName, StringName]` | role to clip name; a missing role falls back to `idle` | same names |
 | `walk_reference_speed` | `float` | above 0; px/s at which a planted foot stays still | measured from the clip |
 | `walk_min_speed` | `float` | 0 or more; below it the enemy shuffles | 60 |
+| `rise_from` | `float` | 0 to 1; the share of the knocked-down clips after which the figure is more than halfway up | measured from the clips |
 | `glow_pieces` | `Array[NodePath]` | pivots under `Body` whose `Art` glows | the three above |
 
 These describe the drawing (they change only if the clip is redrawn), so they sit with the art, not in
@@ -90,8 +91,8 @@ See [contracts/tuning-data.md](contracts/tuning-data.md).
 | `WIND_UP` on foot | `wind_up` | rises, then holds |
 | `ACTIVE`, `RECOVERY` | `strike`, `recovery` | off |
 | `HIT_STUN` | `hit_stun` | off |
-| `KNOCKED_DOWN` | `knocked_down`; `knocked_again` if hit while already down | off |
-| `DYING` | `dying`; `dying_lying` if it was knocked down | off |
+| `KNOCKED_DOWN` | `knocked_down`; `knocked_again` if hit again before `rise_from` | off |
+| `DYING` | `dying`; `dying_lying` if it was knocked down and not past `rise_from` | off |
 | Any other mode, speed along the lane at or above `walk_min_speed` | `walk` | off |
 | Any other mode, slower | `waiting` | off |
 

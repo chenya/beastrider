@@ -45,8 +45,9 @@ that uses an autoload; call its methods by name.
   on the current code. List any that could not be recovered in `specs/015-m9b-the-grunt/research.md`.
 - [ ] T002 Make the M9a baseline: a git worktree of `main` in the scratchpad, with the hero's images copied
   in and built. Run the recovered scripts there and save their output outside the repository: grunt
-  hurtboxes and attack boxes, the scripted fight (damage, reach, speeds, timing), and screenshots of the
-  brute, the Warlord, the beast and the dummy standing, moving, winding up, striking, hit and dying.
+  hurtboxes and attack boxes on foot, the mounted grunt's hurtbox and tail-sweep box, the scripted fight
+  (damage, reach, speeds, timing), and screenshots of the brute, the Warlord, the beast and the dummy
+  standing, moving, winding up, striking, hit and dying.
 
 **Checkpoint**: M9a's behaviour is on record before anything changes.
 
@@ -91,13 +92,14 @@ that uses an autoload; call its methods by name.
   player tint. The hero must look and flash as before.
 - [ ] T010 [P] Write `godot/world/enemy_visual_config.gd` (`EnemyVisualConfig`, a `Resource`) with the fields
   and rules in [the data model](data-model.md): `player_path`, `clips` ("a missing role falls back to
-  `idle`"), `walk_reference_speed` ("above 0"), `walk_min_speed` ("0 or more; below it the enemy shuffles")
-  and `glow_pieces`.
+  `idle`"), `walk_reference_speed` ("above 0"), `walk_min_speed` ("0 or more; below it the enemy shuffles"),
+  `rise_from` ("0 to 1") and `glow_pieces`.
 - [ ] T011 Write `godot/world/enemy_animator.gd` (`EnemyAnimator`) per
   [enemy-animator](contracts/enemy-animator.md), without the glow: choosing the clip, placing it by
   progress, the walk forwards and backwards, the shuffle, start offsets, blending between loops only,
-  `knocked_again`, `dying_lying`, idle when the run is not playing, and holding still during both freezes.
-  It names no creature and keeps no record of what the enemy was doing. Depends on T004, T005, T010.
+  `knocked_again` and `dying_lying` (the 5% margin and `rise_from`), idle when the run is not playing, and
+  holding still during both freezes. It names no creature and keeps no record of what the enemy was doing.
+  Depends on T004, T005, T010.
 - [ ] T012 Write `godot/world/painted_enemy_body.gd`, extending `res://world/enemy_body.gd`: no rim flare,
   no knocked-down flattening, flips to `facing_x()`, rim width from `Tuning.enemy_world_rim()`, flash to
   `PaintedLook`, and calls the animator from `_pose`. Leave `enemy_body.gd`, `silhouette.gd`,
@@ -162,8 +164,9 @@ that uses an autoload; call its methods by name.
 **Independent Test**: Play from the start through encounter 2; grunts wait, strike, are hit, are knocked down
 and die, and the fight matches M9a (quickstart 2, 3, 4, 6, 7, 10).
 
-- [ ] T023 [US1] Turn `godot/world/grunt.tscn` into the painted rig: run the placing tool with
-  `res://tools/rigs/grunt.json`, set the body script to `painted_enemy_body.gd`, and add `Clips` (manual)
+- [ ] T023 [US1] Build the painted rig in a working copy, `godot/world/grunt_wip.tscn` (never committed), so
+  the game keeps its silhouette grunt until T026. Point `godot/tools/rigs/grunt.json` at the copy, run the
+  placing tool with it, set the body script to `painted_enemy_body.gd`, and add `Clips` (manual)
   and `EnemyAnimator`. Create `godot/world/grunt_visual.tres`. The `Body` polygon, `authored_size` and
   `HealthBar` stay as they are. Run the tool again: nothing changes.
 - [ ] T024 [US1] Make the looping clips `idle`, `walk` and `waiting` in `godot/world/grunt_clips.tres`.
@@ -174,20 +177,24 @@ and die, and the fight matches M9a (quickstart 2, 3, 4, 6, 7, 10).
   quarter of the way through) and `recovery` (ends in the waiting pose) to `godot/world/grunt_clips.tres`.
 - [ ] T026 [US1] Add `hit_stun`, `knocked_down` (fall, lie still, scramble up by the end), `knocked_again`
   (the same, starting on the ground), `dying` (starts in a low crouch) and `dying_lying` to
-  `godot/world/grunt_clips.tres`.
+  `godot/world/grunt_clips.tres`, and set `rise_from` in `godot/world/grunt_visual.tres`. Then swap in one
+  step: replace `godot/world/grunt.tscn` with the working copy, point `godot/tools/rigs/grunt.json` at
+  `grunt.tscn`, and delete `grunt_wip.tscn`.
 - [ ] T027 [US1] Write `godot/tools/checks/grunt_clips.gd`: a screenshot of every clip at its widest pose,
   facing right and left, into `specs/015-m9b-the-grunt/screenshots/`. Look at each one and fix any gap.
 - [ ] T028 [P] [US1] Write `godot/tools/checks/grunt_motion.gd`: planted-foot drift at most 2 px in a steady
   walk; backwards steps when retreating; the shuffle when drifting or moving only in depth; no stride during
-  knockback; waiting grunts not in step with each other.
+  knockback; waiting grunts not in step with each other. Check `velocity()` itself too: the tuned speed
+  while walking, and zero in a knockback slide, while attacking and after the run ends.
 - [ ] T029 [P] [US1] Write `godot/tools/checks/grunt_states.gd`: each mode shows its clip; timed clips match
   Rust's progress at today's tuning and after phase times are changed and reloaded; the widest arc is inside
   the active part; getting up ends with `magic.knockdown_time`; a second spell does not replay the fall;
-  killed while down stays down; both freezes hold the pose; idle after the last hero falls.
+  killed while down stays down; killed or hit by a second spell after `rise_from` does not snap flat; both
+  freezes hold the pose; idle after the last hero falls.
 - [ ] T030 [P] [US1] Write `godot/tools/checks/grunt_flash.gd`: a hit sets `flash_amount` on all ten pieces
   and it returns to 0; one grunt's flash does not show on another.
-- [ ] T031 [US1] Compare with the baseline from T002: grunt hurtboxes and attack boxes within 1 px, and the
-  same damage, reach, speeds and timing in the scripted fight.
+- [ ] T031 [US1] Compare with the baseline from T002: on-foot grunt hurtboxes and attack boxes within 1 px,
+  and the same damage, reach, speeds and timing in the scripted fight.
 - [ ] T032 [US1] (owner) Play from the start through encounter 2 and judge the animations. Adjust
   `godot/world/grunt_clips.tres` until they read well, and rerun T027 to T029 after changes.
 
@@ -240,10 +247,12 @@ full runs (quickstart 5, 6, 9, 11).
   stays unedited.
 - [ ] T040 [US3] Write `godot/tools/checks/grunt_rider.gd`: the rider stays within 1 px of the saddle through
   the bob; the lean matches the sweep's progress; the arm and blade glow only in the sweep's wind-up; thrown
-  off, no riding pose is left; killed or knocked off, it goes straight to its on-foot clips. Add mounted
-  screenshots, both facings.
-- [ ] T041 [US3] Check the Warlord fight with `godot/tools/checks/grunt_states.gd` and
-  `godot/tools/checks/grunt_glow.gd`: summoned grunts use the same scene, clips and glow.
+  off, no riding pose is left; killed or knocked off, it goes straight to its on-foot clips. Compare the
+  mounted hurtbox and the tail-sweep box with the baseline from T002, within 1 px. Add mounted screenshots,
+  both facings.
+- [ ] T041 [US3] Check the Warlord fight and one wave of Ashen Stand with
+  `godot/tools/checks/grunt_states.gd` and `godot/tools/checks/grunt_glow.gd`: the grunts in both use the
+  same scene, clips and glow.
 - [ ] T042 [US3] (owner) Play encounter 3 and the Warlord fight and judge the rider and the summoned grunts.
 
 **Checkpoint**: No silhouette grunt is left in the game.
@@ -328,5 +337,6 @@ T013 → T014                         (placing tool)
    old telegraph.
 4. **Then** the rider, the sharing and speed checks, and polish.
 
-Stop at any checkpoint to validate. If two weeks are not enough, T038 to T040 move to a second part; until
-then the rider falls back to `idle`, standing on the beast, so the split is the owner's call.
+Stop at any checkpoint to validate. If two weeks are not enough, T038 to T040 and the rider half of T042
+move to a second part; until then the rider falls back to `idle`, standing on the beast, so the split is the
+owner's call.
