@@ -246,6 +246,34 @@ impl TuningStore {
         }
     }
 
+    /// The colour the painted hero of the player with `index` tints its cloth, fur trim and painted
+    /// rim toward (`look.players[index − 1].tint_color`, M9a); white without values or for an
+    /// index other than 1 or 2.
+    #[func]
+    pub fn player_tint_color(&self, index: i64) -> Color {
+        match (self.values, PlayerId::try_new(index)) {
+            (Some(v), Some(player)) => v.player_look(player).tint_color().to_color(),
+            _ => Color::WHITE,
+        }
+    }
+
+    /// How strongly that hero is tinted, from 0 (as painted) to 1
+    /// (`look.players[index − 1].tint_strength`, M9a); 0 without values or for another index.
+    #[func]
+    pub fn player_tint_strength(&self, index: i64) -> f32 {
+        match (self.values, PlayerId::try_new(index)) {
+            (Some(v), Some(player)) => v.player_look(player).tint_strength(),
+            _ => 0.0,
+        }
+    }
+
+    /// How far the painted hero's world-space rim shows, in pixels (`look.hero_world_rim`, M9a);
+    /// 0, hidden, without values.
+    #[func]
+    pub fn hero_world_rim(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().hero_world_rim())
+    }
+
     /// How opaque a fallen hero is while it waits for the revive (`look.fallen_hero_alpha`), or
     /// `1.0` without values.
     #[func]

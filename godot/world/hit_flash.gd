@@ -41,10 +41,12 @@ func _on_was_hit(_direction: float, _strength: float) -> void:
 		return
 	if _flash_tween:
 		_flash_tween.kill()
-	_material.set_shader_parameter(FLASH_PARAMETER, 1.0)
+	_set_flash(1.0)
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(_set_flash, 1.0, 0.0, flash_time)
 
 
+## Sets how far the body flashes toward bone, from 0 to 1; on the [code]Shape[/code] material
+## unless overridden (the painted hero sets it on every piece, M9a).
 func _set_flash(amount: float) -> void:
 	_material.set_shader_parameter(FLASH_PARAMETER, amount)

@@ -1,0 +1,33 @@
+# Art Files
+
+No image made for the game is in git from M9a on. The images live in the owner's Google Drive, in
+the folder [Beastrider art](https://drive.google.com/drive/folders/1Ox4HeBOUcPn7rZV8YV-uanpCq-a1jySW).
+It is private: opening it needs the owner's account, or access given by the owner.
+
+| Google Drive folder | Goes in the repository at | What it holds |
+| --- | --- | --- |
+| [Beastrider art/hero](https://drive.google.com/drive/folders/1QoyN4B7uKsrHpI7lLpIFVpzlT5xPcL8A) | `godot/art/hero/` | The hero's 11 painted pieces and 11 tint masks; the game loads these |
+| [Beastrider art/source](https://drive.google.com/drive/folders/1HDv7ySf6AHnrCfDZiLlW2tGJHPJyk_zp) | `art/source/` | `hero_source.png`, the painting the pieces were cut from, and [`hero_layers_v2.xcf`](https://drive.google.com/file/d/1u7ew_QZigP7_s7tmxHjYR4W4aYEVa1Bs/view), the same painting as a layered GIMP file (each leg is still one layer, uncut at the knee); the game does not load them |
+
+## After a fresh clone
+
+1. Download the files from each Drive folder into the repository folder beside it in the table. Do
+   this before opening the project in Godot: the hero has no art without them.
+2. From the repository root, check that every file is present and is the right version:
+
+   ```sh
+   sha256sum -c docs/art-files.sha256
+   ```
+
+The pieces' `.import` settings and `pivots.txt` are in git already.
+
+## When an image changes
+
+1. Upload the new version to its Drive folder, replacing the old one.
+2. From the repository root, refresh the checksums:
+
+   ```sh
+   sha256sum godot/art/hero/*.png art/source/*.png art/source/*.xcf > docs/art-files.sha256
+   ```
+
+3. Commit `docs/art-files.sha256` together with the scene or pivot change that needs the new image.

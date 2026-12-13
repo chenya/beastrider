@@ -1,0 +1,18 @@
+# The hero's pieces (M9a): cut from the keeper (art/source/hero_source.png), scaled so the figure,
+# sole to helm top, is 192 px tall (twice the in-game 96). The far limbs are darkened copies of
+# the near ones and share their numbers. Each leg is a thigh and a shin+boot cut at the knee
+# (each keeps a round disc round the knee so the joint never opens); the thigh's end is the sole,
+# and the shin's end lies on the hip-to-sole line, so the straight leg is the painting's own.
+figure_height 192
+# piece          pivot_x pivot_y  end_x end_y  origin_x origin_y
+torso            28.9 88.0  31.0 13.2  36 36
+thigh_far        10.3 8.5   21.7 92.7  56 117
+shin_far         18.75 6.0  24.75 50.29 56 159
+thigh_near       10.3 8.5   21.7 92.7  56 117
+shin_near        18.75 6.0  24.75 50.29 56 159
+head             13.7 53.9  16.3 16.7  54 1
+arm_upper_near   11.2 12.2  28.3 39.2  58 52
+arm_lower_near   7.3 7.2    17.5 35.8  79 84
+axe              10.5 10.8  44.2 44.4  86 109
+arm_upper_far    11.2 12.2  28.3 39.2  58 52
+arm_lower_far    7.3 7.2    17.5 35.8  79 84
