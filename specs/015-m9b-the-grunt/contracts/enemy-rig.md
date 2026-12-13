@@ -47,7 +47,7 @@ M9a's format plus the optional keys below; a map without them behaves as before.
 | `masks` | whether each piece needs a mask image | `true` |
 | `clips` | `"scene"`: adjust clips as for the hero; `"external"`: never touch them | `"scene"` |
 | `nodes` | pivots without art, created before the pieces | `[]` |
-| `stand_on` | leg pieces from hip to sole; moves `Shape/Hips` so the sole is at `y = 0` | none |
+| `stand_on` | leg pieces from hip to sole; sets the height of `Shape/Hips` so the sole is at `y = 0`; running again changes nothing | none |
 
 **Errors** (named, nothing saved): an unknown key value, a missing piece image, `stand_on` naming an
 unknown piece, `clip_keys` or `hip_reference` together with `"clips": "external"`.

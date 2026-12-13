@@ -71,7 +71,11 @@ today:
 `authored_height` already means "the height the figure takes in the rig", so the grunt's map says 84
 while its box stays 100: no change is needed for the shorter figure.
 
-**Check**: running the changed tool on the hero's rig map must leave `hero.tscn` byte-identical.
+**Check**: run the changed tool with the hero's rig map on the silhouette `hero.tscn` from commit
+`4fdd0aa` (the last before the painted one). The result must equal today's `hero.tscn`, apart from the
+random resource and node ids. Probed: the unchanged tool passes this. Running it on today's scene is not
+a valid check, because the hip shift is applied a second time (0.49 px). The grunt's `stand_on` sets an
+absolute height instead, so its map can be run again safely.
 
 **Rationale**: The owner asked for the M9a tool. It currently hard-codes the hero's animator and look,
 and refuses a piece without a mask.

@@ -26,12 +26,13 @@ How to prove the painted grunt works. Details are in the [contracts](contracts/)
 
 Three previews: the grunt beside the hero, the grunt filled solid black, and the size report. Expect the
 hood and hunch to read at a glance, a torso at least 35 px wide and a figure 82 to 85 px tall. The
-approval is written into `tasks.md` with its date.
+approval is written into `research.md` with its date.
 
 ## 2. Placing the art
 
-Run the placement tool on the grunt's rig map, then on the hero's. Expect ten pieces placed on the grunt,
-and no change to `hero.tscn` in `git status`.
+Run the placement tool twice on the grunt's rig map. Expect ten pieces placed, and no change the second
+time. For the hero, run it in a copy of the project on `hero.tscn` from commit `4fdd0aa`; the result equals
+today's scene apart from random ids ([R3](research.md)). Never run it on today's `hero.tscn`.
 
 ## 3. Every clip, both ways
 
