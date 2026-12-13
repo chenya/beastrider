@@ -267,7 +267,7 @@ an F5 change applies and a bad value is rejected (quickstart 8).
   `tools/` is not in the export, F1–F12 and Shift+F3 do nothing.
 - [X] T044 (owner) Play the release build solo and in co-op: the painted hero plays as before.
 - [X] T045 Fill "Found while implementing" in `research.md`.
-- [ ] T046 After the merge: update `docs/project-brief.md` and the live brief (M9a done, what was
+- [X] T046 After the merge: update `docs/project-brief.md` and the live brief (M9a done, what was
   learned about the recipe, M9b next); commit by logical change.
 
 ---
