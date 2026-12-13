@@ -45,5 +45,6 @@ Thumbs.db
 # live in the owner's Google Drive (paths and checksums: docs/art-files.md); their prompts (.txt),
 # the pieces' .import settings and pivots.txt are committed. Check screenshots are for looking at, not keeping.
 art/source/*.png
+art/source/*.xcf
 godot/art/**/*.png
 specs/*/screenshots/
