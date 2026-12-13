@@ -114,13 +114,13 @@ func _extra_scale() -> Vector2:
 	return Vector2.ONE
 
 
-## Sets the rim copy at [param index] to [param color], whichever kind of piece it copies.
-func _set_copy_color(index: int, color: Color) -> void:
+## Sets the rim copy at [param index] to [param colour], whichever kind of piece it copies.
+func _set_copy_color(index: int, colour: Color) -> void:
 	var copy := _copies[index]
 	if copy is Polygon2D:
-		(copy as Polygon2D).color = color
+		(copy as Polygon2D).color = colour
 	else:
-		copy.self_modulate = color
+		copy.self_modulate = colour
 
 
 ## Adds every [Polygon2D] and [Sprite2D] under [param node], at any depth, to the pieces, in tree
@@ -138,11 +138,11 @@ func _collect_pieces(node: Node) -> void:
 ## copy's own colour.
 func _rim_copy(piece: Node2D) -> Node2D:
 	if piece is Polygon2D:
-		var polygon := piece as Polygon2D
-		polygon.color = SHAPE_COLOR
+		var source := piece as Polygon2D
+		source.color = SHAPE_COLOR
 		var copy := Polygon2D.new()
-		copy.polygon = polygon.polygon
-		copy.offset = polygon.offset
+		copy.polygon = source.polygon
+		copy.offset = source.offset
 		copy.color = Color.WHITE
 		copy.use_parent_material = true
 		return copy

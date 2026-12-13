@@ -65,8 +65,8 @@ func _apply(map_path: String) -> void:
 	if packed == null:
 		_fail("cannot load the scene %s" % map["scene"])
 		return
-	var root := packed.instantiate()
-	var body := root.get_node_or_null(BODY)
+	var scene_root := packed.instantiate()
+	var body := scene_root.get_node_or_null(BODY)
 	if body == null:
 		_fail("the scene has no Body")
 		return
@@ -77,7 +77,7 @@ func _apply(map_path: String) -> void:
 		var path: String = pieces[piece]["pivot"]
 		var node := body.get_node_or_null(path) as Node2D
 		if node == null and pieces[piece].get("create", false):
-			node = _create_pivot(body, path, root)
+			node = _create_pivot(body, path, scene_root)
 		if node == null:
 			_fail("piece %s: no pivot node %s" % [piece, path])
 			continue
@@ -94,7 +94,7 @@ func _apply(map_path: String) -> void:
 
 	var pivots := {}
 	for piece: String in pieces:
-		pivots[piece] = _plain_pivot(body.get_node(pieces[piece]["pivot"]), root)
+		pivots[piece] = _plain_pivot(body.get_node(pieces[piece]["pivot"]), scene_root)
 
 	# Each piece's painted bone and the turn that lays it along the rig's bone.
 	var turn := {}
@@ -105,7 +105,8 @@ func _apply(map_path: String) -> void:
 		var rest := _vector(pieces[piece]["rest_direction"])
 		turn[piece] = rest.angle() - bone.angle()
 		length[piece] = bone.length() * scale
-		_place_art(pivots[piece] as Node2D, piece, record, turn[piece], scale, art_dir, prefix, root)
+		_place_art(pivots[piece] as Node2D, piece, record, turn[piece], scale, art_dir, prefix,
+				scene_root)
 
 	# Joints where the painting has them, parents before children; copies keep their authored
 	# offset from the piece they copy, or the rig map's copy_offset where the painting's body is
@@ -148,12 +149,12 @@ func _apply(map_path: String) -> void:
 	_hold_created(pieces, body)
 	_set_clip_keys(map.get("clip_keys", {}), body)
 	_order(map.get("draw_order", {}), body)
-	_add_look(body, root)
+	_add_look(body, scene_root)
 	if not _errors.is_empty():
 		return
 
 	var out := PackedScene.new()
-	var packed_ok := out.pack(root)
+	var packed_ok := out.pack(scene_root)
 	if packed_ok != OK:
 		_fail("cannot pack the scene (error %d)" % packed_ok)
 		return
@@ -162,7 +163,7 @@ func _apply(map_path: String) -> void:
 		_fail("cannot save %s (error %d)" % [map["scene"], saved])
 		return
 	print("saved %s (%d pieces)" % [map["scene"], pieces.size()])
-	root.free()
+	scene_root.free()
 
 
 ## Reads a JSON object from [param path]; empty (and an error) if it is not one.
@@ -222,14 +223,14 @@ func _figure_pivot(figure: Dictionary, piece: String) -> Vector2:
 
 ## Turns a pivot that is a silhouette polygon into a plain [Node2D] with the same name, transform
 ## and children, so the clips' tracks still find it; returns the pivot.
-func _plain_pivot(node: Node, root: Node) -> Node2D:
+func _plain_pivot(node: Node, scene_root: Node) -> Node2D:
 	if not node is Polygon2D:
 		return node as Node2D
 	var plain := Node2D.new()
 	plain.name = node.name
 	plain.transform = (node as Node2D).transform
 	node.replace_by(plain, true)
-	plain.owner = root
+	plain.owner = scene_root
 	node.free()
 	print("pivot %s: Polygon2D -> Node2D" % plain.name)
 	return plain
@@ -237,7 +238,7 @@ func _plain_pivot(node: Node, root: Node) -> Node2D:
 
 ## Puts [param piece]'s painting on its pivot's [code]Art[/code] sprite, with its own material.
 func _place_art(pivot: Node2D, piece: String, record: Dictionary, angle: float, scale: float,
-		art_dir: String, prefix: String, root: Node) -> void:
+		art_dir: String, prefix: String, scene_root: Node) -> void:
 	var file := art_dir.path_join("%s_%s.png" % [prefix, piece])
 	var mask_file := art_dir.path_join("%s_%s_mask.png" % [prefix, piece])
 	var texture := load(file) as Texture2D
@@ -250,7 +251,7 @@ func _place_art(pivot: Node2D, piece: String, record: Dictionary, angle: float, 
 		art = Sprite2D.new()
 		art.name = ART_NAME
 		pivot.add_child(art)
-		art.owner = root
+		art.owner = scene_root
 	art.texture = texture
 	art.centered = false
 	art.offset = -(record["pivot"] as Vector2)
@@ -303,14 +304,14 @@ func _shift_hips(map: Dictionary, pieces: Dictionary, body: Node, pivots: Dictio
 
 ## Creates the plain pivot at [param path] under the body, at its parent's origin; the joint is
 ## placed later like any other.
-func _create_pivot(body: Node, path: String, root: Node) -> Node2D:
+func _create_pivot(body: Node, path: String, scene_root: Node) -> Node2D:
 	var parent := body.get_node_or_null(path.get_base_dir())
 	if parent == null:
 		return null
 	var pivot := Node2D.new()
 	pivot.name = path.get_file()
 	parent.add_child(pivot)
-	pivot.owner = root
+	pivot.owner = scene_root
 	print("pivot %s: created" % path)
 	return pivot
 
@@ -345,7 +346,11 @@ func _set_clip_keys(clip_keys: Dictionary, body: Node) -> void:
 		var clip := animator.get_animation(clip_name)
 		for track_name: String in clip_keys[clip_name]:
 			var raw: Variant = clip_keys[clip_name][track_name]
-			var value: Variant = _vector(raw) if raw is Array else float(raw)
+			var value: Variant = raw
+			if raw is Array:
+				value = _vector(raw)
+			else:
+				value = float(raw)
 			var track_path := NodePath(track_name)
 			var track := clip.find_track(track_path, Animation.TYPE_VALUE)
 			if track < 0:
@@ -385,14 +390,14 @@ func _order(order: Dictionary, body: Node) -> void:
 
 
 ## Adds the [code]HeroLook[/code] node under the body if it is not there.
-func _add_look(body: Node, root: Node) -> void:
+func _add_look(body: Node, scene_root: Node) -> void:
 	if body.get_node_or_null(LOOK_NAME) != null:
 		return
 	var look := Node.new()
 	look.name = LOOK_NAME
 	look.set_script(load(LOOK_SCRIPT))
 	body.add_child(look)
-	look.owner = root
+	look.owner = scene_root
 	print("added %s" % LOOK_NAME)
 
 
