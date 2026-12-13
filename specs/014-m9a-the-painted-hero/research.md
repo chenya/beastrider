@@ -309,3 +309,29 @@ code were read from the M8 tree; the instance-uniform facts were probed on this 
 - **T040: the art bible now tells the recipe as it was done**: the keeper painted in GIMP with a
   layer per piece, no touch-up by hand, the legs cut at the knee, the masks and the Google Drive
   step added, and its open questions answered.
+- **T041: every check rerun on the painted hero** (2026-12-12): M8, M7, M6b, the M6a stage scripts,
+  the arena suite and M9a's own. All pass except the body-covers-the-box check below. Adapted,
+  because they looked for the hero's `Polygon2D` pieces: M7 `us5` and M5b `t017`, `t019`, `t027`,
+  `t029` and `t031_m5a`. They now read the eleven `Art` sprites by their solid pixels, count them
+  (so none passes on an empty list) and measure the rim at `hero_world_rim` 3 instead of
+  `rim_width`. M9a's `t027` loads the M8 scene from a copy outside the project.
+- **Three checks misbehaved in the long run and passed when rerun.** The boss fight and M9a `t034`
+  stopped part-way with no error, and M5b `t022` (breathing, planted feet) failed 4 of 21. Run in
+  turn on the painted and the M8 hero, twice each, `t022` and the boss fight passed every time on
+  the painted hero (the M8 hero failed one boss-fight check once); `t034` passed on its rerun. So
+  it was not the art; the cause was not found, window timing being the likely one.
+- **The painted body is slimmer than its hurtbox.** At rest the torso, head and legs span 25 px of
+  the 48 px box (41 px with the arms); the silhouette's spanned 50. About 12 px behind the back is
+  empty, so a blow there can look like a near miss. The box is unchanged (FR, SC-003) and the owner
+  passed the boxes by eye at T032. The owner accepted the
+  slimmer body after playing the release build (2026-12-13). If it ever bothers play, the remedy is
+  a broader painting.
+- **T042: the language server found eight warnings** that a headless load and `--check-only` do not
+  show: six in `apply_cutout_art.gd`, two in `silhouette.gd` (shadowed names, one mixed ternary).
+  Fixed; the tool rebuilds the same scene from M8's, and the checks that touch both scripts pass
+  again.
+- **T043: the release export** holds the painted pieces and masks and nothing from `tools/`, and
+  starts cleanly. Every forced quit prints "1 ObjectDB instance was leaked at exit": one `Timer`.
+  An export with the M8 hero prints it every time too, so it is not M9a's (M8 saw it once in five).
+- **The owner passed the release build** (T043, T044, 2026-12-13): the painted hero and player 2's
+  tint show, the debug keys do nothing, and solo and co-op play as before.

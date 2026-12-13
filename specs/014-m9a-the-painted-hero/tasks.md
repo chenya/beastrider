@@ -257,16 +257,16 @@ an F5 change applies and a bad value is rejected (quickstart 8).
 
 - [X] T040 Write every hand step from T025 into `docs/art-bible.md` so the recipe reads as it was
   done; if none, note in `research.md` that the recipe ran as written (FR-015a, SC-012).
-- [ ] T041 Rerun every check: the M9a scripts, M8's (`m8/`), M7's, M6b's, the M6a stage scripts and
+- [X] T041 Rerun every check: the M9a scripts, M8's (`m8/`), M7's, M6b's, the M6a stage scripts and
   the arena suite; 0 panics and 0 script errors in every log. Adapt a stale check only where it
   depended on the hero's Polygon2D pieces, and record each adaptation.
-- [ ] T042 Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` 0 warnings,
+- [X] T042 Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` 0 warnings,
   `cargo test`; 0 GDScript warnings in every changed script (language server); `git status` shows
   no PNG under `art/source/` or `screenshots/`.
-- [ ] T043 Rebuild the release export: it runs cleanly, the painted hero and player 2's tint show,
+- [X] T043 Rebuild the release export: it runs cleanly, the painted hero and player 2's tint show,
   `tools/` is not in the export, F1–F12 and Shift+F3 do nothing.
-- [ ] T044 (owner) Play the release build solo and in co-op: the painted hero plays as before.
-- [ ] T045 Fill "Found while implementing" in `research.md`.
+- [X] T044 (owner) Play the release build solo and in co-op: the painted hero plays as before.
+- [X] T045 Fill "Found while implementing" in `research.md`.
 - [ ] T046 After the merge: update `docs/project-brief.md` and the live brief (M9a done, what was
   learned about the recipe, M9b next); commit by logical change.
 
