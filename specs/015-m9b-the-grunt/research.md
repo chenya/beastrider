@@ -227,3 +227,49 @@ frame has 16.7 ms, so the atlas is very unlikely to be needed.
 - Screenshots and the recording stay in this folder's `screenshots/`, which git ignores.
 
 **Alternatives considered**: Installing a recorder: a new tool for one clip.
+
+## Found while implementing
+
+- **T001: every listed script was recovered**, in `godot/tools/checks/`. Two new ones compare with M9a:
+  `fight_trace.gd` (positions, states, boxes and damage, step by step) and `other_looks.gd` (pictures of
+  the brute, the dummy, the beast and the Warlord). `boss_fight.gd`'s third phase now judges each blow on
+  the frame it lands; it used to fail at random.
+- **T002: the checks run at a fixed step without V-Sync** (`--fixed-fps 60 --disable-vsync`). A hidden
+  window is slowed down otherwise, and the grunt and brute traces come out the same every time. Frame rate
+  is still measured in a normal visible window.
+- **T014**: from commit `4fdd0aa`'s `hero.tscn` the changed tool produces today's scene, with no differing
+  line apart from ids. Each new error names its cause and saves nothing.
+- **Phase 2 against M9a**: the fight trace and the hero's clips are identical, and the brute, the dummy and
+  the beast look the same. Torch flames flicker at random, so pictures are compared without them.
+- **An older quirk of the Warlord, not changed here**: while it backs off before a Charge, it picks the
+  screen edge again every step. A hero who keeps close behind it near the middle of the screen can keep
+  changing that edge, and the Charge doesn't start until they move away. Rules are out of scope for M9b.
+- **T017: the owner approved the painting on 2026-12-13**, with no corrections: 83.6 px tall and a torso
+  36.1 px wide (69% of the hurtbox) at in-game scale. Nothing had been exported before that.
+- **T023: run twice, the placing tool changes nothing.** A headless save also writes two empty flash
+  values into the flash material; they are removed by hand.
+- **Walk**: a planted foot moves 148.1 px/s in the clip, against a tuned 150 px/s.
+- **A blow shows one step late at most.** The hero steps after the grunt, so a stagger that the hero's step
+  starts is drawn on the next one, as with every other fighter.
+
+## Results (2026-12-13)
+
+| Check | Result |
+| --- | --- |
+| Clips, both ways (SC-001, SC-002) | 13 clips and 8 riding pictures, no gap seen |
+| `grunt_motion` (SC-003) | 11 of 11; the planted foot drifts 0.04 px at most |
+| `grunt_states` (SC-006) | 25 of 25; the widest reach falls in the active part in 16 of 16 swings, at today's times and at changed ones |
+| `grunt_flash` | 7 of 7 |
+| `grunt_glow` (SC-007) | 17 of 17 |
+| `grunt_rider` | 7 of 7; 0.00 px from the saddle through the 4 px bob |
+| Fight against M9a (SC-008) | 4,176 traced steps and 9 summed-up facts, the rider's included: 0 differences; arena boxes identical |
+| Others against M9a (SC-011) | the same but for torch flicker, camera shake and drop colour; two M9a runs differ in the same way |
+| M9a's own checks | beast 20, 21, 13 and 23, Warlord 26, hero rig 3: all pass |
+| Brute stand-in (FR-019) | animates from its own clips and glows on its own piece, with no shared file edited |
+| `grunt_fps` (SC-010) | 59 to 61 frames in every second for one minute, slowest frame 38.9 ms; about 350 a second without V-Sync. No atlas needed |
+| Crowd recording | 6 wind-ups in 12 s, in `screenshots/crowd.avi` (not in git) |
+| Quality Gate (SC-013) | formatting, build, clippy, 302 tests and the GDScript language server: clean |
+
+Still the owner's: the joints (T020), the animations (T032), naming the attacker and three runs (T037, SC-004
+and SC-005), the rider and the summoned grunts (T042), the frame rate by eye (T046) and the release build
+(T049).

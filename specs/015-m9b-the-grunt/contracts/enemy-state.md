@@ -19,4 +19,5 @@ start, 1 when it has run out, and 1 for a length of 0.
 - `Countdown::progress` at the start, halfway, at the end, past the end, and for length 0.
 - Every `EnemyMode` maps to its `EnemyState`, with the values in the table.
 - Progress for each timed mode, and 0 for each untimed one.
-- Every existing test passes unchanged.
+- Every existing test passes unchanged, except that the one for getting up builds its expected countdown by
+  running it, because a countdown now also remembers its starting length.
