@@ -274,6 +274,36 @@ impl TuningStore {
         self.values.map_or(0.0, |v| v.look().hero_world_rim())
     }
 
+    /// How far a painted enemy's world-space rim shows, in pixels (`look.enemy_world_rim`, M9b); 0,
+    /// hidden, without values.
+    #[func]
+    pub fn enemy_world_rim(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().enemy_world_rim())
+    }
+
+    /// The light of a painted enemy's telegraph (`look.telegraph_glow_color`, M9b); black, which
+    /// adds nothing, without values.
+    #[func]
+    pub fn telegraph_glow_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().telegraph_glow_color().to_color())
+    }
+
+    /// How strongly the telegraph glow is added (`look.telegraph_glow_strength`, M9b), or `0.0`
+    /// without values.
+    #[func]
+    pub fn telegraph_glow_strength(&self) -> f32 {
+        self.values
+            .map_or(0.0, |v| v.look().telegraph_glow_strength())
+    }
+
+    /// The share of the wind-up the telegraph glow takes to reach full strength, 0 to 1
+    /// (`look.telegraph_glow_ramp`, M9b), or `0.0` without values.
+    #[func]
+    pub fn telegraph_glow_ramp(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().telegraph_glow_ramp())
+    }
+
     /// How opaque a fallen hero is while it waits for the revive (`look.fallen_hero_alpha`), or
     /// `1.0` without values.
     #[func]
