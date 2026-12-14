@@ -145,7 +145,7 @@ that uses an autoload; call its methods by name.
   thigh then shin, the pivots and parents in [the data model](data-model.md), the old silhouette pieces
   under `remove`, and the draw order far leg, near leg, far arm, torso, head, near upper arm, blade, near
   forearm.
-- [ ] T020 [US4] (owner) Show the reassembled preview made from the exported files and `pivots.txt`, at rest
+- [X] T020 [US4] (owner) Show the reassembled preview made from the exported files and `pivots.txt`, at rest
   and with each joint turned 40° both ways. Fix any gap before going on.
 - [X] T021 [US4] Import the pieces (lossless, no mipmaps, as the hero's `.import` files) and confirm that
   `git status` shows only the `.import` files, `pivots.txt` and the rig map.
@@ -195,7 +195,7 @@ and die, and the fight matches M9a (quickstart 2, 3, 4, 6, 7, 10).
   and it returns to 0; one grunt's flash does not show on another.
 - [X] T031 [US1] Compare with the baseline from T002: on-foot grunt hurtboxes and attack boxes within 1 px,
   and the same damage, reach, speeds and timing in the scripted fight.
-- [ ] T032 [US1] (owner) Play from the start through encounter 2 and judge the animations. Adjust
+- [X] T032 [US1] (owner) Play from the start through encounter 2 and judge the animations. Adjust
   the poses in `godot/tools/build_grunt_clips.gd` and run it until they read well, and rerun T027 to
   T029 after changes.
 
@@ -225,7 +225,7 @@ full runs (quickstart 5, 6, 9, 11).
   a reload, and each bad value is rejected by name with the look kept.
 - [X] T036 [US2] Write `godot/tools/checks/grunt_crowd.gd`, a scripted crowded wave, and record it with
   `--write-movie` to `specs/015-m9b-the-grunt/screenshots/crowd.avi` (quickstart 11).
-- [ ] T037 [US2] (owner) With three or more grunts on screen, name the attacker before each of ten strikes
+- [X] T037 [US2] (owner) With three or more grunts on screen, name the attacker before each of ten strikes
   lands. Then play three runs from the stage start and judge every hit taken from a grunt. If one could not
   be seen coming, change the glow values in `godot/data/tuning.json` or the `wind_up` pose, never the fight's
   tuning, and play again. Record the result in `specs/015-m9b-the-grunt/research.md`.
@@ -254,7 +254,7 @@ full runs (quickstart 5, 6, 9, 11).
 - [X] T041 [US3] Check the Warlord fight and one wave of Ashen Stand with
   `godot/tools/checks/grunt_states.gd` and `godot/tools/checks/grunt_glow.gd`: the grunts in both use the
   same scene, clips and glow.
-- [ ] T042 [US3] (owner) Play encounter 3 and the Warlord fight and judge the rider and the summoned grunts.
+- [X] T042 [US3] (owner) Play encounter 3 and the Warlord fight and judge the rider and the summoned grunts.
 
 **Checkpoint**: No silhouette grunt is left in the game.
 
@@ -276,7 +276,7 @@ checks pass (quickstart 10, 12).
   scripts.
 - [X] T045 [US5] Write `godot/tools/checks/grunt_fps.gd`: ten painted grunts, two heroes, the beast and
   repeated casts, with the F1 overlay open, for one minute.
-- [ ] T046 [US5] (owner) Run T045 on the UHD 630 with V-Sync on, in a visible window: 60 fps. Only if it falls
+- [X] T046 [US5] (owner) Run T045 on the UHD 630 with V-Sync on, in a visible window: 60 fps. Only if it falls
   below, pack the pieces into one atlas and record the change and the measurement in Complexity Tracking in
   `specs/015-m9b-the-grunt/plan.md`.
 
@@ -290,11 +290,11 @@ checks pass (quickstart 10, 12).
   keep the live art bible in step if the owner agrees.
 - [X] T048 Run the Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` with no warnings,
   `cargo test`, and no GDScript errors or warnings from `godot/tools/checks/lsp_check.py`.
-- [ ] T049 (owner) Export the release build and play one wave: painted grunts, glow and clips work, and the
+- [X] T049 (owner) Export the release build and play one wave: painted grunts, glow and clips work, and the
   export has no `tools/` files.
-- [ ] T050 Go through [quickstart.md](quickstart.md) and every success criterion in [spec.md](spec.md), and
+- [X] T050 Go through [quickstart.md](quickstart.md) and every success criterion in [spec.md](spec.md), and
   review against Principles I to VIII. Record the results in `specs/015-m9b-the-grunt/research.md`.
-- [ ] T051 Mark M9b done in `docs/project-brief.md` once the owner has accepted it, and remove the `main`
+- [X] T051 Mark M9b done in `docs/project-brief.md` once the owner has accepted it, and remove the `main`
   worktree from T002.
 
 ---

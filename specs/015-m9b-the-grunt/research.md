@@ -270,6 +270,32 @@ frame has 16.7 ms, so the atlas is very unlikely to be needed.
 | Crowd recording | 6 wind-ups in 12 s, in `screenshots/crowd.avi` (not in git) |
 | Quality Gate (SC-013) | formatting, build, clippy, 302 tests and the GDScript language server: clean |
 
-Still the owner's: the joints (T020), the animations (T032), naming the attacker and three runs (T037, SC-004
-and SC-005), the rider and the summoned grunts (T042), the frame rate by eye (T046) and the release build
-(T049).
+### The owner's checks (2026-12-14)
+
+All six pass, with no changes asked for: the joints (T020), the animations (T032, SC-001 and SC-002), naming
+the attacker and three full runs (T037, SC-004 and SC-005), the rider and the summoned grunts (T042), the
+frame rate in a visible window on the UHD 630 (T046, SC-010) and the release build (T049).
+
+### Final walk-through (T050, 2026-12-14)
+
+Every section of the quickstart has a result above, and SC-001 to SC-013 are met. The two that the tables
+do not show:
+
+- **SC-009**: the torso is 36.1 px wide (at least 35) and the grunt 83.6 px tall (82 to 85).
+- **SC-012**: the approval was recorded before the first export (T017). M9b added no image to git, and
+  `sha256sum -c docs/art-files.sha256` passes; each image has its Google Drive place and assets-log entry.
+
+Against the Principles:
+
+| Principle | Finding |
+| --- | --- |
+| I. Fun first | The owner played three full runs and the release build |
+| II. One milestone | Only the grunt changed; the brute, the Warlord and the beast wait for theirs |
+| III. Architecture | The shared animator and look exist because hero, grunt and the coming brute need the same behaviour |
+| IV. Data-driven | The glow and the rim are look values in `tuning.json`, live on F5 |
+| V. Weak hardware | 60 fps in the heaviest scene on the UHD 630, Compatibility renderer |
+| VI. Original art | Painted for the project, cutout animation, logged in the assets log |
+| VII. Co-op | Nothing names a single player; checked with two heroes |
+| VIII. Debuggable | F2 boxes and F5 reload work with the painted grunt; the check scripts are kept |
+
+No departure to record.
