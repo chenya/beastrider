@@ -291,13 +291,17 @@ impl Knockback {
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Countdown {
     remaining: f32,
+    /// The seconds it started with, for [`progress`](Self::progress).
+    length: f32,
 }
 
 impl Countdown {
     /// A countdown of `seconds`; 0 has already run out.
     pub fn new(seconds: f32) -> Self {
+        let length = seconds.max(0.0);
         Self {
-            remaining: seconds.max(0.0),
+            remaining: length,
+            length,
         }
     }
 
@@ -309,6 +313,16 @@ impl Countdown {
     /// Whether time is left.
     pub fn is_running(&self) -> bool {
         self.remaining > 0.0
+    }
+
+    /// How far through it is, from 0 at its start to 1 once it has run out; a length of 0 reads 1.
+    /// For drawing.
+    pub fn progress(&self) -> f32 {
+        if self.length > 0.0 {
+            (1.0 - self.remaining / self.length).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
     }
 
     /// Counts `delta` seconds down and says whether the countdown has run out (true on the tick it
@@ -769,6 +783,19 @@ mod tests {
         assert!(!countdown.is_running());
         assert!(countdown.tick(0.03));
         assert!(Countdown::new(0.0).tick(0.0));
+    }
+
+    #[test]
+    fn countdown_progress_runs_from_0_to_1_and_stays_there() {
+        let mut countdown = Countdown::new(0.5);
+        assert_eq!(countdown.progress(), 0.0);
+        countdown.tick(0.25);
+        assert!((countdown.progress() - 0.5).abs() < 1e-6);
+        countdown.tick(0.25);
+        assert_eq!(countdown.progress(), 1.0);
+        countdown.tick(0.25);
+        assert_eq!(countdown.progress(), 1.0);
+        assert_eq!(Countdown::new(0.0).progress(), 1.0);
     }
 
     #[test]
