@@ -50,7 +50,8 @@ M9a's format plus the optional keys below; a map without them behaves as before.
 | `stand_on` | leg pieces from hip to sole; sets the height of `Shape/Hips` so the sole is at `y = 0`; running again changes nothing | none |
 
 **Errors** (named, nothing saved): an unknown key value, a missing piece image, `stand_on` naming an
-unknown piece, `clip_keys` or `hip_reference` together with `"clips": "external"`.
+unknown piece, `clip_keys` or `hip_reference` together with `"clips": "external"`, and a missing `animator`
+when the clips are in the scene.
 
 ## What the brute needs in M9c
 

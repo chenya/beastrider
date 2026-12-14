@@ -13,24 +13,42 @@ extends SceneTree
 ## silhouette's decorative pieces, places every joint where the painting has it, shifts the hip
 ## height keys of every clip to the painted leg length, sets the draw order and adds
 ## [code]HeroLook[/code]. Pivots the silhouette rig lacks (such as knees) are created where the map
-## says so, held straight in every clip, and posed per clip by the map's [code]clip_keys[/code]. Each piece's material holds its mask and is saved inside the scene, so
-## every instance shares it. It prints each change and saves nothing if anything is wrong. The
-## rig map and pivots formats are in [code]specs/014-m9a-the-painted-hero/contracts/art-files.md[/code].
+## says so, held straight in every clip, and posed per clip by the map's [code]clip_keys[/code].
+## Each piece's material holds its mask and is saved inside the scene, so every instance shares it.
+## It prints each change and saves nothing if anything is wrong. The rig map and pivots formats are in
+## [code]specs/014-m9a-the-painted-hero/contracts/art-files.md[/code].
+##
+## A painted enemy's map (M9b, [code]specs/015-m9b-the-grunt/contracts/enemy-rig.md[/code]) also says
+## which animator and look the scene uses, that its pieces have no masks and share one material, that
+## its clips are in a file of their own and not to be touched, which plain pivots to create, and which
+## leg it stands on. Such a map can be run again safely; one with [code]hip_reference[/code] cannot,
+## because every run shifts the clips' hip keys.
 ## Not part of the game: the release export leaves [code]tools/[/code] out.
 
 ## The shader every painted piece is drawn with.
 const PIECE_SHADER := "res://world/painted_piece.gdshader"
-## The script that sets the per-hero look on every piece.
+## The material shared by every piece that has no mask.
+const SHARED_MATERIAL := "res://world/painted_piece.tres"
+## The script that sets the look on every piece, unless the rig map names another.
 const LOOK_SCRIPT := "res://world/hero_look.gd"
 ## The node, under the scene's root, that holds the shape and the animator.
 const BODY := ^"Body"
-## The animator, under the body.
-const ANIMATOR := ^"HeroAnimator"
-## Names of the sprite holding each piece's painting, and of the look node.
+## The animator, under the body, unless the rig map names another.
+const ANIMATOR := "HeroAnimator"
+## Names of the sprite holding each piece's painting, and of the look node unless the map names
+## another.
 const ART_NAME := "Art"
 const LOOK_NAME := "HeroLook"
+## Where the rig map says the clips are: in the scene, adjusted to the painting, or in a file of their
+## own, never touched.
+const CLIPS_IN_SCENE := "scene"
+const CLIPS_EXTERNAL := "external"
+## The pivot moved so the figure stands on the ground line.
+const HIPS := "Shape/Hips"
 
 var _errors: Array[String] = []
+## The animator's name in this rig map.
+var _animator_name := ANIMATOR
 
 
 func _initialize() -> void:
@@ -55,6 +73,10 @@ func _apply(map_path: String) -> void:
 	var art_dir: String = map["art"]
 	var prefix: String = map["prefix"]
 	var pieces: Dictionary = map["pieces"]
+	_animator_name = map.get("animator", ANIMATOR)
+	_check_options(map, pieces)
+	if not _errors.is_empty():
+		return
 	var figure := _read_pivots(art_dir.path_join("pivots.txt"), pieces)
 	if not _errors.is_empty():
 		return
@@ -70,6 +92,14 @@ func _apply(map_path: String) -> void:
 	if body == null:
 		_fail("the scene has no Body")
 		return
+	if map.get("clips", CLIPS_IN_SCENE) == CLIPS_IN_SCENE \
+			and not body.get_node_or_null(_animator_name) is AnimationPlayer:
+		_fail("animator: no AnimationPlayer named %s under Body" % _animator_name)
+		return
+
+	for path: String in map.get("nodes", []):
+		if body.get_node_or_null(path) == null and _create_pivot(body, path, scene_root) == null:
+			_fail("nodes: cannot create %s: no parent" % path)
 
 	# The rig as authored, before anything moves: each pivot's position.
 	var authored := {}
@@ -106,7 +136,7 @@ func _apply(map_path: String) -> void:
 		turn[piece] = rest.angle() - bone.angle()
 		length[piece] = bone.length() * scale
 		_place_art(pivots[piece] as Node2D, piece, record, turn[piece], scale, art_dir, prefix,
-				scene_root)
+				map.get("masks", true), scene_root)
 
 	# Joints where the painting has them, parents before children; copies keep their authored
 	# offset from the piece they copy, or the rig map's copy_offset where the painting's body is
@@ -145,11 +175,14 @@ func _apply(map_path: String) -> void:
 			_fail("the rig map's parents or copies form a loop: %s" % [remaining])
 			return
 
-	_shift_hips(map, pieces, body, pivots, authored, length)
-	_hold_created(pieces, body)
-	_set_clip_keys(map.get("clip_keys", {}), body)
+	if map.has("stand_on"):
+		_stand(map["stand_on"], body, pivots, length)
+	if map.get("clips", CLIPS_IN_SCENE) == CLIPS_IN_SCENE:
+		_shift_hips(map, pieces, body, pivots, authored, length)
+		_hold_created(pieces, body)
+		_set_clip_keys(map.get("clip_keys", {}), body)
 	_order(map.get("draw_order", {}), body)
-	_add_look(body, scene_root)
+	_add_look(body, scene_root, map.get("look_name", LOOK_NAME), map.get("look_script", LOOK_SCRIPT))
 	if not _errors.is_empty():
 		return
 
@@ -164,6 +197,30 @@ func _apply(map_path: String) -> void:
 		return
 	print("saved %s (%d pieces)" % [map["scene"], pieces.size()])
 	scene_root.free()
+
+
+## Checks the rig map's optional keys against each other and the pieces, naming what is wrong.
+func _check_options(map: Dictionary, pieces: Dictionary) -> void:
+	var clips: Variant = map.get("clips", CLIPS_IN_SCENE)
+	if not clips in [CLIPS_IN_SCENE, CLIPS_EXTERNAL]:
+		_fail("clips: must be \"%s\" or \"%s\", not %s" % [CLIPS_IN_SCENE, CLIPS_EXTERNAL, clips])
+	if clips == CLIPS_EXTERNAL:
+		for key: String in ["clip_keys", "hip_reference"]:
+			if map.has(key):
+				_fail("%s: changes clips, but this map's clips are external" % key)
+	if not map.get("masks", true) is bool:
+		_fail("masks: must be true or false")
+	if map.has("stand_on"):
+		var chain: Variant = map["stand_on"]
+		if not chain is Array or (chain as Array).is_empty():
+			_fail("stand_on: must list leg pieces from hip to sole")
+		else:
+			for piece: Variant in chain:
+				if not pieces.has(piece):
+					_fail("stand_on: unknown piece %s" % piece)
+	var look: String = map.get("look_script", LOOK_SCRIPT)
+	if not ResourceLoader.exists(look):
+		_fail("look_script: no %s" % look)
 
 
 ## Reads a JSON object from [param path]; empty (and an error) if it is not one.
@@ -236,15 +293,17 @@ func _plain_pivot(node: Node, scene_root: Node) -> Node2D:
 	return plain
 
 
-## Puts [param piece]'s painting on its pivot's [code]Art[/code] sprite, with its own material.
+## Puts [param piece]'s painting on its pivot's [code]Art[/code] sprite: with its own material
+## holding its mask if [param masked], else with the material shared by every unmasked piece.
 func _place_art(pivot: Node2D, piece: String, record: Dictionary, angle: float, scale: float,
-		art_dir: String, prefix: String, scene_root: Node) -> void:
+		art_dir: String, prefix: String, masked: bool, scene_root: Node) -> void:
 	var file := art_dir.path_join("%s_%s.png" % [prefix, piece])
 	var mask_file := art_dir.path_join("%s_%s_mask.png" % [prefix, piece])
 	var texture := load(file) as Texture2D
-	var mask := load(mask_file) as Texture2D
-	if texture == null or mask == null:
-		_fail("piece %s: cannot load %s or %s (imported?)" % [piece, file, mask_file])
+	var mask := (load(mask_file) if masked else null) as Texture2D
+	if texture == null or (masked and mask == null):
+		_fail("piece %s: cannot load %s%s (imported?)"
+				% [piece, file, " or " + mask_file if masked else ""])
 		return
 	var art := pivot.get_node_or_null(ART_NAME) as Sprite2D
 	if art == null:
@@ -258,14 +317,34 @@ func _place_art(pivot: Node2D, piece: String, record: Dictionary, angle: float, 
 	art.rotation = angle
 	art.scale = Vector2(scale, scale)
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if masked:
+		_mask_material(art).set_shader_parameter(&"mask", mask)
+	else:
+		art.material = load(SHARED_MATERIAL) as ShaderMaterial
+	print("art %s: %s, turned %.1f deg" % [piece, file.get_file(), rad_to_deg(angle)])
+
+
+## [param art]'s own piece material, made if it has none.
+func _mask_material(art: Sprite2D) -> ShaderMaterial:
 	var material := art.material as ShaderMaterial
 	if material == null:
 		material = ShaderMaterial.new()
 		material.shader = load(PIECE_SHADER) as Shader
 		material.resource_local_to_scene = false
 		art.material = material
-	material.set_shader_parameter(&"mask", mask)
-	print("art %s: %s, turned %.1f deg" % [piece, file.get_file(), rad_to_deg(angle)])
+	return material
+
+
+## Sets the hips' height so the figure, its legs straight, stands with its sole on the body's feet
+## line (0): [param chain] is the leg's pieces from hip to sole. An absolute height, so running the
+## tool again changes nothing.
+func _stand(chain: Array, body: Node, pivots: Dictionary, length: Dictionary) -> void:
+	var leg := float(length[chain[-1]])
+	for piece: String in chain:
+		leg += (pivots[piece] as Node2D).position.y
+	var hips := body.get_node(HIPS) as Node2D
+	hips.position.y = -leg
+	print("hips: %.2f above the ground" % leg)
 
 
 ## Moves every hip height key by the change in leg length, so the feet stay on the ground. The
@@ -289,7 +368,7 @@ func _shift_hips(map: Dictionary, pieces: Dictionary, body: Node, pivots: Dictio
 	var track_path := NodePath(map["hip_key_track"])
 	var hips := body.get_node(NodePath(String(track_path.get_concatenated_names()))) as Node2D
 	hips.position.y -= delta
-	var animator := body.get_node(ANIMATOR) as AnimationPlayer
+	var animator := body.get_node(_animator_name) as AnimationPlayer
 	var shifted := 0
 	for clip: Animation in _clips(animator):
 		var track := clip.find_track(track_path, Animation.TYPE_VALUE)
@@ -319,7 +398,7 @@ func _create_pivot(body: Node, path: String, scene_root: Node) -> Node2D:
 ## Gives every created pivot a straight rotation key in each clip that has no track for it, so a
 ## pose one clip sets never carries into the next.
 func _hold_created(pieces: Dictionary, body: Node) -> void:
-	var animator := body.get_node(ANIMATOR) as AnimationPlayer
+	var animator := body.get_node(_animator_name) as AnimationPlayer
 	for piece: String in pieces:
 		if not pieces[piece].get("create", false):
 			continue
@@ -338,7 +417,7 @@ func _hold_created(pieces: Dictionary, body: Node) -> void:
 ## Sets every key of each listed track in each listed clip to the map's value (a number, or a
 ## pair for a vector); a missing track gets one key.
 func _set_clip_keys(clip_keys: Dictionary, body: Node) -> void:
-	var animator := body.get_node(ANIMATOR) as AnimationPlayer
+	var animator := body.get_node(_animator_name) as AnimationPlayer
 	for clip_name: String in clip_keys:
 		if not animator.has_animation(clip_name):
 			_fail("clip_keys: no clip %s" % clip_name)
@@ -389,16 +468,16 @@ func _order(order: Dictionary, body: Node) -> void:
 			index += 1
 
 
-## Adds the [code]HeroLook[/code] node under the body if it is not there.
-func _add_look(body: Node, scene_root: Node) -> void:
-	if body.get_node_or_null(LOOK_NAME) != null:
+## Adds the look node under the body if it is not there.
+func _add_look(body: Node, scene_root: Node, look_name: String, look_script: String) -> void:
+	if body.get_node_or_null(look_name) != null:
 		return
 	var look := Node.new()
-	look.name = LOOK_NAME
-	look.set_script(load(LOOK_SCRIPT))
+	look.name = look_name
+	look.set_script(load(look_script))
 	body.add_child(look)
 	look.owner = scene_root
-	print("added %s" % LOOK_NAME)
+	print("added %s" % look_name)
 
 
 func _vector(pair: Array) -> Vector2:
