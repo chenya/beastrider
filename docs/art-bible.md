@@ -177,3 +177,15 @@ Pass 2 (after I approve):
 
 Do not touch any other file in the repository.
 ```
+
+## How the grunt was made (M9b)
+
+The [brief](#the-grunt-m9b) was followed as written, and the owner approved the painting at the first showing. What to carry into the brute:
+
+- **Every joint's zero rotation is the approved painting.** The rig map gives each piece the direction it was painted in (`rest_direction`), so a clip with all turns at 0 shows exactly what was approved, and the placing tool reports "turned 0.0 deg" for every piece.
+- **Clips live outside the scene**, in `godot/world/grunt_clips.tres`, and `godot/world/grunt_visual.tres` says which clip plays in which state, how fast the walk is and which pieces glow. Scripts are shared: a new character needs art, a rig map, clips and that one file.
+- **Clips are built from poses** by `godot/tools/build_grunt_clips.gd`. To change an animation, change its poses there and run it again; a hand edit to the clips file is lost on the next run. The brute's clips can start from a copy with its own leg measurements and poses.
+- **Feet are placed first and the legs worked out from them.** Keying foot positions and calculating hip and knee turns kept the planted foot within 0.04 px of its spot. Keep the hips a few pixels below the painted height in every moving clip, or the legs run out of reach.
+- **Falling, lying and getting up need a ground check.** A turned hip pushes feet below the ground line, so the body is lifted until no sole is under it.
+- **The striking limb glows; nothing else does.** Each glowing piece has a second copy of its painting added on top in ember orange. It reads because the cloak is grey-green and dark: keep the brute's striking arm and maul away from orange.
+- **A seated pose needs the thighs well forward.** With the hips 13 px above standing height and the knees bent by about 50°, the grunt sits on the beast instead of standing on it.
