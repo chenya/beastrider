@@ -12,7 +12,7 @@
 use godot::classes::{INode2D, Node2D};
 use godot::prelude::*;
 
-use crate::beast::{self, SweepView, beast_by_id};
+use crate::beast::{self, Beast, SweepView, beast_by_id};
 use crate::combat::{self, Facing};
 use crate::crowd::{Body, Give};
 use crate::fighter::{
@@ -91,6 +91,9 @@ pub struct Enemy {
     /// The beast it rides (M8): set by the director at spawn, cleared for good by any blow or
     /// spell that lands and by its death (research R5).
     mount: Option<InstanceId>,
+    /// Its own walk in its last step, in px/s after the lane clamp; zero when it did not walk. For
+    /// drawing the stride; knockback and the crowd's separation are not included.
+    velocity: Vector2,
     base: Base<Node2D>,
 }
 
@@ -144,6 +147,65 @@ impl EnemyMode {
             | Self::HitStun(_)
             | Self::KnockedDown(_)
             | Self::Dying(_) => false,
+        }
+    }
+
+    /// How far through its timed part it is, from 0 to 1: the swing's current part, the stun, the
+    /// knockdown or the fade; 0 in a mode that is not timed. For drawing.
+    pub fn progress(self) -> f32 {
+        match self {
+            Self::WindUp(attack) | Self::Active(attack) | Self::Recovery(attack) => {
+                attack.timer.progress()
+            }
+            Self::HitStun(timer) | Self::KnockedDown(timer) | Self::Dying(timer) => {
+                timer.progress()
+            }
+            Self::Entering | Self::Waiting(_) | Self::Retreating | Self::Approaching => 0.0,
+        }
+    }
+}
+
+/// What an enemy is doing, for drawing: [`EnemyMode`] without its timers. Exported to GDScript as an
+/// integer, which `enemy_animator.gd` mirrors in an enum with the same values.
+#[derive(GodotConvert, Debug, Clone, Copy, PartialEq, Eq)]
+#[godot(via = i64)]
+pub enum EnemyState {
+    /// Walking in from its edge.
+    Entering = 0,
+    /// Without a turn, at or going to its waiting spot.
+    Waiting = 1,
+    /// Going back to its waiting spot after a turn or a stun.
+    Retreating = 2,
+    /// Holding a turn, closing in.
+    Approaching = 3,
+    /// Winding up its blow.
+    WindUp = 4,
+    /// The blow can land.
+    Active = 5,
+    /// After the blow.
+    Recovery = 6,
+    /// Stunned by a blow.
+    HitStun = 7,
+    /// Knocked flat by the spell.
+    KnockedDown = 8,
+    /// Fading out.
+    Dying = 9,
+}
+
+impl EnemyState {
+    /// The state `mode` is drawn as.
+    pub fn of(mode: EnemyMode) -> Self {
+        match mode {
+            EnemyMode::Entering => Self::Entering,
+            EnemyMode::Waiting(_) => Self::Waiting,
+            EnemyMode::Retreating => Self::Retreating,
+            EnemyMode::Approaching => Self::Approaching,
+            EnemyMode::WindUp(_) => Self::WindUp,
+            EnemyMode::Active(_) => Self::Active,
+            EnemyMode::Recovery(_) => Self::Recovery,
+            EnemyMode::HitStun(_) => Self::HitStun,
+            EnemyMode::KnockedDown(_) => Self::KnockedDown,
+            EnemyMode::Dying(_) => Self::Dying,
         }
     }
 }
@@ -435,6 +497,7 @@ impl INode2D for Enemy {
             last_hit_by: None,
             target: None,
             mount: None,
+            velocity: Vector2::ZERO,
             base,
         }
     }
@@ -471,6 +534,7 @@ impl INode2D for Enemy {
         };
         let playing = links.run.bind().is_playing();
         let delta = delta as f32;
+        self.velocity = Vector2::ZERO;
         let max_health = values.enemy(self.kind).max_health();
         match &mut self.health {
             Some(health) => health.set_max(max_health),
@@ -609,6 +673,41 @@ impl Enemy {
     #[func]
     pub fn is_mounted(&self) -> bool {
         self.mount.is_some()
+    }
+
+    /// The beast it rides, so its drawing can follow the beast's bob (M9b); null on foot.
+    #[func]
+    pub fn ridden_beast(&self) -> Option<Gd<Beast>> {
+        self.mount.and_then(beast_by_id)
+    }
+
+    /// What it is doing, for drawing; `enemy_animator.gd` mirrors the values (M9b).
+    #[func]
+    pub fn state(&self) -> EnemyState {
+        EnemyState::of(self.mode)
+    }
+
+    /// 0 to 1 through the current part of its swing, its stun, its knockdown or its fade; 0
+    /// otherwise. Drives the pose of every timed move, so the drawing never runs ahead of or behind
+    /// the rules (M9b).
+    #[func]
+    pub fn phase_progress(&self) -> f32 {
+        self.mode.progress()
+    }
+
+    /// Its own walk in its last step, in px/s after the lane clamp: zero when it did not walk
+    /// (attacking, stunned, knocked down, dying, or stopped because the run is over). Knockback and
+    /// the crowd's separation are not included; while riding it is the rider's walk. Sets the pace
+    /// of the stride (M9b).
+    #[func]
+    pub fn velocity(&self) -> Vector2 {
+        self.velocity
+    }
+
+    /// −1 when it faces left, 1 when it faces right; flips its drawing (M9b).
+    #[func]
+    pub fn facing_x(&self) -> f32 {
+        self.facing.sign()
     }
 
     /// How far its drawing is lifted: `beast.saddle_height` while riding, else 0.
@@ -887,6 +986,7 @@ impl Enemy {
             Facing::Right => position.x <= span.right - half_width,
         };
         self.base_mut().set_position(position);
+        self.velocity = Vector2::new(inward * self.walk_speeds(values).horizontal, 0.0);
         if on_screen {
             self.base_mut().add_to_group(Team::Enemies.group());
             EnemyMode::Waiting(0.0)
@@ -942,7 +1042,7 @@ impl Enemy {
             &approach,
             delta,
         );
-        self.set_clamped(Vector2::new(x, y), values);
+        self.walk_to(Vector2::new(x, y), values, delta);
         EnemyMode::Approaching
     }
 
@@ -1008,7 +1108,7 @@ impl Enemy {
             crowd.separation_radius(),
             delta,
         );
-        self.set_clamped(Vector2::new(x, y), values);
+        self.walk_to(Vector2::new(x, y), values, delta);
         Some(SpotMove {
             position: (x, y),
             spot,
@@ -1067,6 +1167,16 @@ impl Enemy {
         position.x = knockback.advance(delta);
         let stopped_at_limit = self.set_clamped(position, values);
         self.knockback = (!knockback.is_done() && !stopped_at_limit).then_some(knockback);
+    }
+
+    /// Walks to `position` kept inside the lane and the screen, and keeps the speed it really moved
+    /// at for drawing its stride.
+    fn walk_to(&mut self, position: Vector2, values: &TuningValues, delta: f32) {
+        let before = self.base().get_position();
+        self.set_clamped(position, values);
+        if delta > 0.0 {
+            self.velocity = (self.base().get_position() - before) / delta;
+        }
     }
 
     /// Moves to `position` kept inside the lane and the screen; true if a limit stopped it.
@@ -1446,10 +1556,9 @@ mod tests {
     #[test]
     fn a_knocked_down_enemy_gets_up_and_retreats() {
         let mut down = Countdown::new(0.25);
-        assert_eq!(
-            get_up(&mut down, 0.125),
-            EnemyMode::KnockedDown(Countdown::new(0.125))
-        );
+        let mut halfway = down;
+        halfway.tick(0.125);
+        assert_eq!(get_up(&mut down, 0.125), EnemyMode::KnockedDown(halfway));
         assert_eq!(get_up(&mut down, 0.125), EnemyMode::Retreating);
     }
 
@@ -1676,5 +1785,54 @@ mod tests {
         let killed = enemy_after_spell(EnemyMode::Approaching, Damage::Killed, KNOCKDOWN, FADE);
         assert!(spell_throws_rider(killed));
         assert!(!spell_throws_rider(EnemyMode::Approaching));
+    }
+
+    // --- What the drawing reads (M9b). ---
+
+    #[test]
+    fn every_mode_has_its_state_for_drawing() {
+        let modes = [
+            (EnemyMode::Entering, 0),
+            (EnemyMode::Waiting(1.5), 1),
+            (EnemyMode::Retreating, 2),
+            (EnemyMode::Approaching, 3),
+            (EnemyMode::WindUp(attack()), 4),
+            (EnemyMode::Active(attack()), 5),
+            (EnemyMode::Recovery(attack()), 6),
+            (EnemyMode::HitStun(Countdown::new(STUN)), 7),
+            (EnemyMode::KnockedDown(Countdown::new(KNOCKDOWN)), 8),
+            (EnemyMode::Dying(Countdown::new(FADE)), 9),
+        ];
+        for (mode, value) in modes {
+            assert_eq!(EnemyState::of(mode) as i64, value, "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn timed_modes_report_their_progress_and_the_others_none() {
+        let mut half = Countdown::new(0.5);
+        half.tick(0.25);
+        for mode in [
+            EnemyMode::HitStun(half),
+            EnemyMode::KnockedDown(half),
+            EnemyMode::Dying(half),
+        ] {
+            assert!((mode.progress() - 0.5).abs() < 1e-6, "{mode:?}");
+        }
+        // Half of the wind-up, then a third of the active part, of attack().
+        let mut swing = attack();
+        swing.timer.advance(0.25);
+        assert!((EnemyMode::WindUp(swing).progress() - 0.5).abs() < 1e-6);
+        swing.timer.advance(0.30);
+        assert!((swing.mode().progress() - 1.0 / 3.0).abs() < 1e-4);
+        assert_eq!(EnemyState::of(swing.mode()), EnemyState::Active);
+        for mode in [
+            EnemyMode::Entering,
+            EnemyMode::Waiting(1.5),
+            EnemyMode::Retreating,
+            EnemyMode::Approaching,
+        ] {
+            assert_eq!(mode.progress(), 0.0, "{mode:?}");
+        }
     }
 }

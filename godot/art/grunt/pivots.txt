@@ -1,0 +1,16 @@
+# The grunt's pieces (M9b): exported from the layered painting (art/source/grunt_layers.xcf), scaled so
+# the figure, sole to hood, is 167 px tall (twice the in-game 83.5). Each bone lies as painted, and the
+# rig map's rest directions match, so a rig at rest shows the painting itself. A shin's end is the sole
+# straight below the knee, so the hips stand at the painted height with the knees bent.
+figure_height 167
+# piece          pivot_x pivot_y  end_x end_y  origin_x origin_y
+torso            41.3 69.4  57.0 14.5  30 71
+thigh_far        11.4 11.6  8.9 40.8  57 131
+shin_far         22.9 7.8  22.9 45.7  43 164
+thigh_near       11.1 11.6  20.0 39.5  63 131
+shin_near        20.0 8.5  20.0 47.7  63 162
+head             28.1 45.5  31.2 9.0  60 40
+arm_far          10.2 9.4  36.2 28.6  81 84
+arm_upper_near   17.7 11.7  8.3 42.2  61 81
+arm_lower_near   7.3 7.2  36.4 24.3  62 116
+blade            14.4 11.3  53.9 16.9  84 129

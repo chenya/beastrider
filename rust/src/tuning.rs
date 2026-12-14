@@ -1707,6 +1707,9 @@ look_section! {
         enemy_rim_color,
         /// An enemy's rim while it winds up: the telegraph.
         windup_rim_color,
+        /// The light added over a painted enemy's striking limb and weapon while it winds up: its
+        /// telegraph (M9b).
+        telegraph_glow_color,
         /// The torches' light.
         torch_color,
         /// The boss's rim in phase two, burning brighter.
@@ -1725,6 +1728,12 @@ look_section! {
         rim_width: non_negative,
         /// How far the rim shows during a wind-up, in pixels.
         windup_rim_width: non_negative,
+        /// How strongly the telegraph glow is added; 0 turns it off, and above 1 it lights even the
+        /// darkest paint (M9b).
+        telegraph_glow_strength: non_negative,
+        /// The share of the wind-up the telegraph glow takes to reach full strength, from 0 (at
+        /// once) to 1 (M9b).
+        telegraph_glow_ramp: fraction,
         /// The torches' brightness; 0 turns their light off.
         torch_energy: non_negative,
         /// How much the torches' brightness varies, as a fraction of it, from 0 to 1.
@@ -1750,6 +1759,9 @@ look_section! {
         /// How far the painted hero's world-space rim shows, in pixels; 0 (the default) hides it
         /// (M9a's fallback for facing left).
         hero_world_rim: non_negative = 0.0,
+        /// How far a painted enemy's world-space rim shows, in pixels; 0 (the default) hides it
+        /// (M9b).
+        enemy_world_rim: non_negative = 0.0,
     }
 }
 
@@ -3758,6 +3770,7 @@ mod tests {
             ambient: colour("#706060"),
             enemy_rim_color: colour("#f07020"),
             windup_rim_color: colour("#ffe080"),
+            telegraph_glow_color: colour("#ff9040"),
             torch_color: colour("#ff8030"),
             glow_x: 0.6,
             glow_y: 0.5,
@@ -3765,6 +3778,8 @@ mod tests {
             glow_strength: 0.8,
             rim_width: 2.0,
             windup_rim_width: 5.0,
+            telegraph_glow_strength: 1.2,
+            telegraph_glow_ramp: 0.3,
             torch_energy: 1.2,
             torch_flicker: 0.3,
             torch_flicker_speed: 5.0,
@@ -3777,6 +3792,7 @@ mod tests {
             boss_dim: 0.2,
             fallen_hero_alpha: 0.4,
             hero_world_rim: None,
+            enemy_world_rim: None,
         }
     }
 
@@ -4490,6 +4506,12 @@ mod tests {
         assert_eq!((look.rim_width(), look.windup_rim_width()), (2.0, 5.0));
         assert_eq!(look.torch_flicker_speed(), 5.0);
         assert_eq!(look.potion_glow_scale(), 2.0);
+        assert_eq!(
+            look.telegraph_glow_color(),
+            Rgb::parse_hex("#ff9040").unwrap()
+        );
+        assert_eq!(look.telegraph_glow_strength(), 1.2);
+        assert_eq!(look.telegraph_glow_ramp(), 0.3);
     }
 
     /// Sets one text value of a [`RawTuning`].
@@ -4507,6 +4529,9 @@ mod tests {
             ("look.ambient", |r, v| r.look.ambient = v),
             ("look.enemy_rim_color", |r, v| r.look.enemy_rim_color = v),
             ("look.windup_rim_color", |r, v| r.look.windup_rim_color = v),
+            ("look.telegraph_glow_color", |r, v| {
+                r.look.telegraph_glow_color = v
+            }),
             ("look.torch_color", |r, v| r.look.torch_color = v),
             ("look.boss_phase_two_rim_color", |r, v| {
                 r.look.boss_phase_two_rim_color = v
@@ -4539,7 +4564,10 @@ mod tests {
 
     #[test]
     fn validate_look_fractions_must_be_from_zero_to_one() {
-        let fields: [(&str, Setter); 7] = [
+        let fields: [(&str, Setter); 8] = [
+            ("look.telegraph_glow_ramp", |r, v| {
+                r.look.telegraph_glow_ramp = v
+            }),
             ("look.glow_x", |r, v| r.look.glow_x = v),
             ("look.glow_y", |r, v| r.look.glow_y = v),
             ("look.glow_strength", |r, v| r.look.glow_strength = v),
@@ -4582,7 +4610,10 @@ mod tests {
 
     #[test]
     fn validate_look_widths_energy_and_speed_may_be_zero_but_not_negative() {
-        let fields: [(&str, Setter); 4] = [
+        let fields: [(&str, Setter); 5] = [
+            ("look.telegraph_glow_strength", |r, v| {
+                r.look.telegraph_glow_strength = v
+            }),
             ("look.rim_width", |r, v| r.look.rim_width = v),
             ("look.windup_rim_width", |r, v| r.look.windup_rim_width = v),
             ("look.torch_energy", |r, v| r.look.torch_energy = v),
@@ -5220,6 +5251,19 @@ mod tests {
             let mut wrong = raw();
             wrong.look.hero_world_rim = Some(bad);
             assert_eq!(rejected(wrong).field(), "look.hero_world_rim", "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_enemy_world_rim_is_optional_and_never_negative() {
+        assert_eq!(accepted(&raw()).0.look().enemy_world_rim(), 0.0);
+        let mut present = raw();
+        present.look.enemy_world_rim = Some(2.0);
+        assert_eq!(accepted(&present).0.look().enemy_world_rim(), 2.0);
+        for bad in [-1.0, f64::INFINITY] {
+            let mut wrong = raw();
+            wrong.look.enemy_world_rim = Some(bad);
+            assert_eq!(rejected(wrong).field(), "look.enemy_world_rim", "{bad}");
         }
     }
 

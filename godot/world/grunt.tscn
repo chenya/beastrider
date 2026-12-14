@@ -1,10 +1,25 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://world/painted_enemy_body.gd" id="1_5lt2a"]
 [ext_resource type="Shader" path="res://world/flash.gdshader" id="1_ulclu"]
-[ext_resource type="Script" path="res://world/enemy_body.gd" id="2_ux0yi"]
 [ext_resource type="Script" path="res://world/enemy_health_bar.gd" id="3_802jh"]
+[ext_resource type="Material" path="res://world/painted_piece.tres" id="3_ephr4"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_shin_far.png" id="4_5apnu"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_thigh_far.png" id="5_h4pn1"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_shin_near.png" id="6_5lt2a"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_thigh_near.png" id="7_20jyy"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_arm_far.png" id="8_nar5f"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_torso.png" id="9_wnhig"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_head.png" id="10_875ah"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_arm_upper_near.png" id="11_xgbnt"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_blade.png" id="12_n4u3w"]
+[ext_resource type="Texture2D" path="res://art/grunt/grunt_arm_lower_near.png" id="13_6qsik"]
+[ext_resource type="Script" path="res://world/painted_look.gd" id="14_7tq1i"]
+[ext_resource type="AnimationLibrary" path="res://world/grunt_clips.tres" id="15_20jyy"]
+[ext_resource type="Script" path="res://world/enemy_animator.gd" id="16_nar5f"]
+[ext_resource type="Resource" path="res://world/grunt_visual.tres" id="17_wnhig"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ypwr6"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_475gu"]
 resource_local_to_scene = true
 shader = ExtResource("1_ulclu")
 
@@ -13,41 +28,136 @@ shader = ExtResource("1_ulclu")
 [node name="Body" type="Polygon2D" parent="." unique_id=1786324513]
 self_modulate = Color(1, 1, 1, 0)
 polygon = PackedVector2Array(-26, -100, 26, -100, 26, 0, -26, 0)
-script = ExtResource("2_ux0yi")
+script = ExtResource("1_5lt2a")
 authored_size = Vector2(52, 100)
 
 [node name="Rim" type="Node2D" parent="Body" unique_id=529540901]
 
 [node name="Shape" type="Node2D" parent="Body" unique_id=1956285080]
-material = SubResource("ShaderMaterial_ypwr6")
+material = SubResource("ShaderMaterial_475gu")
 
-[node name="Torso" type="Polygon2D" parent="Body/Shape" unique_id=1966666675]
-use_parent_material = true
-polygon = PackedVector2Array(-20, -30, 20, -30, 26, -60, 22, -82, 10, -92, -10, -92, -22, -82, -26, -60)
+[node name="Hips" type="Node2D" parent="Body/Shape" unique_id=1240026689]
+position = Vector2(0, -34.65)
 
-[node name="Head" type="Polygon2D" parent="Body/Shape" unique_id=1423405411]
-use_parent_material = true
-polygon = PackedVector2Array(-7, -86, -7, -95, -14, -99, -5, -100, 5, -100, 14, -99, 7, -95, 7, -86)
+[node name="LegFar" type="Node2D" parent="Body/Shape/Hips" unique_id=421150849]
+position = Vector2(-1.4500008, 1.1000061)
 
-[node name="Legs" type="Polygon2D" parent="Body/Shape" unique_id=19674028]
-use_parent_material = true
-polygon = PackedVector2Array(-18, 0, -8, 0, -10, -14, -4, -32, 4, -32, 10, -14, 8, 0, 18, 0, 16, -34, -16, -34)
+[node name="ShinFar" type="Node2D" parent="Body/Shape/Hips/LegFar" unique_id=829921223]
+position = Vector2(-1.25, 14.599998)
 
-[node name="ArmLeft" type="Polygon2D" parent="Body/Shape" unique_id=1091882697]
-use_parent_material = true
-polygon = PackedVector2Array(-24, -82, -18, -78, -21, -42, -23, -22, -30, -22, -31, -42)
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/LegFar/ShinFar" unique_id=1129974679]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_5apnu")
+centered = false
+offset = Vector2(-22.9, -7.8)
 
-[node name="BladeLeft" type="Polygon2D" parent="Body/Shape" unique_id=265356211]
-use_parent_material = true
-polygon = PackedVector2Array(-29, -24, -24, -24, -25, 0, -27, 6)
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/LegFar" unique_id=139073958]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_h4pn1")
+centered = false
+offset = Vector2(-11.4, -11.6)
 
-[node name="ArmRight" type="Polygon2D" parent="Body/Shape" unique_id=244889403]
-use_parent_material = true
-polygon = PackedVector2Array(24, -82, 31, -42, 30, -22, 23, -22, 21, -42, 18, -78)
+[node name="LegNear" type="Node2D" parent="Body/Shape/Hips" unique_id=125028740]
+position = Vector2(1.3999977, 1.1000061)
 
-[node name="BladeRight" type="Polygon2D" parent="Body/Shape" unique_id=783573677]
-use_parent_material = true
-polygon = PackedVector2Array(24, -24, 29, -24, 27, 6, 25, 0)
+[node name="ShinNear" type="Node2D" parent="Body/Shape/Hips/LegNear" unique_id=1798942675]
+position = Vector2(4.450001, 13.949997)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/LegNear/ShinNear" unique_id=502655437]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_5lt2a")
+centered = false
+offset = Vector2(-20, -8.5)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/LegNear" unique_id=1442454499]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("7_20jyy")
+centered = false
+offset = Vector2(-11.1, -11.6)
+
+[node name="Torso" type="Node2D" parent="Body/Shape/Hips" unique_id=1162339961]
+
+[node name="ArmFar" type="Node2D" parent="Body/Shape/Hips/Torso" unique_id=1416712155]
+position = Vector2(9.949997, -23.499996)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/Torso/ArmFar" unique_id=2131030514]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("8_nar5f")
+centered = false
+offset = Vector2(-10.2, -9.4)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/Torso" unique_id=1944887840]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("9_wnhig")
+centered = false
+offset = Vector2(-41.3, -69.4)
+
+[node name="Head" type="Node2D" parent="Body/Shape/Hips/Torso" unique_id=178324312]
+position = Vector2(8.399998, -27.449997)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/Torso/Head" unique_id=981505881]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("10_875ah")
+centered = false
+offset = Vector2(-28.1, -45.5)
+
+[node name="ArmNear" type="Node2D" parent="Body/Shape/Hips/Torso" unique_id=1895317002]
+position = Vector2(3.699997, -23.849998)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/Torso/ArmNear" unique_id=1065392055]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("11_xgbnt")
+centered = false
+offset = Vector2(-17.7, -11.7)
+
+[node name="ForearmNear" type="Node2D" parent="Body/Shape/Hips/Torso/ArmNear" unique_id=758448101]
+position = Vector2(-4.699997, 15.25)
+
+[node name="Blade" type="Node2D" parent="Body/Shape/Hips/Torso/ArmNear/ForearmNear" unique_id=267340031]
+position = Vector2(14.549998, 8.550004)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/Torso/ArmNear/ForearmNear/Blade" unique_id=2031638452]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("12_n4u3w")
+centered = false
+offset = Vector2(-14.4, -11.3)
+
+[node name="Art" type="Sprite2D" parent="Body/Shape/Hips/Torso/ArmNear/ForearmNear" unique_id=1633264377]
+texture_filter = 2
+material = ExtResource("3_ephr4")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("13_6qsik")
+centered = false
+offset = Vector2(-7.3, -7.2)
+
+[node name="Look" type="Node" parent="Body" unique_id=201880659]
+script = ExtResource("14_7tq1i")
+
+[node name="Clips" type="AnimationPlayer" parent="Body" unique_id=999191327]
+callback_mode_process = 2
+libraries/ = ExtResource("15_20jyy")
+
+[node name="EnemyAnimator" type="Node" parent="Body" unique_id=1183528265]
+script = ExtResource("16_nar5f")
+config = ExtResource("17_wnhig")
 
 [node name="HealthBar" type="Node2D" parent="." unique_id=1295114784]
 script = ExtResource("3_802jh")

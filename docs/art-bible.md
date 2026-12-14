@@ -141,3 +141,51 @@ Questions M9a answered:
 - [x] **Rim light.** The painted warm edge replaces the M5a code rim for the hero, and looks right facing left too, so the optional code rim (`look.hero_world_rim`) stays at 0. Enemies keep their code rim until they are painted.
 - [x] **Hit flash.** The same shader blends every piece to white.
 - [x] **Hitboxes.** They stayed as tuned; only the art was scaled to fit them.
+
+## The grunt (M9b)
+
+The grunt is the enemy players see most, so it must read instantly in a crowd and look like it belongs in the painted hero's world, using the recipe that worked in M9a: the coding agent paints it in GIMP, one layer per rig piece, with the painted hero open beside it as the style reference.
+
+| Aspect | Brief |
+| --- | --- |
+| Personality | Starved, cowardly, vicious in packs. Brave only when others are near; flinches when hit. |
+| Silhouette | Hunched and forward-leaning, head low, shoulders rounded. A ragged hood with a torn, pointed tip is the signature shape, kept from M5a. Shorter than the hero by about a head and much thinner. |
+| Body | Wiry and underfed, long arms, knobbly joints, bare grey-brown skin on the forearms and shins. |
+| Clothing | Ragged hooded cloak in dirty bone and ash tones, a crude leather belt hung with a bone charm, wrapped feet. No armour. |
+| Weapon | A short, notched, hooked blade, crude and rusted, held in the near hand. Clearly smaller than the hero's axe. |
+| Colours | Ash, bone, dried-blood brown. Accent: dull yellow eye glints in the hood's shadow. No blue, which is player 2's colour. |
+| Light | Same as the hero: warm dusk light from the upper right, deep shadow on the left. |
+
+**Pieces.** Grunts ride the beast in M8, so cut the legs at the knee from the start: head and hood, torso and cloak, near upper arm, near forearm with fist, far arm, near thigh, near shin, far thigh, far shin, blade. Keep the striking arm and the blade on their own layers: M9b's new telegraph glow lights the piece that is about to strike.
+
+**Size check while painting.** Before exporting, compare the grunt's body width with its hurtbox from the tuning data, in pixels at in-game scale. The hero came out at 25 px in a 48 px box; aim for the grunt's body to fill at least two thirds of its box, so hits never seem to land on thin air.
+
+**Prompt for the coding agent:**
+
+```text
+Using the GIMP MCP tools, paint the Beastrider grunt for M9b, following the grunt brief and the style guide in docs/art-bible.md, with the painted hero pieces in godot/art/hero/ open as the style reference.
+
+Pass 1 (stop after it):
+1. Paint the whole grunt in a strict side view facing right, one layer per piece from the brief's piece list, at the same scale convention as the hero (twice in-game height).
+2. Show me a preview of the assembled grunt beside the hero, and a second preview with the grunt filled solid black, so I can judge the style match and the silhouette.
+3. Report the body width against the grunt hurtbox width from the tuning data, in pixels at in-game scale.
+4. Wait for my approval or corrections.
+
+Pass 2 (after I approve):
+5. Extend each piece past its joint, export transparent sRGB PNGs to godot/art/grunt/, write pivots.txt and a rig map for the placement tool, and make per-piece masks only if a later tint needs them (none for now).
+6. Show a reassembled preview to check for gaps.
+
+Do not touch any other file in the repository.
+```
+
+## How the grunt was made (M9b)
+
+The [brief](#the-grunt-m9b) was followed as written, and the owner approved the painting at the first showing. What to carry into the brute:
+
+- **Every joint's zero rotation is the approved painting.** The rig map gives each piece the direction it was painted in (`rest_direction`), so a clip with all turns at 0 shows exactly what was approved, and the placing tool reports "turned 0.0 deg" for every piece.
+- **Clips live outside the scene**, in `godot/world/grunt_clips.tres`, and `godot/world/grunt_visual.tres` says which clip plays in which state, how fast the walk is and which pieces glow. Scripts are shared: a new character needs art, a rig map, clips and that one file.
+- **Clips are built from poses** by `godot/tools/build_grunt_clips.gd`. To change an animation, change its poses there and run it again; a hand edit to the clips file is lost on the next run. The brute's clips can start from a copy with its own leg measurements and poses.
+- **Feet are placed first and the legs worked out from them.** Keying foot positions and calculating hip and knee turns kept the planted foot within 0.04 px of its spot. Keep the hips a few pixels below the painted height in every moving clip, or the legs run out of reach.
+- **Falling, lying and getting up need a ground check.** A turned hip pushes feet below the ground line, so the body is lifted until no sole is under it.
+- **The striking limb glows; nothing else does.** Each glowing piece has a second copy of its painting added on top in ember orange. It reads because the cloak is grey-green and dark: keep the brute's striking arm and maul away from orange.
+- **A seated pose needs the thighs well forward.** With the hips 13 px above standing height and the knees bent by about 50°, the grunt sits on the beast instead of standing on it.
