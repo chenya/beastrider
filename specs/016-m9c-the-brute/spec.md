@@ -176,8 +176,8 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
   sway, and idle MUST be calmer, shown when no hero is left to fight.
 - **FR-003**: No gap or seam MUST show at any joint or at the club's grip at the widest pose of any
   animation, facing either way.
-- **FR-004**: The brute's movement MUST read as heavier and slower than the grunt's: a longer, dipping
-  stride, a wind-up that hauls the club far back, a heavy swing, and a long recovery.
+- **FR-004**: The brute's movement MUST read as heavier and slower than the grunt's: short, heavy,
+  dipping steps, a wind-up that hauls the club far back, a heavy swing, and a long recovery.
 - **FR-005**: The walk MUST follow the brute's actual speed so its feet do not visibly skate.
 - **FR-006**: When stunned, the brute MUST show a short, small shudder, not a stagger. The stun's
   length is the rules' and MUST NOT change; the shudder settles within it.
@@ -194,7 +194,8 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 - **FR-010**: A blow landed during a brute's attack MUST NOT change the attack's pose or timing, and
   the glow of a wind-up MUST return as soon as the white flash ends.
 - **FR-011**: If the playtest finds a brute hit that could not be seen coming, the glow or the pose is
-  changed, not the fight's tuning.
+  changed, not the fight's tuning. The pose and the brute's paint come first. Changing the shared glow
+  values also changes the grunt, so it needs the owner's explicit yes; it is the only exception to FR-014.
 
 **Play unchanged**
 

@@ -1,0 +1,174 @@
+# Research: M9c The Brute
+
+Decisions behind [plan.md](plan.md). Facts about the rules and the shared code were read from the source on
+2026-12-15. Nothing was left to clarify.
+
+## R1. The art passes and the approval gate
+
+**Decision**: Four tasks, in this order, following "The brute (M9c)" in `docs/art-bible.md`:
+
+1. **Pass 1**: paint the brute in GIMP over MCP, one layer per piece, with the painted hero and grunt open
+   beside it. Show the brute beside both at one scale, all three filled solid black, and a rough glowing
+   wind-up. Report the height, the body width, the overhang on each side and the club's reach.
+2. **Owner approval (manual)**. No later art task and no scene change starts before it.
+3. **Pass 2**: export to `godot/art/brute/`, write `pivots.txt` and the rig map, and show a reassembled
+   preview with every joint turned 40 degrees both ways.
+4. **Record**: upload to Google Drive; update `docs/art-files.md`, its checksum list and
+   `docs/assets-log.md`. The layered GIMP file is uploaded too.
+
+Targets, at twice the in-game size as for the others:
+
+| Measure | In the game | In art pixels |
+| --- | --- | --- |
+| Height, sole to crown | 120 to 130 px | 240 to 260 |
+| Head and body width below the shoulder armour, at rest | 48 px or more, inside the 72 px box | 96 to 144 |
+| Arms and shoulder armour past the box, at rest | 8 px or less on each side | 16 or less |
+| Club tip from the body's centre, at full stretch | about 110 px | about 220 |
+
+Widths are measured on painted pixels, not on image sizes, from the feet line's centre, where the box is.
+
+**Rationale**: The owner's pipeline, which worked twice. The rough wind-up is in the brief because the
+telegraph is the brute's most important picture. GIMP was reachable on 2026-12-15; no step is done yet, so
+none is skipped.
+
+## R2. Eleven pieces
+
+**Decision**: The merged brief's list: the grunt's ten, with the far arm cut into `arm_upper_far` and
+`arm_lower_far`, and `club` where the grunt has `blade`.
+
+**Rationale**: The plan request says "the grunt's piece list", but the brief the owner approved the same day
+asks for eleven, because this arm has to bend when the brute pushes itself up. The placing tool takes any
+list, so the extra piece costs one line in the rig map and one track in the builder.
+
+**Alternatives considered**: Ten pieces: the far arm would stay a straight pole while the brute heaves
+itself up, which is the pose it is most visible in.
+
+## R3. The rig and the old telegraph
+
+**Decision**: `brute.tscn` gets the structure in [contracts/brute-rig.md](contracts/brute-rig.md). Its
+`Body` keeps its polygon and `authored_size` and swaps `enemy_body.gd` for `painted_enemy_body.gd`. The
+placing tool removes the silhouette's seven polygons and adds the pieces and `Look`; `Clips` and
+`EnemyAnimator` are added to the scene by hand, as for the grunt.
+
+**Rationale**: `painted_enemy_body.gd` already answers "no" to the rim flare and drops the flattened
+knocked-down shape, so swapping the script is the whole detachment. `enemy_body.gd` then has no scene using
+it directly, but the painted body extends it, so it stays. The Warlord and the beast flare through their
+own body scripts. A stand-in brute ran this way in M9b with no shared file edited.
+
+The health bar keeps `body_height` 140, the box's height, so it sits where it does today, about 15 px
+above the painted head. The raised club may pass behind it, because the bar is drawn after the body.
+
+## R4. The clips
+
+**Decision**: `build_brute_clips.gd` starts as a copy of the grunt's builder. Changed: the joint table, one
+more track (the far forearm), the poses and the easing between them. Dropped: `ride` and `ride_sweep`. Every
+timed clip is one second long and scrubbed to Rust's progress, so a clip holds only *shares* of a phase, never
+times.
+
+| Clip | Lasts (tuned) | What it shows |
+| --- | --- | --- |
+| `walk` | by speed | Short, heavy steps with a dip on each, body leaning in, club low. The foot is planted for about 0.6 of the cycle |
+| `waiting` | loop | Feet planted, a slow sway of the whole bulk; a small weight shift when drifting |
+| `idle` | loop | Upright and slack, deep slow breaths, club head resting low |
+| `wind_up` | 0.7 s | The club hauled up and far back over the near shoulder, trunk leaning away; clearly raised by half-way, then a slow last draw that hangs |
+| `strike` | 0.12 s | Overhead and down in front; widest arc a quarter of the way through |
+| `recovery` | 0.6 s | The club stays down for about the first half, then is dragged back as the body settles |
+| `hit_stun` | 0.1 s | The shudder (R5) |
+| `knocked_down`, `knocked_again` | 1.2 s | A stiff fall with one small bounce, lying still, then a heave up on both arms |
+| `dying`, `dying_lying` | 0.5 s | Buckles at the knees and topples; or sags where it lies |
+
+- **The wind-up is clearly raised by half-way** because a blow's white flash hides the glow for 0.08 s, and
+  armour lets the wind-up run on through it. The pose has to warn by itself then.
+- **Walk speed**: the planted foot must move back at the tuned 100 px/s. That is travel ÷ (planted share ×
+  cycle): for example 26 px ÷ (0.6 × 0.43 s). The builder prints the number and the config holds it. The
+  cycle is near one and a half times the grunt's 0.3 s, so the steps are short but slow.
+- The retreat is the same clip played backwards, by the shared animator.
+- `dying` starts in a low crouch and `dying_lying` on the ground, as M9b's animator expects.
+
+**Rationale**: The recipe and tool proved themselves on the grunt. Poses name where the feet stand and the
+legs are solved from that, so planted feet hold still.
+
+**The stride**: the first version of the spec said "a longer, dipping stride"; the plan request says
+short-stepped. The request is later and fits the brief's short legs, so FR-004 now says short, heavy steps.
+
+## R5. The shudder has 0.1 seconds
+
+**Found**: an enemy's stun is `hit_stun_time × (1 − knockback_resistance)`. For the brute that is
+0.4 × 0.25 = **0.1 s**, six steps, against the grunt's 0.3 s. Before it starts, the hit freeze holds the first
+pose for 0.06 s.
+
+**Decision**: the clip's **first** pose is the jolt at its strongest: trunk and head knocked back a few
+degrees, shoulders up, feet planted. It swings once to the other side and settles into the waiting pose. The
+freeze shows the jolt long enough to see it, and the six steps after it are the shudder.
+
+**Rationale**: A clip that starts at rest and builds up, like the grunt's stagger, would be over before its
+widest pose was seen. Feet stay planted because the push is also a quarter of the usual one, about 15 px.
+
+**Alternatives considered**: A longer stun: a rule change, which the spec forbids. Letting the shudder run
+on into the next state: the shared animator would need a memory, which it must not have.
+
+A blow during an attack causes no stun at all, so it shows only the flash.
+
+## R6. Config, glow, and what would be a shared change
+
+**Decision**: `brute_visual.tres` with the values in [the data model](data-model.md). Glow colour, strength
+and ramp stay the shared look values.
+
+- **The ramp is a share of the wind-up**: 0.22 of 0.7 s is 0.15 s to full strength, against 0.10 s for the
+  grunt. It then holds for 0.55 s, longer than the grunt's whole wind-up.
+- **If the glow is too weak in a crowd**, use these in order: the pose, then darker paint on the near arm and
+  club (before approval this is free), then the shared strength. That last one changes the
+  grunt too, so it needs the owner's explicit yes, a look at both and a row in Complexity Tracking.
+- **A glow strength for the brute alone is not just config.** `EnemyVisualConfig` has no such field, and
+  `EnemyAnimator` would have to read it: two edits to shared code. It is the last resort, recorded in
+  Complexity Tracking, with a default that leaves the grunt identical and all grunt checks run again.
+
+**Rationale**: The request puts such a value "in the config, not the shared code", but the config's fields
+are themselves shared code. The order above avoids the question unless the playtest raises it.
+
+## R7. What stays true of the rest
+
+- Every brute comes from `brute.tscn`: the stage and Ashen Stand both load it, co-op's extras and F7 go
+  through the same director. Changing one scene covers FR-001.
+- Only grunts ride and only grunts are summoned, so the missing `ride` roles are never asked for. If they
+  were, the animator would fall back to idle.
+- The spell floors brutes like grunts, through armour too, so all four down and death clips are needed.
+
+## R8. Verification
+
+**Decision**:
+
+- **Baseline first.** `godot/` and `rust/` are identical to `origin/main` now; the local `main` is older. Before `brute.tscn` changes, run
+  `fight_trace.gd`, `arena_boxes.gd` and `other_looks.gd` and keep their output for comparison.
+- **Every existing check runs unedited**, and passes. `other_looks.gd` judges nothing itself: its brute
+  pictures will differ, which is the point, and the rest must match, apart from the differences M9b found
+  between two runs of the same build (torch flicker, camera shake, drop colours).
+- **Brute checks** sit beside the grunt's and extend `grunt_check.gd` through a small `brute_check.gd`, which
+  adds a brute to fight and the club's glow path:
+
+| New check | Proves |
+| --- | --- |
+| `brute_clips.gd` | Pictures of each clip at its widest pose, both ways; no gaps (SC-002) |
+| `brute_motion.gd` | Planted foot drifts 2 px or less; backs off backwards; shuffles when drifting (SC-003) |
+| `brute_states.gd` | Every state shows its clip in step with the rules, before and after F5; widest reach while the blow can land; armour keeps the swing's timing under blows; knocked down again and killed while down (SC-001, SC-006, SC-007) |
+| `brute_flash.gd` | All eleven pieces flash; the glow hides under the flash and is back on the first frame after it (SC-007) |
+| `brute_glow.gd` | Three pieces glow; full by the tuned share; gone at the strike, a knockdown, a death and the run's end |
+| `brute_crowd.gd` | A mixed wave for the recording and pictures (SC-004) |
+| `brute_fps.gd` | The heaviest scene for one minute (SC-010) |
+
+  There is no brute version of `grunt_rider.gd`. Reloading and rejecting look values is proved once, by
+  `grunt_glow.gd`.
+- **Sizes** (SC-009) are measured on the painted pixels of the assembled rig by `brute_clips.gd`.
+- **The recording** uses Godot's `--write-movie`, which shows the look and not the speed.
+- **Frame rate** is measured in a visible window with V-Sync on: six grunts, four brutes, two heroes, the
+  beast and a cast every five seconds.
+- Checks run windowed; only the frame-rate check runs without `--fixed-fps 60 --disable-vsync`.
+
+## R9. Risks
+
+| Risk | What is done about it |
+| --- | --- |
+| Slab shoulders and long arms past the 8 px limit | Reported in pass 1, before anything is exported |
+| The near arm's elbow or shoulder opens with the club far back | Joints painted past the cut; the 40 degree preview; pictures of the widest pose |
+| A shoulder hump hides the raised near arm in black | The rough wind-up is shown in pass 1 too |
+| The brute covers grunts in a crowd | Only the attacker glows; the ten wind-ups of SC-004 are judged in mixed waves |

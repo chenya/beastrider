@@ -218,7 +218,7 @@ The brute is the heavy enemy: slow, armoured in hide, and the one players learn 
 
 **How it should move.** These are for the clips, but the painting has to allow them:
 
-- **Walk:** 100 px a second against the grunt's 150, so a long, heavy stride with a dip on every step.
+- **Walk:** 100 px a second against the grunt's 150, so short, heavy steps with a dip on every one.
 - **Wind-up:** 0.7 seconds, the longest of any common enemy. The club goes up slowly, then hangs at the top just before it falls.
 - **Strike and recovery:** the club comes down in front and stays there while the brute drags it back. Those 0.6 seconds are the player's chance.
 - **Being hit:** outside its attack it gives a short shudder and settles; it doesn't stagger like the grunt. During its attack a blow only flashes it white and the swing goes on.
