@@ -263,3 +263,18 @@ and joints. **The owner approved the repaint on 2026-12-15, before its export.**
 - The head no longer sinks behind the armour, so the 15 degree limit on its turns does not apply.
 
 **The owner approved the animations in the game on 2026-12-15 (T024).**
+
+### The attack warning (T025, T026), 2026-12-15
+
+- `brute_glow` 11 of 11: the three pieces swell, hold and go out as the grunt's do, at today's tuning and with a
+  1.2 s wind-up reloaded; off at once when knocked down, killed or when the hero falls; held through both freezes;
+  each brute shows its own.
+- `brute_crowd` 3 of 3: two brutes and four grunts around one hero for 60 s, with 6 wind-ups by brutes and 16 by
+  grunts. Brutes wind up at 8.32, 17.23, 25.97, 34.68, 42.33 and 50.02 s of `screenshots/crowd.avi`.
+- At the screen's edge a brute wound up 36 px from either side (`screenshots/edge_left.png`, `edge_right.png`).
+  The body, the far arm and the glowing shoulder are on screen; the forearm and the club are outside it. Whether
+  that is enough is the owner's call in T027. For these two pictures the check raises `stage.camera_lead`, so that
+  the camera holds still as it does in a locked encounter, and puts the tuning file back.
+
+**The owner accepted the attack warning on 2026-12-15 (T027)**, asked about the recording, the three runs and the
+screen edges: "yes, I saw every brute hit coming". The pose, the paint and the shared glow values stay as they are.

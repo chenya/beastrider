@@ -172,15 +172,15 @@ and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
 
 **Independent Test**: Name the attacker in mixed waves, then play three full runs (quickstart 5 and 8).
 
-- [ ] T025 [P] [US2] Write `godot/tools/checks/brute_glow.gd`: three pieces glow; full strength by the tuned share of
+- [X] T025 [P] [US2] Write `godot/tools/checks/brute_glow.gd`: three pieces glow; full strength by the tuned share of
   the wind-up, then held; 0 on the first step the blow can land; 0 at once when knocked down or killed; off when
   the last hero falls; held through both freezes; follows a changed wind-up time after a reload; two brutes each
   show their own.
-- [ ] T026 [P] [US2] Write `godot/tools/checks/brute_crowd.gd`, a scripted mixed wave with at least two brutes and
+- [X] T026 [P] [US2] Write `godot/tools/checks/brute_crowd.gd`, a scripted mixed wave with at least two brutes and
   four grunts, and record it with `--write-movie` to `specs/016-m9c-the-brute/screenshots/crowd.avi`.
   Also save a picture of a brute in full wind-up as close to each edge of the screen as it attacks from: "enough of
   its body and glow to be noticed".
-- [ ] T027 [US2] (owner) In mixed waves, name the attacking enemy and its kind before the strike lands, in ten
+- [X] T027 [US2] (owner) In mixed waves, name the attacking enemy and its kind before the strike lands, in ten
   wind-ups, at least five of them by brutes. Then play three runs from the stage start and judge every hit taken
   from a brute. If one could not be seen coming, change the pose first, then darken the paint (a change to the
   approved art, so show it), and never the fight's tuning ([research R6](research.md)). Only if both fail, ask the
