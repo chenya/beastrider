@@ -24,8 +24,7 @@ Brute (Enemy, kind "Brute")                   # unchanged
 
 - Tree order is draw order. The near fist (`ForearmNear/Art`) comes after `Club`.
 - `ForearmFar` is drawn behind the far upper arm, and the whole far arm behind the torso.
-- Whether `Head` is drawn before or after the torso's `Art` is settled by the approved painting: the hump may
-  overlap the head.
+- `Head` is drawn before the torso's `Art`, so the vest's collar covers the foot of the neck.
 
 ## Rig map: `godot/tools/rigs/brute.json`
 

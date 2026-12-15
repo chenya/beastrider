@@ -28,8 +28,8 @@ pipeline steps, acceptance checks and out-of-scope list as given by the owner in
 
 ### User Story 1 - The painted brute fights as before (Priority: P1)
 
-The owner plays the stage and every brute is a massive painted figure with slab shoulders, a sunken
-head and an iron-banded club, lit by the dusk sky like the hero and the grunts. It walks in with a
+The owner plays the stage and every brute is a massive painted figure with heavy shoulders, a bald
+head on a thick neck and an iron-banded club, lit by the dusk sky like the hero and the grunts. It walks in with a
 slow, heavy stride, sways while waiting its turn, hauls its club back, swings, and takes a long
 recovery. Blows barely move it. The spell fells it hard; it lies still and heaves itself up. Killed,
 it topples and fades. The fight itself is the one the owner already knows.
@@ -277,8 +277,11 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
 - **One merged brief.** On 2026-12-15 the art bible held two briefs for the brute that differed in look,
   size and pieces, and the first differed from the request on the weapon and the hit reaction. The
   owner approved merging them, and "The brute (M9c)" in `docs/art-bible.md` and the live art bible is
-  now the only one. It gives the brute hide armour, iron-banded forearms, a shoulder hump, one
+  now the only one. It gives the brute hide armour, iron-banded forearms, one
   ember-red stripe of war paint on the face, and a studded, iron-banded club in the near hand alone.
+- **No hump.** The first painting had slab shoulders rising into a hump and a sunken head, as the request
+  said. After seeing it in the game on 2026-12-15 the owner rejected the huge upper back and approved a
+  repaint: a natural back, a fitted hide vest, and the head on a thick neck. The sizes stay as specified.
 - **Eleven pieces, as in the brief.** Unlike the grunt's, the far arm is two pieces, so the brute can
   push itself off the ground on both arms.
 - **The red war paint stays on the face**, away from the near arm and the club, so it cannot be taken

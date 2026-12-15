@@ -197,15 +197,15 @@ The brute is the heavy enemy: slow, armoured in hide, and the one players learn 
 | Aspect | Brief |
 | --- | --- |
 | Personality | Dull, patient, unstoppable. Moves like a falling wall, never hurries, and never flinches mid-swing. |
-| Silhouette | A wedge: massive slab shoulders that rise into a hump, with a small bald head sunk so low that it almost disappears, above short thick legs. About twice as wide as the hero, and taller by a quarter to a third. Recognisable filled black from the shoulders alone. No horns, hood, cape or crown: those belong to the hero, the grunt and the Ash Warlord. |
-| Body | Thick, heavy limbs, a barrel chest, almost no neck, long arms ending in fists as big as its head. Grey-brown skin crossed with old scars, colder and darker than the hero's. |
-| Clothing | Stitched hide armour over the shoulders and chest, iron bands on the forearms, a heavy belt of chain, a ragged hide kilt, bare feet with wrapped ankles. |
+| Silhouette | A giant: heavy rounded shoulders and a broad barrel body above short thick legs, the back sloping naturally from the neck to the waist with no hump, and a bald head on a thick neck as its highest point. About twice as wide as the hero, and taller by a quarter to a third. Recognisable filled black from its bulk alone. No horns, hood, cape or crown: those belong to the hero, the grunt and the Ash Warlord. |
+| Body | Thick, heavy limbs, a barrel chest, a short thick neck, long arms ending in fists as big as its head. Grey-brown skin crossed with old scars, colder and darker than the hero's. |
+| Clothing | A fitted vest of stitched hide with a studded strap across the chest, a hide pad on the near shoulder, iron bands on the forearms, a heavy belt of chain, a ragged hide kilt, bare feet with wrapped ankles. |
 | Weapon | A huge club of blackened wood that swells towards a blunt end, bound with iron bands and studded with iron, held in the near hand alone. Visibly heavier than the hero's axe, which takes two hands. The thick end is about as big as the brute's head. |
 | Resting pose | Feet wide, weight forward, the club held low in front with its thick end just above the ground. The wind-up then lifts it high behind the shoulder, the biggest change of outline the brute can make. |
 | Colours | Iron dark, ash grey, dried-mud brown. Accent: one stripe of dull ember-red war paint across the face, and nowhere else. No orange or red on the near arm or the club, where the ember glow has to show; no blue, which is player 2's colour; no yellow eye glints, which are the grunt's. |
 | Light | Same as the others: warm dusk light from the upper right, deep shadow on the left. Keep the warm edge thin on the near arm and the club. |
 
-**Pieces.** Eleven: head, torso (with the shoulder hump, armour, belt and kilt), near upper arm, near forearm with fist, far upper arm, far forearm with fist, near thigh, near shin, far thigh, far shin, club. The brute never rides, but its legs still need knees to walk, to fall and to get up. The far arm is two pieces, unlike the grunt's, because an arm this big has to bend when it pushes itself off the ground. The near upper arm, the near forearm and the club will glow in the wind-up, so each stays on its own layer.
+**Pieces.** Eleven: head, torso (with the hide vest, strap, belt and kilt), near upper arm, near forearm with fist, far upper arm, far forearm with fist, near thigh, near shin, far thigh, far shin, club. The brute never rides, but its legs still need knees to walk, to fall and to get up. The far arm is two pieces, unlike the grunt's, because an arm this big has to bend when it pushes itself off the ground. The near upper arm, the near forearm and the club will glow in the wind-up, so each stays on its own layer.
 
 **Sizes.** All at in-game scale, from the tuning data, which doesn't change:
 

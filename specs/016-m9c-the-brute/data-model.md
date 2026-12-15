@@ -29,7 +29,7 @@ Eleven, each one image in `godot/art/brute/`, format as in
   and inside the box, `x` from −36 to 36.
 - The arms, and the `torso` layer from the armour's lower edge up, stay inside `x` from −44 to 44. The club is
   free.
-- The shoulder hump, armour, belt and kilt are part of `torso`. The height of the armour's lower edge is written
+- The hide vest, strap, belt and kilt are part of `torso`. The height of the armour's lower edge is written
   down with the size report, so the same line is used when the placed rig is measured.
 - Every piece has one line in `pivots.txt`.
 
