@@ -170,5 +170,96 @@ are themselves shared code. The order above avoids the question unless the playt
 | --- | --- |
 | Slab shoulders and long arms past the 8 px limit | Reported in pass 1, before anything is exported |
 | The near arm's elbow or shoulder opens with the club far back | Joints painted past the cut; the 40 degree preview; pictures of the widest pose |
-| A shoulder hump hides the raised near arm in black | The rough wind-up is shown in pass 1 too |
+| The shoulders hide the raised near arm in black | The rough wind-up is shown in pass 1 too |
 | The brute covers grunts in a crowd | Only the attacker glows; the ten wind-ups of SC-004 are judged in mixed waves |
+
+## R10. Results while building
+
+### Before the change (T001, T002), 2026-12-15
+
+`git diff --stat origin/main -- rust godot` was empty. The output of `fight_trace.gd`, `arena_boxes.gd` and
+`other_looks.gd`, and the pictures of `hero_clips.gd` and `grunt_clips.gd`, are kept outside the repository.
+
+| Check | Passed | Failed |
+| --- | --- | --- |
+| `beast_boxes.gd` | 20 | 0 |
+| `beast_rides_in.gd` | 13 | 0 |
+| `beast_stolen.gd` | 21 | 0 |
+| `beast_thrown_off.gd` | 23 | 0 |
+| `boss_fight.gd` | 26 | 0 |
+| `grunt_flash.gd` | 7 | 0 |
+| `grunt_glow.gd` | 17 | 0 |
+| `grunt_motion.gd` | 11 | 0 |
+| `grunt_rider.gd` | 7 | 0 |
+| `grunt_states.gd` | 25 | 0 |
+| `hero_rig.gd` | 3 | 0 |
+| `hero_trace.gd` | ran without errors (a trace, judges nothing) | |
+| `arena_fps.gd` | slowest second 58 frames, twice (reports, judges nothing) | |
+| `grunt_fps.gd` | 2 runs of 4: slowest second 58, 59, 57, 59 frames; 59 needed | 2 runs of 4 |
+
+The two frame-rate checks ran while other programs kept the machine busy (load average above 5), which is the
+likely cause but not a proven one. Compare the brute's frame rate (T030, T031) with a grunt run made in the same
+minutes, with other programs closed.
+
+### The painting, pass 1 (T003, T004), 2026-12-15
+
+Painted pixels, in game pixels, `x` from the feet line's centre:
+
+| Measure | Painted | Target |
+| --- | --- | --- |
+| Height, without the club | 124.5 | 120 to 130 |
+| Head and torso below the shoulder armour | 59.5 wide, `x` −29.6 to 29.9 | at least 48, inside −36 to 36 |
+| Torso from the armour's edge up | `x` −40.3 to 28.7 | inside −44 to 44 |
+| Arms | `x` −25.7 to 36.2 | inside −44 to 44 |
+| Height of the armour's lower edge | 67.4 | reported |
+| Club's reach, arm straight ahead | 96.7 upright, 110 with the torso leaning about 15° forward | about 110 |
+
+The head is drawn behind the torso, so the armour's rolled edge covers its chin and neck.
+
+**Approved by the owner on 2026-12-15 (T005)**, before any piece was exported, with no corrections. The strike
+leans the torso about 15° forward so the club reaches 110.
+
+### The export, pass 2 (T006, T007), 2026-12-15
+
+Eleven pieces at the hero's and the grunt's scale, figure height 249 art pixels, reassembled from `pivots.txt`
+to the approved picture. With each joint turned 40° both ways no gap opens. Keep the head's turns within about
+15° in the clips: leaning back it sinks behind the armour, and nodding further shows the war paint's end behind
+the ear.
+
+**The owner approved the joints on 2026-12-15 (T008).**
+
+**The painted brute in the game (T011 to T023, 2026-12-15).** No shared file changed.
+
+- Clips: eleven, walk at 100 px/s, no foot out of reach. The lowest painted point is 3.5 px below the
+  ground, in the fall and the deaths, and under 1 px in the other clips. The heel lifts in a step and the
+  foot turns about its toe, so `brute_motion.gd` follows heel and toe separately.
+- `brute_clips`: 124.2 px tall; head and body 58.5 px wide (-29.2 to 29.3); armour and arms -40.2 to 35.8.
+  No gap in any picture, facing either way.
+- `brute_motion` 11 of 11 (a planted foot drifts 0.06 px at most; one blow slides a waiting brute 12 px),
+  `brute_states` 30 of 30, `brute_flash` 8 of 8. The grunt's states, flash, glow and motion checks still
+  pass in full.
+- `fight_trace`: all 4185 TRACE and SUMMARY lines equal the baseline's. `arena_boxes`: the same boxes; the
+  brute's attack box is recorded facing left or right depending on the side it enters from, which is random
+  (-111 to -36, or 36 to 111).
+
+### The repaint (2026-12-15)
+
+Shown the brute in the game, the owner asked for a change: "I dont like the huge upper back." The torso, the head
+and the near shoulder pad were repainted; the other arm, the forearms, the legs and the club keep their design
+and joints. **The owner approved the repaint on 2026-12-15, before its export.** It replaces the measurements above.
+
+| Measure | First painting | Repaint | Target |
+| --- | --- | --- | --- |
+| Height | 124.5 | 120.3 | 120 to 130 |
+| Head and torso below the armour's edge | 59.5 wide | 56.9 wide, `x` -29.7 to 27.2 | at least 48, inside -36 to 36 |
+| Torso from the armour's edge up | `x` -40.3 to 28.7 | `x` -30.9 to 26.7 | inside -44 to 44 |
+
+- Figure height 241 art pixels. Only the head's joint moved, to (10.0, -52.8) from the torso's.
+- Clips: the lying poses lean further back and drop the head, since no hump props the body up. The lowest
+  painted point is 3.3 px below the ground, in `dying`.
+- Rerun on the new art: `brute_clips` 3 of 3 (120.2 tall, head and body 56.0 wide, armour and arms -30.7 to 35.8;
+  no gap in any picture), `brute_motion` 11 of 11, `brute_states` 30 of 30, `brute_flash` 8 of 8, and
+  `fight_trace` and `arena_boxes` equal to the baseline.
+- The head no longer sinks behind the armour, so the 15 degree limit on its turns does not apply.
+
+**The owner approved the animations in the game on 2026-12-15 (T024).**

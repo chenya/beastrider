@@ -41,11 +41,11 @@ grunt identical, and run every grunt check again.
 
 **Purpose**: M9b's behaviour on record before anything changes.
 
-- [ ] T001 Run `fight_trace.gd`, `arena_boxes.gd` and `other_looks.gd` from `godot/tools/checks/` on the
+- [X] T001 Run `fight_trace.gd`, `arena_boxes.gd` and `other_looks.gd` from `godot/tools/checks/` on the
   current code with `--fixed-fps 60 --disable-vsync`, and save their output and pictures outside the
   repository as the M9b baseline. First run `git fetch` and confirm that
   `git diff --stat origin/main -- rust godot` is empty (the local `main` may be out of date).
-- [ ] T002 Run every other check in `godot/tools/checks/` unedited, except the ones that only save pictures
+- [X] T002 Run every other check in `godot/tools/checks/` unedited, except the ones that only save pictures
   or recordings, and note each result in `specs/016-m9c-the-brute/research.md`, so a later failure is known
   to be new.
 
@@ -66,35 +66,35 @@ No tasks. M9b already built the shared rig, animator, look, glow and placing too
 **Independent Test**: The approval is dated before the first export; the reassembled preview has no gaps;
 `git ls-files '*.png' '*.xcf'` lists nothing new (quickstart 1 and 10).
 
-- [ ] T003 [US3] Pass 1 in GIMP over MCP, following "The brute (M9c)" in `docs/art-bible.md`, with the pieces
+- [X] T003 [US3] Pass 1 in GIMP over MCP, following "The brute (M9c)" in `docs/art-bible.md`, with the pieces
   in `godot/art/hero/` and `godot/art/grunt/` open as style references. Strict side view facing right, in the
   brief's resting pose, one layer per piece: `head`, `torso`, `arm_upper_near`, `arm_lower_near`,
   `arm_upper_far`, `arm_lower_far`, `thigh_near`, `shin_near`, `thigh_far`, `shin_far`, `club`. Figure 240 to
   260 px tall in art pixels; paint each piece past its joints, with a round disc at each knee and elbow. No
   orange or red on the near arm or the club. Save the layers as `art/source/brute_layers.xcf`. Export no piece.
-- [ ] T004 [US3] Show the owner, from the scratchpad: the brute beside the hero and a grunt at one scale; all
+- [X] T004 [US3] Show the owner, from the scratchpad: the brute beside the hero and a grunt at one scale; all
   three filled solid black; a rough wind-up with the near arm and the club raised behind the shoulder and
   tinted ember orange. Report, in game pixels measured on painted pixels: the height ("120 to 130"), the
   body, which is the head and the torso below the shoulder armour's lower edge ("at least 48 wide, and inside the
   box, `x` from −36 to 36"), the arms and the torso from that edge up ("inside `x` from −44 to 44"), the height of
   that edge, and the club's reach at full stretch (about 110 from the body's centre).
-- [ ] T005 [US3] (owner) (gate) Approve the painting or ask for changes; repeat T003 and T004 until approved.
+- [X] T005 [US3] (owner) (gate) Approve the painting or ask for changes; repeat T003 and T004 until approved.
   Write the date, the measurements and any corrections into `specs/016-m9c-the-brute/research.md`. **No later
   task starts before this.**
-- [ ] T006 [US3] Pass 2 in GIMP: make sure every piece continues past its joint and the club's grip runs
+- [X] T006 [US3] Pass 2 in GIMP: make sure every piece continues past its joint and the club's grip runs
   through the fist; export the eleven `brute_<piece>.png` files to `godot/art/brute/` as transparent sRGB, no
   colour profile, at one shared scale. No masks.
-- [ ] T007 [US3] Write `godot/art/brute/pivots.txt` (format in
+- [X] T007 [US3] Write `godot/art/brute/pivots.txt` (format in
   `specs/014-m9a-the-painted-hero/contracts/art-files.md`; "every piece has one line") and
   `godot/tools/rigs/brute.json` with the keys and values in [the rig contract](contracts/brute-rig.md): the
   approved `authored_height`, the seven silhouette polygons under `remove`, the pivots and parents in
   [the data model](data-model.md), each `rest_direction` the painted bone's own, and the draw order of the
   approved painting.
-- [ ] T008 [US3] (owner) Show the reassembled preview made from the exported files and `pivots.txt`, at rest
+- [X] T008 [US3] (owner) Show the reassembled preview made from the exported files and `pivots.txt`, at rest
   and with every joint turned 40° both ways. Fix any gap before going on.
-- [ ] T009 [US3] Import the pieces (lossless, no mipmaps, as in `godot/art/grunt/*.import`) and confirm that
+- [X] T009 [US3] Import the pieces (lossless, no mipmaps, as in `godot/art/grunt/*.import`) and confirm that
   `git status` shows only the `.import` files, `pivots.txt` and the rig map.
-- [ ] T010 [US3] Upload the eleven pieces to a new `brute` folder in the owner's Google Drive art folder, and
+- [X] T010 [US3] Upload the eleven pieces to a new `brute` folder in the owner's Google Drive art folder, and
   `brute_layers.xcf` to its `source` folder. Add both to `docs/art-files.md`, extend its checksum command to
   cover `godot/art/brute/`, refresh `docs/art-files.sha256`, and add the entry to `docs/assets-log.md`.
 
@@ -109,16 +109,16 @@ No tasks. M9b already built the shared rig, animator, look, glow and placing too
 **Independent Test**: Play from the start through encounter 3; brutes wait, strike, are hit, are knocked down
 and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
 
-- [ ] T011 [US1] Build the painted rig in a working copy, `godot/world/brute_wip.tscn` (never committed), so the
+- [X] T011 [US1] Build the painted rig in a working copy, `godot/world/brute_wip.tscn` (never committed), so the
   game keeps its silhouette brute until T017. Point `godot/tools/rigs/brute.json` at the copy, run the placing
   tool, set the body script to `painted_enemy_body.gd`, and add `Clips` (manual) and `EnemyAnimator`. The
   `Body` polygon, `authored_size` and `HealthBar` (`body_height` 140) stay as they are. Remove the two empty
   flash values a headless save adds. Run the tool again: nothing changes.
-- [ ] T012 [US1] Create `godot/world/brute_visual.tres` per [the data model](data-model.md): the eleven clips by
+- [X] T012 [US1] Create `godot/world/brute_visual.tres` per [the data model](data-model.md): the eleven clips by
   role, "no `ride`, no `ride_sweep`", `walk_min_speed` 60, and `glow_pieces` with the pivots of
   `arm_upper_near`, `arm_lower_near` and `club`. Set it as the `config` of `EnemyAnimator` in
   `godot/world/brute_wip.tscn`.
-- [ ] T013 [US1] Copy `godot/tools/build_grunt_clips.gd` to `godot/tools/build_brute_clips.gd` and make it the
+- [X] T013 [US1] Copy `godot/tools/build_grunt_clips.gd` to `godot/tools/build_brute_clips.gd` and make it the
   brute's: the joint table from the placed rig, the tracks in [the rig contract](contracts/brute-rig.md)
   (`Club` for `Blade`, `ArmFar/ForearmFar` added, the leg indexes moved to match), output
   `res://world/brute_clips.tres`, no riding clips, and its doc comment. Start with `idle` (slack, deep slow
@@ -126,39 +126,39 @@ and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
   planted foot moving back at about 100 px/s). Put the printed speed in `walk_reference_speed` in
   `godot/world/brute_visual.tres`, set the saved `brute_clips.tres` as the library of `Clips` in
   `godot/world/brute_wip.tscn`, and confirm that the working copy plays `walk`.
-- [ ] T014 [US1] Add the attack poses to `godot/tools/build_brute_clips.gd`: `wind_up` ("the club behind and above
+- [X] T014 [US1] Add the attack poses to `godot/tools/build_brute_clips.gd`: `wind_up` ("the club behind and above
   the shoulder from half-way on", then a slow last draw that hangs), `strike` (overhead; "widest a quarter of
   the way through") and `recovery` (the club stays down for about the first half, then is dragged back; ends
   in the ready pose).
-- [ ] T015 [US1] Add `hit_stun` to `godot/tools/build_brute_clips.gd`: "starts at its strongest pose; both feet
+- [X] T015 [US1] Add `hit_stun` to `godot/tools/build_brute_clips.gd`: "starts at its strongest pose; both feet
   stay planted", one swing back, settled by the end. It lasts 0.1 s, after a 0.06 s freeze on its first pose
   ([research R5](research.md)).
-- [ ] T016 [US1] Add `knocked_down` (a stiff fall with one small bounce, lying still, a heave up on both arms),
+- [X] T016 [US1] Add `knocked_down` (a stiff fall with one small bounce, lying still, a heave up on both arms),
   `knocked_again` (the same, starting on the ground), `dying` (starts in a low crouch, then buckles and
   topples) and `dying_lying` to `godot/tools/build_brute_clips.gd`, and set `rise_from` in
   `godot/world/brute_visual.tres`. The builder saves eleven clips and reports no foot out of reach.
-- [ ] T017 [US1] Swap in one step: replace `godot/world/brute.tscn` with the working copy, keeping its scene name
+- [X] T017 [US1] Swap in one step: replace `godot/world/brute.tscn` with the working copy, keeping its scene name
   and `kind = "Brute"`, point `godot/tools/rigs/brute.json` at `brute.tscn`, and delete `brute_wip.tscn`.
-- [ ] T018 [US1] Write `godot/tools/checks/brute_check.gd`, extending `grunt_check.gd` without changing it: a brute
+- [X] T018 [US1] Write `godot/tools/checks/brute_check.gd`, extending `grunt_check.gd` without changing it: a brute
   to fight and the brute's own glow paths, under names of its own because a parent's constants cannot be
   replaced.
-- [ ] T019 [P] [US1] Write `godot/tools/checks/brute_clips.gd`: a picture of every clip at its widest pose, facing
+- [X] T019 [P] [US1] Write `godot/tools/checks/brute_clips.gd`: a picture of every clip at its widest pose, facing
   right and left, into `specs/016-m9c-the-brute/screenshots/`, and the resting sizes of T004 measured on the
   placed rig's painted pixels (SC-009). Look at each picture and fix any gap.
-- [ ] T020 [P] [US1] Write `godot/tools/checks/brute_motion.gd`: planted-foot drift at most 2 px in a steady walk;
+- [X] T020 [P] [US1] Write `godot/tools/checks/brute_motion.gd`: planted-foot drift at most 2 px in a steady walk;
   backwards steps when backing off; the shuffle when drifting or moving only in depth; no stride when slid by a
   blow; waiting brutes not in step; idle after the run ends.
-- [ ] T021 [P] [US1] Write `godot/tools/checks/brute_states.gd`: each state shows its clip and timed clips match
+- [X] T021 [P] [US1] Write `godot/tools/checks/brute_states.gd`: each state shows its clip and timed clips match
   the rules' progress, at today's tuning and after phase times are changed and reloaded; the widest reach falls
   while the blow can land; a brute struck in its wind-up, strike and recovery keeps its pose and timing; a
   second spell does not replay the fall; killed while down stays down; after `rise_from` neither snaps flat;
   both freezes hold the pose; the same in Ashen Stand, for an extra co-op brute and for one sent with F7.
-- [ ] T022 [P] [US1] Write `godot/tools/checks/brute_flash.gd`: a hit sets the flash on all eleven pieces and it
+- [X] T022 [P] [US1] Write `godot/tools/checks/brute_flash.gd`: a hit sets the flash on all eleven pieces and it
   fades to 0; another brute does not flash; struck in its wind-up, the glow is hidden under the flash and is
   back on the first frame after it.
-- [ ] T023 [US1] Run `fight_trace.gd` and `arena_boxes.gd` from `godot/tools/checks/` and compare with T001: brute
+- [X] T023 [US1] Run `fight_trace.gd` and `arena_boxes.gd` from `godot/tools/checks/` and compare with T001: brute
   boxes within 1 px, and the same damage, reach, speeds and timing.
-- [ ] T024 [US1] (owner) Play from the start through encounter 3 and judge the animations: heavier and slower than
+- [X] T024 [US1] (owner) Play from the start through encounter 3 and judge the animations: heavier and slower than
   the grunt, a shudder when hit while waiting. Adjust the poses in `godot/tools/build_brute_clips.gd` until they
   read well, and rerun T019 to T022 after changes.
 
