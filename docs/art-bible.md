@@ -213,6 +213,7 @@ The brute is the heavy enemy: slow, armoured in hide, and the one players learn 
 | --- | --- | --- |
 | Height, sole to crown | 120 to 130 px | The hurtbox is 140 px tall; the hero stands 96 px and the grunt 83.5 px |
 | Body width, without arms and club | At least 48 px, better 55 px | Two thirds of the 72 px hurtbox is 48 px |
+| Arms and shoulder armour past the hurtbox, at rest | At most 8 px on each side; head and body stay inside, the club is free | As far as the silhouette brute's arms go today, so blows that look like hits are hits |
 | Reach of the club at full stretch | About 110 px in front of the body's centre | The blow lands up to 111 px out: half the hurtbox (36 px) plus the attack's reach (75 px) |
 
 **How it should move.** These are for the clips, but the painting has to allow them:

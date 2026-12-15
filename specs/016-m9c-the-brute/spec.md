@@ -16,6 +16,14 @@ pipeline steps, acceptance checks and out-of-scope list as given by the owner in
 > acceptance checks 7, 10 and 11, and constitution Principles III, IV and VI, not choices made by this
 > spec. Every *how* is left to the plan.
 
+## Clarifications
+
+### Session 2026-12-15
+
+- Q: How far may the painted brute's arms and shoulders stick out past its hurtbox when it stands at
+  rest? → A: Up to 8 px on each side, as the silhouette brute's do today; the head and body stay inside
+  the hurtbox, and the club is free.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The painted brute fights as before (Priority: P1)
@@ -98,7 +106,7 @@ reassembled preview, the stored images and the assets log.
 
 1. **Given** the brute is painted, **When** the first pass ends, **Then** the owner has the preview
    beside the hero and a grunt, the solid-black preview, the rough wind-up and the measurements
-   against the hurtbox, and nothing has been exported.
+   against the hurtbox, overhang on each side included, and nothing has been exported.
 2. **Given** the solid-black preview, **When** the owner glances at it, **Then** hero, grunt and brute
    are told apart at once.
 3. **Given** the owner approves, **When** the second pass ends, **Then** every piece exists with its
@@ -194,7 +202,8 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
   tuning and enemy behaviour MUST NOT change.
 - **FR-013**: The painted brute's body, at rest and without its arms and club, MUST fill at least two
   thirds of its hurtbox's width, and the brute MUST stand 120 to 130 px tall with its feet at the
-  bottom of its hurtbox.
+  bottom of its hurtbox. At rest its head and body MUST stay inside the hurtbox's width; its arms and
+  shoulder armour MAY pass it by at most 8 px on each side, and the club is free (clarified).
 - **FR-014**: The hero, the grunts, the Warlord, the beast and the training dummy MUST look and behave
   exactly as in M9b.
 
@@ -251,8 +260,9 @@ beast and the Warlord; then run the heaviest scene on the UHD 630 with the F1 ov
   alone, and a wind-up's glow is back on the first frame after the flash.
 - **SC-008**: Brute hurtboxes and attack boxes match M9b to within 1 px, and the same scripted fight
   gives the same damage, reach, speeds and timing as M9b.
-- **SC-009**: At rest the brute's body fills at least 48 px of its 72 px hurtbox width, and the brute
-  stands 120 to 130 px tall.
+- **SC-009**: At rest the brute's body fills at least 48 px of its 72 px hurtbox width, its arms and
+  shoulder armour pass the hurtbox by no more than 8 px on either side, and it stands 120 to 130 px
+  tall.
 - **SC-010**: The heaviest scene in FR-020 holds 60 fps for one minute on the UHD 630.
 - **SC-011**: The hero, the grunts, the Warlord and the beast show no visible difference from M9b.
 - **SC-012**: The owner's approval is recorded before the first export; 0 images are in git, and every
