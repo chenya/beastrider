@@ -198,13 +198,13 @@ and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
 
 **Independent Test**: The list of changed files, the existing checks and the frame rate (quickstart 7 and 9).
 
-- [ ] T028 [US4] Confirm that `git diff --stat origin/main -- rust godot` lists only files in the plan's "Source Code"
+- [X] T028 [US4] Confirm that `git diff --stat origin/main -- rust godot` lists only files in the plan's "Source Code"
   tree, and that no existing shared script, material, tool or check is among them. Anything else goes into
   Complexity Tracking in `specs/016-m9c-the-brute/plan.md` with its reason, or is undone.
-- [ ] T029 [US4] Run every existing check in `godot/tools/checks/` unedited; all pass, as in T002. Run
+- [X] T029 [US4] Run every existing check in `godot/tools/checks/` unedited; all pass, as in T002. Run
   `other_looks.gd` and compare with T001: the Warlord, the beast and the dummy match apart from torch flicker,
   camera shake and drop colours. The brute's pictures differ, as intended.
-- [ ] T030 [P] [US4] Write `godot/tools/checks/brute_fps.gd`: six grunts and four brutes, two heroes, the beast and a
+- [X] T030 [P] [US4] Write `godot/tools/checks/brute_fps.gd`: six grunts and four brutes, two heroes, the beast and a
   cast every five seconds, with the F1 overlay open, for one minute.
 - [ ] T031 [US4] (owner) Run T030 on the UHD 630 with V-Sync on, in a visible window: 60 fps. Record it in
   `specs/016-m9c-the-brute/research.md`.

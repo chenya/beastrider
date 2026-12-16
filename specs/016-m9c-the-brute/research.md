@@ -278,3 +278,27 @@ and joints. **The owner approved the repaint on 2026-12-15, before its export.**
 
 **The owner accepted the attack warning on 2026-12-15 (T027)**, asked about the recording, the three runs and the
 screen edges: "yes, I saw every brute hit coming". The pose, the paint and the shared glow values stay as they are.
+
+### Everything else (T028 to T030), 2026-12-15
+
+- Changed files: against `origin/main`, `rust` is untouched and `godot` has only the brute's own files. No shared
+  script, material, tool or existing check is among them.
+- Every existing check, unedited, passes as in T002: `beast_boxes` 20, `beast_rides_in` 13, `beast_stolen` 21,
+  `beast_thrown_off` 23, `boss_fight` 26, `grunt_crowd` 1, `grunt_flash` 7, `grunt_glow` 17, `grunt_motion` 11,
+  `grunt_rider` 7, `grunt_states` 25, `hero_rig` 3, none failed. `fight_trace`, `hero_trace` and `arena_boxes` equal
+  the baseline, and so does every `hero_clips` and `grunt_clips` picture.
+- `other_looks`: the beast and the dummy match (at most 24 pixels differ, by the torches). The Warlord's pauses are
+  random, so not every run catches each pose in the same place. Over four runs, the pictures taken in the same place
+  match the baseline: entering, idle and the attack exactly, stunned within 19 pixels. The phase shift, the
+  summoning and the death never lined up, and were compared by eye: the same figure, sometimes facing the other way.
+- Frame rate, runs alternated on the UHD 630 with V-Sync on, other services still running (load 1.5 to 2.9).
+  Slowest second of each run; 59 needed:
+
+| Check | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+| --- | --- | --- | --- | --- | --- |
+| `brute_fps.gd` (six grunts, four brutes) | 58 | 49 | 60 | 59 | 59 |
+| `grunt_fps.gd` (ten grunts) | 58 | 59 | 59 | 59 | 59 |
+
+  The 49 is one frame of 240 ms, in the same second as the system log shows a USB hub being disconnected
+  (15:56:08), which is the likely cause. `arena_fps.gd`: slowest second 58, as in the baseline. The brutes cost no
+  measurable frame rate beside grunts. The owner's own run is T031.
