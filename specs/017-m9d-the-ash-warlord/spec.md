@@ -17,6 +17,19 @@ description, pipeline steps, acceptance checks and out-of-scope list as given by
 > acceptance checks 7, 10 and 11, and constitution Principles III, IV and VI, not choices made by this
 > spec. Every *how* is left to the plan.
 
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: During the change to phase two, when should the orange glow show: the phase shift, the Summon, both
+  or neither? → A: The Summon only, while the polearm is raised; the phase shift is marked by its pose and
+  the crimson seams.
+- Q: How tall should the painted Warlord stand, from its feet to the tip of its crown? → A: 230 to 245 px,
+  as the silhouette does today.
+- Q: Does the owner want to see the Warlord move in the game before the rest of its animations are made?
+  → A: Yes, a second approval: the walk, the Cleave's wind-up and the levelled Charge pose, beside the
+  hero; the other animations wait for it.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The painted Warlord fights as before (Priority: P1)
@@ -112,13 +125,15 @@ tell from pictures whether an attack is coming.
 The coding agent paints the Warlord from the brief, one layer per rig piece, with the painted hero,
 grunt and brute as style references. The owner sees it beside all three, sees all four filled solid
 black, sees it standing in the stage at its real size beside a brute and the hero, and reads its
-measurements, then approves it or asks for changes. Only after that is anything exported.
+measurements, then approves it or asks for changes. Only after that is anything exported. The owner then
+sees a first few moves in the game and approves those too, before the other animations are made.
 
 **Why this priority**: The brute was approved on a still preview and had to be repainted once it stood
 in the game. Seeing the Warlord in the stage first avoids doing every later step twice.
 
-**Independent Test**: Check the owner's approval was recorded before any export, then check the
-reassembled preview, the stored images and the assets log.
+**Independent Test**: Check the owner's approval was recorded before any export, and the approval of the
+first moves before the other animations, then check the reassembled preview, the stored images and the
+assets log.
 
 **Acceptance Scenarios**:
 
@@ -129,7 +144,10 @@ reassembled preview, the stored images and the assets log.
    Warlord are told apart at once.
 3. **Given** the owner approves, **When** the second pass ends, **Then** every piece and the seam art
    exist with their pivots, and a reassembled preview shows no gaps.
-4. **Given** the finished art, **When** the repository is inspected, **Then** it holds no image and no
+4. **Given** the exported pieces are placed in the rig, **When** the walk, the Cleave's wind-up and the
+   levelled Charge pose are ready, **Then** the owner sees them in the game beside the hero, and no other
+   animation is made until the owner approves them.
+5. **Given** the finished art, **When** the repository is inspected, **Then** it holds no image and no
    temporary preview scene, and it lists each image's place in the owner's Google Drive, its checksum
    and its assets-log entry.
 
@@ -261,6 +279,9 @@ boss scene on the UHD 630 with the F1 overlay open.
   temporary scene used for this MUST NOT be committed.
 - **FR-021**: After approval, the pieces and the seam art MUST be exported to `godot/art/warlord/` at the
   shared scale, with a pivot list and a rig map, and a reassembled preview MUST be shown.
+- **FR-021a**: Before any other animation is made, the owner MUST see the walk, the Cleave's wind-up and
+  the levelled Charge pose in the game beside the hero, and approve them. A change of shape asked for here
+  goes back to the painting and is approved again before its export.
 - **FR-022**: Images MUST NOT be committed. They are stored in the owner's Google Drive, with links and
   checksums in `docs/art-files.md` and its checksum list, and logged in `docs/assets-log.md`; the layered
   source painting is stored with them.
@@ -316,7 +337,8 @@ boss scene on the UHD 630 with the F1 overlay open.
 - **SC-011**: At rest the Warlord meets every size in FR-017.
 - **SC-012**: The scene in FR-024 holds 60 fps for one minute on the UHD 630.
 - **SC-013**: The hero, the grunts, the brutes and the beast show no visible difference from M9c.
-- **SC-014**: The owner's approval is recorded before the first export; 0 images are in git, and every
+- **SC-014**: The owner's approval of the painting is recorded before the first export, and of the first
+  moves before any other animation is made; 0 images are in git, and every
   image has a Google Drive place, a checksum and an assets-log entry.
 - **SC-015**: 0 unrecorded changes to the shared enemy parts, 0 copies of the animator, and every M9c
   in-game check passes unedited.
@@ -330,15 +352,12 @@ boss scene on the UHD 630 with the F1 overlay open.
   cracks are painted in the crown from the start, and in phase two they and the seams begin to glow.
 - **"Slimmer than the brute" means in proportion.** Two thirds of its hurtbox makes the Warlord's body at
   least 74 px wide against the brute's 56, at nearly twice the height.
-- **The height is today's.** The brief gives none. The silhouette stands 240 px to the tip of its crown, over
+- **The height is today's** (clarified). The brief gives none. The silhouette stands 240 px to the tip of its crown, over
   a 230 px hurtbox, so the painting keeps to 230 to 245 px.
 - **The 8 px limit is the brute's.** The silhouette's cloak passes the hurtbox by 7 px today.
-- **The Summon glows.** Today only the Cleave, the Charge and the phase shift flare the rim, and the Summon
-  does not. The request asks for the glow on every attack, so the Summon gains it while the polearm goes up
-  and is held. The grunts still enter as the Summon begins, so its glow marks the attack and does not warn
-  ahead of it.
-- **The phase shift does not glow ember.** It flares the rim today, but it strikes nobody, and an ember glow
-  there would weaken the warning. Its pose and the seams lighting up mark it instead.
+- **The Summon's glow is new, and the phase shift's flare goes** (clarified). Today the phase shift flares
+  the rim and the Summon does not. The grunts still enter as the Summon begins, so its glow marks the attack
+  and does not warn ahead of it.
 - **The rules may tell more, and decide nothing new.** Today the Warlord reports the Cleave and every part of
   the Charge as one "attacking" state. The animations need to know which part it is and how far along it is,
   so the rules will report that. What the Warlord does, and when, stays the same.
