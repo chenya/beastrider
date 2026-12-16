@@ -215,8 +215,8 @@ and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
 
 ## Phase 7: Polish
 
-- [ ] T032 [P] Write what differed from the recipe into `docs/art-bible.md` ("How the brute was made"). Keep the live art bible in step if the owner agrees.
-- [ ] T033 Run the Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` with no warnings, `cargo test`,
+- [X] T032 [P] Write what differed from the recipe into `docs/art-bible.md` ("How the brute was made"). Keep the live art bible in step if the owner agrees.
+- [X] T033 Run the Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` with no warnings, `cargo test`,
   and no GDScript errors or warnings from `godot/tools/checks/lsp_check.py`.
 - [ ] T034 (owner) Export the release build and play a wave with a brute: art, glow and clips work, and the export
   has no `tools/` files.

@@ -302,3 +302,9 @@ screen edges: "yes, I saw every brute hit coming". The pose, the paint and the s
   The 49 is one frame of 240 ms, in the same second as the system log shows a USB hub being disconnected
   (15:56:08), which is the likely cause. `arena_fps.gd`: slowest second 58, as in the baseline. The brutes cost no
   measurable frame rate beside grunts. The owner's own run is T031.
+
+### Polish (T032, T033), 2026-12-16
+
+- "How the brute was made" is in `docs/art-bible.md`, and in the live art bible with the owner's yes.
+- Quality Gate: `cargo fmt --check`, `cargo build` and `cargo clippy --all-targets -- -D warnings` without a warning,
+  302 Rust tests pass, and none of the 68 GDScript files has an error or a warning in the language server.
