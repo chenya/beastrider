@@ -243,3 +243,14 @@ Pass 2 (after I approve):
 
 Do not touch any other file in the repository.
 ```
+
+## How the brute was made (M9c)
+
+The [brief](#the-brute-m9c) was followed and the owner approved the painting, but asked for a change once the brute was in the game: the upper back was too big. The torso, the head and the near shoulder pad were repainted, and the brief above describes the new figure. What to carry into the Warlord:
+
+- **Judge the outline in the game before finishing the clips.** The still preview was approved with a shoulder hump that the owner disliked once it moved. Place the pieces and show a walk and a wind-up beside the hero first; a change of shape after that costs a repaint, a new export and new lying poses.
+- **The grunt's shared parts were enough.** The brute added its art, a rig map, clips and `godot/world/brute_visual.tres`, and swapped the figure in `godot/world/brute.tscn`. No shared script, material or tool changed, and the fight came out identical step for step.
+- **Copy the clip script, then change the measurements and the poses.** `godot/tools/build_brute_clips.gd` started as the grunt's. The brute's heel lifts in a step and its foot turns about the toe, so check heel and toe separately for sliding; a planted foot drifts 0.06 px at most.
+- **A lean can supply missing reach.** The club reaches 97 px with the body upright, and the blow lands up to 111 px out. Leaning the torso about 15° forward in the strike brings the club to 110 px.
+- **A change to the back changes every lying pose.** Without the hump to prop the body up, the fall and the deaths had to lean further back and drop the head.
+- **Keep the glow on the upper arm.** When a brute winds up 36 px from the edge of the screen, the club and the forearm are out of sight, and the glowing shoulder is the warning that remains. The owner still saw every hit coming.
