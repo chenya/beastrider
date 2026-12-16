@@ -218,11 +218,11 @@ and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
 - [X] T032 [P] Write what differed from the recipe into `docs/art-bible.md` ("How the brute was made"). Keep the live art bible in step if the owner agrees.
 - [X] T033 Run the Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` with no warnings, `cargo test`,
   and no GDScript errors or warnings from `godot/tools/checks/lsp_check.py`.
-- [ ] T034 (owner) Export the release build and play a wave with a brute: art, glow and clips work, and the export
+- [X] T034 (owner) Export the release build and play a wave with a brute: art, glow and clips work, and the export
   has no `tools/` files.
-- [ ] T035 Go through [quickstart.md](quickstart.md) and SC-001 to SC-014 in [spec.md](spec.md), and review against
+- [X] T035 Go through [quickstart.md](quickstart.md) and SC-001 to SC-014 in [spec.md](spec.md), and review against
   Principles I to VIII. Record the results in `specs/016-m9c-the-brute/research.md`.
-- [ ] T036 Mark M9c done in `docs/project-brief.md` once the owner has accepted it.
+- [X] T036 Mark M9c done in `docs/project-brief.md` once the owner has accepted it.
 
 ---
 

@@ -319,3 +319,48 @@ browser and an editor still open.
 - A run just before it does not count: 1 to 2 frames a second for its first 28 seconds, as for a hidden window, then
   59 to 61, then about 145 for the last 8 seconds, so V-Sync was not holding it to the screen. The cause of either
   was not looked into.
+
+### The release build (T034), 2026-12-16
+
+Exported with the "Linux" preset: 209 files, none from `tools/`, with all the brute's art, clips and config. The
+game starts, plays and closes without an error. **The owner passed it on 2026-12-16**: "yes, the brute looks right".
+
+It warns at exit that one object leaked. The object is a `Timer`, and the only one the project makes is the debug
+overlay's message timer: a release build removes the overlay before the timer is added to it, so nothing frees it.
+One small object, once, at exit; the player sees nothing. The overlay is the same file as on `origin/main`, so it
+is older than M9c, and it is left for a separate fix.
+
+### The final review (T035), 2026-12-16
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| SC-001 | Pass | `brute_states` 30 of 30: every state shows its clip, in the stage, Ashen Stand, co-op and F7 |
+| SC-002 | Pass | `brute_clips` 3 of 3; no gap in any picture; joints approved (T008) |
+| SC-003 | Pass | `brute_motion` 11 of 11, drift far below 2 px |
+| SC-004 | Pass, on the owner's word | Asked about the ten wind-ups, the owner said they saw every brute hit coming; no count was written down |
+| SC-005 | Pass | The owner's three runs (T027) |
+| SC-006, SC-007 | Pass | `brute_states`, `brute_flash` 8 of 8, `brute_glow` 11 of 11 |
+| SC-008 | Pass | `fight_trace` and `arena_boxes` equal the baseline |
+| SC-009 | Pass | 120.2 px tall, head and body 56.0 px wide, arms within the limit |
+| SC-010 | Pass, with little to spare on a busy machine | T031's run, and the runs below |
+| SC-011 | Pass | `hero_clips`, `grunt_clips` and `other_looks`; the Warlord's phase shift, summoning and death by eye only |
+| SC-012 | Pass | Approved before export; this branch adds no image; all 47 checksums match |
+| SC-013 | Pass | No shared file changed; every existing check passed unedited (T029) |
+| SC-014 | Pass | Run again today: format, build and clippy clean, 302 tests, 68 scripts without a warning |
+
+**Frame rate again.** Runs made in turn with a video-call program and other services busy (load about 3 to 4.5).
+The slowest second of each, 59 needed: with brutes 57, 57, 59, 59; with grunts only 58, 59, 57. Both dip, so the
+brutes are not the cause; the busy machine is the likely one, not a proven one. The slowest single frame was
+119.2 ms, in a run that passed.
+
+**Principles.** I: the owner played it and passed it. II: only the brute, nothing from the Later list; the
+constitution's "M0 to M8" is older than the M9 track in the brief and needs its own amendment. III: no new pattern or
+system. IV: no tuning value in code; the glow and the fight read the shared data. V: as SC-010, on the UHD 630.
+VI: original, cutout, logged in the assets log. VII: no assumption of a single player. VIII: the debug tools are
+untouched and gone from the release build.
+
+**Code Style.** 29 lines in the brute's scripts were 100 characters or longer, where the rule is under 100. They are
+wrapped, mostly comments, with no change to what the scripts do, and the checks above ran after that. M9b's scripts
+have such lines too and were left alone.
+
+**The owner accepted M9c on 2026-12-16 (T036).**
