@@ -22,8 +22,9 @@ description, pipeline steps, acceptance checks and out-of-scope list as given by
 ### Session 2026-12-16
 
 - Q: During the change to phase two, when should the orange glow show: the phase shift, the Summon, both
-  or neither? → A: The Summon only, while the polearm is raised; the phase shift is marked by its pose and
-  the crimson seams.
+  or neither? → A: Neither. The Summon has its own pose but no glow, because it is not a hit; the phase
+  shift is marked by its pose and the crimson seams. (First answered "the Summon only"; the owner changed it
+  in the `/speckit-plan` request the same day.)
 - Q: How tall should the painted Warlord stand, from its feet to the tip of its crown? → A: 230 to 245 px,
   as the silhouette does today.
 - Q: Does the owner want to see the Warlord move in the game before the rest of its animations are made?
@@ -60,7 +61,7 @@ between and during its attacks, and compare the fight with M9c.
 5. **Given** a blow lands during an attack, the phase shift or the Summon, **When** the white flash
    plays, **Then** it covers every painted piece, and neither the pose nor the timing changes.
 6. **Given** its health reaches zero at any moment, **When** it falls, **Then** it sinks to its knees
-   from the pose it was in and has faded by the time it is removed.
+   without first standing upright and has faded by the time it is removed.
 7. **Given** the F2 boxes are on, **When** it stands, Cleaves and Charges, **Then** its hurtbox and
    attack boxes have their M9c sizes and positions.
 
@@ -68,9 +69,10 @@ between and during its attacks, and compare the fight with M9c.
 
 ### User Story 2 - Every attack can be seen coming (Priority: P1)
 
-Each attack announces itself with its own pose and an ember glow on both arms and the polearm. The
-Cleave is a slow, wide draw-back. For the Charge the Warlord backs off, lines up, crouches and levels the
-polearm at where it will run. For the Summon it raises the polearm high.
+Each attack that can hurt announces itself with its own pose and an ember glow on both arms and the
+polearm. The Cleave is a slow, wide draw-back. For the Charge the Warlord backs off, lines up, crouches and
+levels the polearm at where it will run. The Summon hurts nobody by itself, so it has only its pose: the
+polearm raised high, without the glow.
 
 **Why this priority**: The painted Warlord loses the flaring rim and the lean that warn of its attacks
 today. A weaker warning makes the hardest fight in the game unfair.
@@ -80,8 +82,9 @@ the stage start until the Warlord is beaten, and judge every defeat.
 
 **Acceptance Scenarios**:
 
-1. **Given** the Warlord winds up any attack, **When** the owner glances at it, **Then** the pose alone
-   tells which attack it is, and the arms and polearm glow ember.
+1. **Given** the Warlord winds up a Cleave or a Charge, or raises the polearm for the Summon, **When** the
+   owner glances at it, **Then** the pose alone tells which it is, and the arms and polearm glow ember for
+   the Cleave and the Charge only.
 2. **Given** the Cleave's wind-up ends, **When** the sweep starts, **Then** the glow ends, and the
    sweep's widest arc falls within the time the blow can land.
 3. **Given** the Charge's wind-up, **When** the polearm is levelled, **Then** it points the way the
@@ -195,7 +198,7 @@ boss scene on the UHD 630 with the F1 overlay open.
 - **At the screen's edge.** The Cleave's draw-back or the end of a Charge may put the polearm off screen;
   enough of the body and the glowing arms must remain visible.
 - **The polearm raised high.** From the far side of the lane the blade may reach the top of the screen or
-  the HUD; the pose and the glow on the arms must still read.
+  the HUD; the pose must still read from the body and arms.
 - **Already at the edge, or already lined up.** The back-off or the line-up may last no time at all, and
   the crouch must still read from the first moment.
 - **Moving in depth only.** Lining up for a Charge does not play a full forward stride.
@@ -239,11 +242,12 @@ boss scene on the UHD 630 with the F1 overlay open.
 
 **The warnings**
 
-- **FR-010**: Every attack's wind-up, the Summon's raising of the polearm included, MUST show a pose
-  unlike any other attack's, with the ember glow on both arms and the polearm. The glow MUST use the
-  shared look values, applied with F5.
-- **FR-011**: The ember glow MUST appear only for an attack's warning and end at once when the blow or
-  the run begins, the Summon is over, the Warlord dies or the run ends. The phase shift MUST NOT show it.
+- **FR-010**: The Cleave's wind-up, the Charge's wind-up and the Summon MUST each show a pose unlike the
+  others'. The two wind-ups MUST also show the ember glow on both arms and the polearm. The glow MUST use
+  the shared look values, applied with F5.
+- **FR-011**: The ember glow MUST appear only in the Cleave's and the Charge's wind-up and end at once when
+  the blow or the charge begins, the Warlord dies or the run ends. Nothing else MUST show it, the Summon
+  and the phase shift included.
 - **FR-012**: In the Charge's wind-up the polearm MUST be levelled in the direction of the coming run
   from the start of the pose to its end.
 - **FR-013**: If the playtest finds an attack that could not be seen coming, the pose or the glow is
@@ -355,9 +359,10 @@ boss scene on the UHD 630 with the F1 overlay open.
 - **The height is today's** (clarified). The brief gives none. The silhouette stands 240 px to the tip of its crown, over
   a 230 px hurtbox, so the painting keeps to 230 to 245 px.
 - **The 8 px limit is the brute's.** The silhouette's cloak passes the hurtbox by 7 px today.
-- **The Summon's glow is new, and the phase shift's flare goes** (clarified). Today the phase shift flares
-  the rim and the Summon does not. The grunts still enter as the Summon begins, so its glow marks the attack
-  and does not warn ahead of it.
+- **The Summon does not glow, and the phase shift's flare goes** (clarified). The ember glow means "this is
+  about to hurt", and the Summon is not a hit: the grunts it calls give their own warnings. Today the phase
+  shift flares the rim and the Summon does not. This is the one exception to the request's acceptance
+  check 3, "every attack's wind-up shows its pose and the ember glow".
 - **The rules may tell more, and decide nothing new.** Today the Warlord reports the Cleave and every part of
   the Charge as one "attacking" state. The animations need to know which part it is and how far along it is,
   so the rules will report that. What the Warlord does, and when, stays the same.
