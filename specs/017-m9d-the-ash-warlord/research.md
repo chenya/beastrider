@@ -152,7 +152,7 @@ with a seam mask on the piece: a second material for two pieces, and the shared 
 | --- | --- | --- |
 | `boss_seam_color` | `#d81030` | a colour |
 | `boss_seam_strength` | 1.2 | 0 or more |
-| `boss_seam_pulse` | 0 | 0 to 1; the share the glow dips by, slowly |
+| `boss_seam_pulse` | 0 | 0 to 0.5; the share the glow dips by, slowly |
 | `boss_seam_note` | text | not read by the game |
 
 The note records both colours and the rule: "Seam crimson #d81030 must stay clearly redder than the telegraph
@@ -164,7 +164,7 @@ silhouette: only `boss_body.gd` reads them, and they would change nothing on F5.
 
 **Rationale**: JSON has no comments. The loader asks for fields by name and ignores any other, so a text
 field is safe and travels with the values. A pulse above 0 would work against "steadily" in FR-014, so it
-stays 0 unless the owner asks.
+stays 0 unless the owner asks, and the limit of 0.5 means the seams can never go dark.
 
 **This changes Rust beyond the Boss getters** (`tuning.rs`, `tuning_store.rs`), which the request did not
 expect. Every look value is read and checked there (Principle IV); no fight value is touched.

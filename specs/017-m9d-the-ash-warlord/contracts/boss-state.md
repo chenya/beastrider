@@ -42,6 +42,8 @@ Its own walk or run in its last step, in px/s, after the lane and edge clamps.
 
 - Zero when it did not move itself: deciding, cleaving, winding up, stunned, shifting, summoning, dying, or
   stopped because every hero has fallen.
+- The boss's step returns early once every hero has fallen, so the field is cleared there too.
+- During the impact freeze and the cast it keeps its value; the stride and the cloak hold still by themselves.
 - Knockback is not included.
 
 ## Tests (Rust)

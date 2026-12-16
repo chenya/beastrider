@@ -78,7 +78,8 @@ fight.
 
 ## 9. Nothing else changed
 
-- Every check from M9c passes unedited; `boss_fight` and `fight_trace` equal the baseline.
+- Every check from M9c passes unedited, `boss_fight` included. `fight_trace` equals the baseline, except the boss's
+  lines that T001 found not to repeat, because its pauses are random.
 - The F2 boxes equal M9c's, standing, in a Cleave and in a Charge.
 - `git diff --stat origin/main -- rust godot` lists no file outside the plan's "Source Code" tree.
 

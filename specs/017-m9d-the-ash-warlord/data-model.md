@@ -71,6 +71,8 @@ With the entry, which is the walk, these cover FR-002's fifteen animations; `shu
 - `cleave_wind_up` ends near where `cleave_strike` starts, and so on through each attack. `cleave_recovery`,
   `charge_stagger`, `summon`, `recoil` and `phase_shift` end in the idle stance.
 - `recoil` and `dying` start with bent knees.
+- In `charge_wind_up` and `run` the polearm's tip is at most 90 px past the front of the hurtbox (`x` up to 145), so
+  it reaches a hero no more than 0.1 s before the blow at 900 px/s.
 - The order "crouch and level", "draw back", "raise", "open the chest" keeps the four poses apart when filled
   black.
 
@@ -89,7 +91,7 @@ With the entry, which is the walk, these cover FR-002's fifteen animations; `shu
 | --- | --- | --- |
 | `boss_seam_color` | `#d81030` | colour |
 | `boss_seam_strength` | 1.2 | 0 or more |
-| `boss_seam_pulse` | 0 | 0 to 1, optional, default 0 |
+| `boss_seam_pulse` | 0 | 0 to 0.5, optional, default 0 |
 | `boss_seam_note` | text naming both colours | never read |
 
 Removed: `boss_phase_two_rim_color`, `boss_lean_degrees`. A wrong value rejects the whole reload, as today.

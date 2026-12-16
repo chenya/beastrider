@@ -65,7 +65,8 @@ Extends `Silhouette`. Reads the boss, writes only drawing.
 - `_pose(delta)`: `EnemyAnimator.pose`, then `Seams.show_level`.
 - `_set_flash(amount)`: the look flashes; the glow and the seams hide while it is above 0.
 - `_extra_scale()`: mirrors by `facing_x()`. `_rim_width()`: `look.enemy_world_rim`. Never flared, no lean.
-- Fade: `modulate.a` is 1 for the first half of `dying_progress()`, then falls to 0 at its end.
+- Fade: `modulate.a` is 1 for the first half of `dying_progress()`, then falls to 0 at its end. The half is a
+  named constant.
 
 ## `warlord_seams.gd`
 
@@ -83,7 +84,8 @@ sprites are not visible.
 
 Turns its `Art` child around the cloak's joint: a damped spring toward an angle set by the boss's velocity,
 mirrored by its facing, and limited. Still during the impact freeze and the cast. Never writes its own node,
-which the clips pose.
+which the clips pose. The spring's stiffness, damping and limit are exported values with doc comments,
+set on the node: they describe the drawing, like the config's speeds, and no rule reads them.
 
 ## Checks: `godot/tools/checks/warlord_*.gd`
 

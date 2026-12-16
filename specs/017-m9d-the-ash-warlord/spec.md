@@ -194,7 +194,8 @@ boss scene on the UHD 630 with the F1 overlay open.
   announce the attack by itself, and the glow must show between flashes.
 - **The levelled polearm goes ahead of the blow.** The Charge hurts where the Warlord's body is, so the
   polearm reaches a hero in its path an instant before the hit lands. The boxes do not change; the pose
-  must keep that gap too short to notice at the run's speed.
+  must keep that gap too short to notice: the tip at most 90 px past the front of the hurtbox, a tenth of a second
+  at the run's speed.
 - **At the screen's edge.** The Cleave's draw-back or the end of a Charge may put the polearm off screen;
   enough of the body and the glowing arms must remain visible.
 - **The polearm raised high.** From the far side of the lane the blade may reach the top of the screen or

@@ -70,7 +70,8 @@ this phase.
   value, every `BossStatus` value (unchanged), and the progress at the start, middle and end of each timed part.
 - [ ] T005 In `rust/src/boss.rs`, add a private `velocity` field, written once per step and read by no rule, and the
   `#[func] velocity()`: "its own walk or run in its last step, in px/s, after the lane and edge clamps", zero when it
-  did not move itself, knockback not included. Change no existing getter. Run `cargo fmt --check`, `cargo clippy`
+  did not move itself, knockback not included. Clear it as well where `physics_process` returns early because every hero
+  has fallen, or it would keep its last value. Change no existing getter. Run `cargo fmt --check`, `cargo clippy`
   and `cargo test`.
 - [ ] T006 [P] Create `godot/world/anim_source.gd` (`class_name AnimSource extends RefCounted`) with
   `NO_TELEGRAPH := -1.0` and the six methods in [animation-source.md](contracts/animation-source.md), each with its
@@ -117,10 +118,11 @@ it needs the rig.
   tinted ember, one of them with the seams lit crimson. Report, in game pixels measured on painted pixels: the height
   ("230 to 245 tall to the crown's tip"), the body, which is the head and the torso below the shoulder armour's lower
   edge ("at least 74 wide and inside the box, `x` from −55 to 55"), the arms, shoulder armour and cloak ("inside `x`
-  from −63 to 63"), the height of that edge, and the blade's reach at full stretch (205 from the body's centre).
+  from −63 to 63"), the height of that edge, the blade's reach at full stretch (205 from the body's
+  centre), and how far the levelled polearm's tip passes the front of the hurtbox ("at most 90 px").
 - [ ] T014 [US4] Put the assembled painting, unrigged, into a temporary scene `godot/world/warlord_preview_wip.tscn`
-  at its in-game size in the stage, beside a brute and the hero, and show the owner a screenshot. Delete the scene and
-  its image afterwards; never commit them.
+  at its in-game size in the stage, beside a brute and the hero, and show the owner a screenshot. Delete the scene, its
+  image and the image's `.import` file afterwards; never commit them.
 - [ ] T015 [US4] (owner) (gate) Approve the painting or ask for changes; repeat T012 to T014 until approved. Write the
   date, the measurements and any corrections into `specs/017-m9d-the-ash-warlord/research.md`. **No later task starts
   before this.**
@@ -140,7 +142,8 @@ it needs the rig.
   `git status` shows only the `.import` files, `pivots.txt` and the rig map.
 - [ ] T020 [US4] Upload the pieces and seam images to a new `warlord` folder in the owner's Google Drive art folder, and
   `warlord_layers.xcf` to its `source` folder. Add both to `docs/art-files.md`, extend its checksum command to cover
-  `godot/art/warlord/`, refresh `docs/art-files.sha256`, and add the entry to `docs/assets-log.md`.
+  `godot/art/warlord/`, name the Warlord in its "After a fresh clone" note, refresh `docs/art-files.sha256`, and
+  add the entry to `docs/assets-log.md`.
 
 **Checkpoint**: The art is approved, stored and ready to place.
 
@@ -155,36 +158,40 @@ its attacks, and compare it with M9c (quickstart 3 to 6 and 9).
 
 ### First moves, then the owner's second approval
 
-- [ ] T021 [US1] Build the rig in a working copy, `godot/world/boss_wip.tscn`, so the game keeps its silhouette until
-  T030. Point `godot/tools/rigs/warlord.json` at the copy, run the placing tool, and add `Look`, `Clips` (manual) and
-  `EnemyAnimator`. Write the new body from [the rig contract](contracts/warlord-rig.md) as
+- [ ] T021 [US1] Create `godot/world/boss_anim_source.gd` with the full table in
+  [animation-source.md](contracts/animation-source.md), and `godot/world/warlord_visual.tres` with the fifteen clips by
+  role and `glow_pieces` for "both upper arms, both forearms and the polearm". Then build the rig in a working copy,
+  `godot/world/boss_wip.tscn`, so the game keeps its silhouette until T030. Point `godot/tools/rigs/warlord.json` at the
+  copy, run the placing tool, and add `Look`, `Clips` (manual) and `EnemyAnimator` with `warlord_visual.tres` as its
+  `config`, which it reads as soon as it is ready. Write the new body from [the rig contract](contracts/warlord-rig.md) as
   `godot/world/boss_body_wip.gd`, without the seams: source, pose, flash, mirroring, rim off, and the fade that starts
   half-way through `dying_progress()`. The `Body` polygon and `authored_size` stay 110×230. Remove the two empty flash
   values a headless save adds. Run the tool again: nothing changes.
-- [ ] T022 [US1] Create `godot/world/boss_anim_source.gd` with the full table in
-  [animation-source.md](contracts/animation-source.md) (a missing clip falls back to idle),
-  `godot/world/warlord_visual.tres` with the fifteen clips by role and `glow_pieces` for "both upper arms, both
-  forearms and the polearm", and `godot/tools/build_warlord_clips.gd`, copied from `build_grunt_clips.gd`: the joint
+- [ ] T022 [US1] Create `godot/tools/build_warlord_clips.gd`, copied from `build_grunt_clips.gd`: the joint
   table from the placed rig; tracks for the far forearm, the polearm, and the cloak's position and turn, which keep it
   on the shoulders; output `res://world/warlord_clips.tres`; and the far arm solved at every key from a grip point on
   the haft, reporting any hand "more than 3 px" off. Add three clips: `walk` (long, unhurried), `cleave_wind_up`
   (drawn wide and back, then hanging) and `charge_wind_up` ("polearm level from the first frame, sinking into a deep
-  crouch"). Put the printed walk speed in `walk_reference_speed`.
+  crouch", the tip within the 90 px limit in [the data model](data-model.md)), and the painted rest pose as a one-key
+  `idle`, which missing clips fall back to until T024. Put the printed walk speed in `walk_reference_speed` in
+  `godot/world/warlord_visual.tres`, and set the saved library on `Clips` in `godot/world/boss_wip.tscn`.
 - [ ] T023 [US1] (owner) (gate) Show those three moves of `godot/world/boss_wip.tscn` in the stage beside the hero,
-  facing both ways, with the ember glow, as pictures and a short recording (FR-021a). Repeat T022 until approved; a
+  facing both ways, with the ember glow, as pictures and a short recording (FR-021a). A script in the scratchpad opens
+  `godot/stage.tscn` and sets the `Stage`'s `boss_scene` to the working copy before the boss encounter; the stage's own
+  file is not edited. Repeat T022 until approved; a
   change of shape goes back to T012 and is approved again at T015 before its export. Record the date in
   `specs/017-m9d-the-ash-warlord/research.md`. **No other clip is made before this.**
 
 ### The other animations
 
-- [ ] T024 [US1] Add `idle` (upright, slow breath), `shuffle` (small steps in the idle stance) and `back_off`
+- [ ] T024 [US1] Add the real `idle` (upright, slow breath), `shuffle` (small steps in the idle stance) and `back_off`
   (back-stepping at the walk's ground speed, polearm across the body) to `godot/tools/build_warlord_clips.gd`. Set
   `walk_min_speed` in `godot/world/warlord_visual.tres` "below the 90 px/s entry".
 - [ ] T025 [US1] Add `cleave_strike` (the blade 205 px from the body's centre at its widest, which falls inside the
   active time) and `cleave_recovery` (low in front, hauled back) to `godot/tools/build_warlord_clips.gd`. Clips that
   follow each other meet, and the recovery ends in the idle stance.
 - [ ] T026 [US1] Add `align` (small steps, knees bending, polearm only half lowered, because the facing is not locked
-  yet), `run` (polearm level) and `charge_stagger` (rocks, propped on the polearm, then straightens) to
+  yet), `run` (polearm level, its tip within the same 90 px limit) and `charge_stagger` (rocks, propped on the polearm, then straightens) to
   `godot/tools/build_warlord_clips.gd`. Put the printed run speed in `run_reference_speed` in
   `godot/world/warlord_visual.tres`.
 - [ ] T027 [US1] Add `summon` (raised high in both hands, and held), `recoil` (starts bent back, returns to stance),
@@ -197,7 +204,8 @@ its attacks, and compare it with M9c (quickstart 3 to 6 and 9).
 - [ ] T029 [US1] Compare `cleave_wind_up`, `charge_wind_up`, `summon` and `phase_shift` filled solid black, side by side,
   and change poses in `godot/tools/build_warlord_clips.gd` until no two look alike (FR-010).
 - [ ] T030 [US1] Swap in one step: replace `godot/world/boss.tscn` and `godot/world/boss_body.gd` with the working
-  copies, keeping the scene's root name and the script's `.uid`; point `godot/tools/rigs/warlord.json` at `boss.tscn`;
+  copies, keeping the scene's root name and the script's `.uid`; make the scene
+  refer to `boss_body.gd`, not the `_wip` script, and reopen it to confirm; point `godot/tools/rigs/warlord.json` at `boss.tscn`;
   delete both `_wip` files. In the same commit remove `boss_phase_two_rim_color` and `boss_lean_degrees` from
   `godot/data/tuning.json`, `rust/src/tuning.rs` (with the `lean_angle` rule and their tests) and
   `rust/src/tuning_store.rs`.
@@ -213,13 +221,14 @@ its attacks, and compare it with M9c (quickstart 3 to 6 and 9).
   shoulders (SC-002).
 - [ ] T033 [P] [US1] Write `godot/tools/checks/warlord_motion.gd`: planted-foot drift at most 2 px in a steady entry,
   walk and back-off; the shuffle when moving only in depth; the run's pace fits the Charge today and after its speed is
-  changed and reloaded; `velocity()` matches the positions and leaves knockback out; the cloak swings, settles and holds
+  changed and reloaded; `velocity()` matches the positions, leaves knockback out and is zero once every hero has fallen; the cloak swings, settles and holds
   still in both freezes.
 - [ ] T034 [P] [US1] Write `godot/tools/checks/warlord_states.gd`: every mode shows its clip, timed clips match
   `mode_progress()`, today and after phase times are changed and reloaded; the Cleave is widest while the blow can
   land; blows during an attack, the phase shift and the Summon change neither pose nor timing; a recoil during the
   Charge's stagger and a death in any mode start bent; the polearm is level and points at the run from the first frame
-  of the Charge's wind-up, even when the back-off and line-up took no time; idle once every hero has fallen.
+  of the Charge's wind-up, even when the back-off and line-up took no time; its tip is at most 90 px past
+  the front of the hurtbox in the wind-up and the run; idle once every hero has fallen.
 - [ ] T035 [P] [US1] Write `godot/tools/checks/warlord_flash.gd`: a hit sets the flash on all twelve pieces and it fades
   to 0; struck in a wind-up, the glow is hidden under the flash and is back on the first frame after it.
 - [ ] T036 [US1] Run T002's script and `fight_trace.gd`, `boss_fight.gd` from `godot/tools/checks/` and compare with
@@ -242,7 +251,7 @@ must judge the warnings with both glows in place.
 
 - [ ] T038 [US3] Add to the `look` section in `rust/src/tuning.rs`, `rust/src/tuning_store.rs` and
   `godot/data/tuning.json`: `boss_seam_color` `#d81030` (a colour), `boss_seam_strength` 1.2 ("0 or more") and the
-  optional `boss_seam_pulse` 0 ("0 to 1, optional, default 0"), with their tests. Add the text field
+  optional `boss_seam_pulse` 0 ("0 to 0.5, optional, default 0"), with their tests. Add the text field
   `boss_seam_note` to `godot/data/tuning.json` only, naming both colours and the rule that the crimson must stay clearly
   redder than `telegraph_glow_color` `#ff8a3c`. Confirm that F5 accepts the file.
 - [ ] T039 [US3] Create `godot/world/warlord_seams.tres` (additive, unshaded) and `godot/world/warlord_seams.gd` as in
@@ -256,6 +265,8 @@ must judge the warnings with both glows in place.
   mid-attack until the attack is over; rising through the shift; steady at full in every later mode, facing either way,
   and after every hero has fallen; never lit when killed from phase one; new values shown after a reload. Extend
   `warlord_flash.gd` to the seams. Save a picture of a phase-two Cleave wind-up with crimson and orange side by side.
+  Then run `warlord_clips.gd` again, because T032's phase-two pictures were taken before the seams existed, and look at
+  each one for a seam out of place.
 - [ ] T042 [US3] (owner) Judge that picture and the fight in phase two. Tune the seam values in
   `godot/data/tuning.json` (and the note with them) until the two glows cannot be confused. Then, for ten phase-two
   pictures, at least four of them of a wind-up, say whether an attack is coming: all ten right (SC-006). Record it in
@@ -283,7 +294,7 @@ and 10).
 - [ ] T045 [US2] (owner) Name the attack before it lands or runs in ten wind-ups, at least three Cleaves and three
   Charges, and the Charge's direction every time (SC-004). Then play from the stage start: the Warlord beaten within six
   attempts, and every defeat fair (SC-005). If an attack could not be seen coming, change the pose first, then darken the
-  paint (a change to the approved art, so show it), and never the fight's tuning. Changing the shared glow values needs
+  paint (a change to the approved art: show it, then repeat T016, T019 and T020 for it), and never the fight's tuning. Changing the shared glow values needs
   the owner's explicit yes, a row in Complexity Tracking in `specs/017-m9d-the-ash-warlord/plan.md` and every grunt and
   brute check again (FR-013). Record the result in `specs/017-m9d-the-ash-warlord/research.md`.
 
