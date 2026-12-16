@@ -1,0 +1,18 @@
+# The brute's pieces (M9c): exported from the layered painting (art/source/brute_layers.xcf), scaled so
+# the figure, sole to crown, is 241 px tall (twice the in-game 120.5). Each bone lies as painted, and the
+# rig map's rest directions match, so a rig at rest shows the painting itself. A shin's end is the sole
+# straight below the knee, so the hips stand at the painted height with the knees bent. The torso's pivot
+# is above the middle of the feet, where the middle of the hurtbox is.
+figure_height 241
+# piece          pivot_x pivot_y  end_x end_y  origin_x origin_y
+torso            64.9 125.4  85.6 19.8  47 60
+thigh_far        20.8 20.8  19.9 54.7  75 171
+shin_far         32.9 14.7  32.9 57.8  62 211
+thigh_near       20.8 20.8  36.7 50.8  95 171
+shin_near        21.7 14.8  21.7 61.8  110 207
+head             25.9 54.8  36.6 4.4  106 25
+arm_upper_far    21.6 21.2  53.0 63.3  111 70
+arm_lower_far    16.0 15.3  20.8 68.5  148 118
+arm_upper_near   31.2 26.0  20.7 83.0  60 61
+arm_lower_near   16.7 17.0  63.5 48.7  64 127
+club             22.5 27.7  78.9 108.2  105 148

@@ -1,0 +1,69 @@
+{
+  "scene": "res://world/brute.tscn",
+  "art": "res://art/brute",
+  "prefix": "brute",
+  "authored_height": 120.5,
+  "animator": "Clips",
+  "look_name": "Look",
+  "look_script": "res://world/painted_look.gd",
+  "masks": false,
+  "clips": "external",
+  "nodes": ["Shape/Hips"],
+  "stand_on": ["thigh_near", "shin_near"],
+  "remove": ["Shape/Torso", "Shape/Head", "Shape/Legs", "Shape/ArmLeft", "Shape/ArmRight", "Shape/MaulShaft", "Shape/MaulHead"],
+  "draw_order": {
+    "Shape/Hips": ["LegFar", "LegNear", "Torso"],
+    "Shape/Hips/LegFar": ["ShinFar", "Art"],
+    "Shape/Hips/LegNear": ["ShinNear", "Art"],
+    "Shape/Hips/Torso": ["ArmFar", "Head", "Art", "ArmNear"],
+    "Shape/Hips/Torso/ArmFar": ["ForearmFar", "Art"],
+    "Shape/Hips/Torso/ArmNear": ["Art", "ForearmNear"],
+    "Shape/Hips/Torso/ArmNear/ForearmNear": ["Club", "Art"]
+  },
+  "pieces": {
+    "torso": {
+      "pivot": "Shape/Hips/Torso", "parent": null, "create": true,
+      "rest_direction": [20.7, -105.6]
+    },
+    "thigh_far": {
+      "pivot": "Shape/Hips/LegFar", "parent": "torso", "create": true,
+      "rest_direction": [-0.9, 33.9]
+    },
+    "shin_far": {
+      "pivot": "Shape/Hips/LegFar/ShinFar", "parent": "thigh_far", "create": true,
+      "rest_direction": [0.0, 43.1]
+    },
+    "thigh_near": {
+      "pivot": "Shape/Hips/LegNear", "parent": "torso", "create": true,
+      "rest_direction": [15.9, 30.0]
+    },
+    "shin_near": {
+      "pivot": "Shape/Hips/LegNear/ShinNear", "parent": "thigh_near", "create": true,
+      "rest_direction": [0.0, 47.0]
+    },
+    "head": {
+      "pivot": "Shape/Hips/Torso/Head", "parent": "torso", "create": true,
+      "rest_direction": [10.7, -50.4]
+    },
+    "arm_upper_far": {
+      "pivot": "Shape/Hips/Torso/ArmFar", "parent": "torso", "create": true,
+      "rest_direction": [31.4, 42.1]
+    },
+    "arm_lower_far": {
+      "pivot": "Shape/Hips/Torso/ArmFar/ForearmFar", "parent": "arm_upper_far", "create": true,
+      "rest_direction": [4.8, 53.2]
+    },
+    "arm_upper_near": {
+      "pivot": "Shape/Hips/Torso/ArmNear", "parent": "torso", "create": true,
+      "rest_direction": [-10.5, 57.0]
+    },
+    "arm_lower_near": {
+      "pivot": "Shape/Hips/Torso/ArmNear/ForearmNear", "parent": "arm_upper_near", "create": true,
+      "rest_direction": [46.8, 31.7]
+    },
+    "club": {
+      "pivot": "Shape/Hips/Torso/ArmNear/ForearmNear/Club", "parent": "arm_lower_near", "create": true,
+      "rest_direction": [56.4, 80.5]
+    }
+  }
+}

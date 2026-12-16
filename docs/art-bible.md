@@ -187,5 +187,70 @@ The [brief](#the-grunt-m9b) was followed as written, and the owner approved the 
 - **Clips are built from poses** by `godot/tools/build_grunt_clips.gd`. To change an animation, change its poses there and run it again; a hand edit to the clips file is lost on the next run. The brute's clips can start from a copy with its own leg measurements and poses.
 - **Feet are placed first and the legs worked out from them.** Keying foot positions and calculating hip and knee turns kept the planted foot within 0.04 px of its spot. Keep the hips a few pixels below the painted height in every moving clip, or the legs run out of reach.
 - **Falling, lying and getting up need a ground check.** A turned hip pushes feet below the ground line, so the body is lifted until no sole is under it.
-- **The striking limb glows; nothing else does.** Each glowing piece has a second copy of its painting added on top in ember orange. It reads because the cloak is grey-green and dark: keep the brute's striking arm and maul away from orange.
+- **The striking limb glows; nothing else does.** Each glowing piece has a second copy of its painting added on top in ember orange. It reads because the cloak is grey-green and dark: keep the brute's striking arm and club away from orange.
 - **A seated pose needs the thighs well forward.** With the hips 13 px above standing height and the knees bent by about 50°, the grunt sits on the beast instead of standing on it.
+
+## The brute (M9c)
+
+The brute is the heavy enemy: slow, armoured in hide, and the one players learn to fear when it joins a wave. It can't be stopped once it swings, so its painting must say "get out of the way" before it moves. It is painted the same way as the grunt, with the painted hero and grunt open beside it as style references, and it keeps the grunt's piece structure, apart from a second piece in the far arm, so the grunt's clip script can be copied as a starting point.
+
+| Aspect | Brief |
+| --- | --- |
+| Personality | Dull, patient, unstoppable. Moves like a falling wall, never hurries, and never flinches mid-swing. |
+| Silhouette | A giant: heavy rounded shoulders and a broad barrel body above short thick legs, the back sloping naturally from the neck to the waist with no hump, and a bald head on a thick neck as its highest point. About twice as wide as the hero, and taller by a quarter to a third. Recognisable filled black from its bulk alone. No horns, hood, cape or crown: those belong to the hero, the grunt and the Ash Warlord. |
+| Body | Thick, heavy limbs, a barrel chest, a short thick neck, long arms ending in fists as big as its head. Grey-brown skin crossed with old scars, colder and darker than the hero's. |
+| Clothing | A fitted vest of stitched hide with a studded strap across the chest, a hide pad on the near shoulder, iron bands on the forearms, a heavy belt of chain, a ragged hide kilt, bare feet with wrapped ankles. |
+| Weapon | A huge club of blackened wood that swells towards a blunt end, bound with iron bands and studded with iron, held in the near hand alone. Visibly heavier than the hero's axe, which takes two hands. The thick end is about as big as the brute's head. |
+| Resting pose | Feet wide, weight forward, the club held low in front with its thick end just above the ground. The wind-up then lifts it high behind the shoulder, the biggest change of outline the brute can make. |
+| Colours | Iron dark, ash grey, dried-mud brown. Accent: one stripe of dull ember-red war paint across the face, and nowhere else. No orange or red on the near arm or the club, where the ember glow has to show; no blue, which is player 2's colour; no yellow eye glints, which are the grunt's. |
+| Light | Same as the others: warm dusk light from the upper right, deep shadow on the left. Keep the warm edge thin on the near arm and the club. |
+
+**Pieces.** Eleven: head, torso (with the hide vest, strap, belt and kilt), near upper arm, near forearm with fist, far upper arm, far forearm with fist, near thigh, near shin, far thigh, far shin, club. The brute never rides, but its legs still need knees to walk, to fall and to get up. The far arm is two pieces, unlike the grunt's, because an arm this big has to bend when it pushes itself off the ground. The near upper arm, the near forearm and the club will glow in the wind-up, so each stays on its own layer.
+
+**Sizes.** All at in-game scale, from the tuning data, which doesn't change:
+
+| Measure | Target | Why |
+| --- | --- | --- |
+| Height, sole to crown | 120 to 130 px | The hurtbox is 140 px tall; the hero stands 96 px and the grunt 83.5 px |
+| Body width, without arms and club | At least 48 px, better 55 px | Two thirds of the 72 px hurtbox is 48 px |
+| Arms and shoulder armour past the hurtbox, at rest | At most 8 px on each side; head and body stay inside, the club is free | As far as the silhouette brute's arms go today, so blows that look like hits are hits |
+| Reach of the club at full stretch | About 110 px in front of the body's centre | The blow lands up to 111 px out: half the hurtbox (36 px) plus the attack's reach (75 px) |
+
+**How it should move.** These are for the clips, but the painting has to allow them:
+
+- **Walk:** 100 px a second against the grunt's 150, so short, heavy steps with a dip on every one.
+- **Wind-up:** 0.7 seconds, the longest of any common enemy. The club goes up slowly, then hangs at the top just before it falls.
+- **Strike and recovery:** the club comes down in front and stays there while the brute drags it back. Those 0.6 seconds are the player's chance.
+- **Being hit:** outside its attack it gives a short shudder and settles; it doesn't stagger like the grunt. During its attack a blow only flashes it white and the swing goes on.
+- **Knocked down:** the spell floors it like any other enemy. It falls like a tree, lies still and pushes itself up on both arms.
+
+**Prompt for the coding agent:**
+
+```text
+Using the GIMP MCP tools, paint the Beastrider brute for M9c, following the brute brief and the style guide in docs/art-bible.md, with the painted hero pieces in godot/art/hero/ and the grunt pieces in godot/art/grunt/ open as the style reference.
+
+Pass 1 (stop after it):
+1. Paint the whole brute in a strict side view facing right, in the brief's resting pose, one layer per piece from the brief's piece list, at the same scale convention as the others (twice in-game height). Paint each piece past its joints from the start, with a round disc at each knee and elbow.
+2. Show me a preview of the assembled brute beside the hero and the grunt at the same scale, and a second preview with all three filled solid black, so I can judge the style match and the silhouette.
+3. Show me a rough wind-up pose, with the near arm and the club raised behind the shoulder and tinted ember orange, so I can judge the telegraph before the art is final.
+4. Report the height, the body width against the hurtbox width, and the club's reach against the attack's, in pixels at in-game scale.
+5. Wait for my approval or corrections.
+
+Pass 2 (after I approve):
+6. Export transparent sRGB PNGs to godot/art/brute/, and write pivots.txt there and the rig map godot/tools/rigs/brute.json for the placement tool. The rig map's rest directions match the painting, so zero rotation shows exactly what I approved. No tint masks.
+7. Show a reassembled preview with every joint turned 40 degrees both ways, to check for gaps.
+8. Save the layered file as art/source/brute_layers.xcf, put the images in Google Drive, and update docs/art-files.md, docs/art-files.sha256 and docs/assets-log.md.
+
+Do not touch any other file in the repository.
+```
+
+## How the brute was made (M9c)
+
+The [brief](#the-brute-m9c) was followed and the owner approved the painting, but asked for a change once the brute was in the game: the upper back was too big. The torso, the head and the near shoulder pad were repainted, and the brief above describes the new figure. What to carry into the Warlord:
+
+- **Judge the outline in the game before finishing the clips.** The still preview was approved with a shoulder hump that the owner disliked once it moved. Place the pieces and show a walk and a wind-up beside the hero first; a change of shape after that costs a repaint, a new export and new lying poses.
+- **The grunt's shared parts were enough.** The brute added its art, a rig map, clips and `godot/world/brute_visual.tres`, and swapped the figure in `godot/world/brute.tscn`. No shared script, material or tool changed, and the fight came out identical step for step.
+- **Copy the clip script, then change the measurements and the poses.** `godot/tools/build_brute_clips.gd` started as the grunt's. The brute's heel lifts in a step and its foot turns about the toe, so check heel and toe separately for sliding; a planted foot drifts 0.06 px at most.
+- **A lean can supply missing reach.** The club reaches 97 px with the body upright, and the blow lands up to 111 px out. Leaning the torso about 15° forward in the strike brings the club to 110 px.
+- **A change to the back changes every lying pose.** Without the hump to prop the body up, the fall and the deaths had to lean further back and drop the head.
+- **Keep the glow on the upper arm.** When a brute winds up 36 px from the edge of the screen, the club and the forearm are out of sight, and the glowing shoulder is the warning that remains. The owner still saw every hit coming.

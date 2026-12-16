@@ -8,12 +8,13 @@ It is private: opening it needs the owner's account, or access given by the owne
 | --- | --- | --- |
 | [Beastrider art/hero](https://drive.google.com/drive/folders/1QoyN4B7uKsrHpI7lLpIFVpzlT5xPcL8A) | `godot/art/hero/` | The hero's 11 painted pieces and 11 tint masks; the game loads these |
 | [Beastrider art/grunt](https://drive.google.com/drive/folders/1TY3D-uGeAuMHPd1I6kn_ONQKz0L5orng) | `godot/art/grunt/` | The grunt's 10 painted pieces; the game loads these |
-| [Beastrider art/source](https://drive.google.com/drive/folders/1HDv7ySf6AHnrCfDZiLlW2tGJHPJyk_zp) | `art/source/` | `hero_source.png`, the painting the pieces were cut from, and [`hero_layers_v2.xcf`](https://drive.google.com/file/d/1u7ew_QZigP7_s7tmxHjYR4W4aYEVa1Bs/view), the same painting as a layered GIMP file (each leg is still one layer, uncut at the knee), and [`grunt_layers.xcf`](https://drive.google.com/file/d/1eNUsbZq9kfxDnyrM0l8rNMJGFZSW4GWL/view), the grunt's painting with one layer per piece; the game does not load them |
+| [Beastrider art/brute](https://drive.google.com/drive/folders/1uEBwRs5bNhlw0B86UE9xp0s8Xoq-GmUh) | `godot/art/brute/` | The brute's 11 painted pieces; the game loads these |
+| [Beastrider art/source](https://drive.google.com/drive/folders/1HDv7ySf6AHnrCfDZiLlW2tGJHPJyk_zp) | `art/source/` | `hero_source.png`, the painting the pieces were cut from, and [`hero_layers_v2.xcf`](https://drive.google.com/file/d/1u7ew_QZigP7_s7tmxHjYR4W4aYEVa1Bs/view), the same painting as a layered GIMP file (each leg is still one layer, uncut at the knee), [`grunt_layers.xcf`](https://drive.google.com/file/d/1eNUsbZq9kfxDnyrM0l8rNMJGFZSW4GWL/view), the grunt's painting with one layer per piece, and [`brute_layers.xcf`](https://drive.google.com/file/d/1hK5ttFCY_le2ZJ1p0MaqBDrt2pHJjOSK/view), the brute's, made the same way; the game does not load them |
 
 ## After a fresh clone
 
 1. Download the files from each Drive folder into the repository folder beside it in the table. Do
-   this before opening the project in Godot: the hero and the grunt have no art without them.
+   this before opening the project in Godot: the hero, the grunt and the brute have no art without them.
 2. From the repository root, check that every file is present and is the right version:
 
    ```sh
@@ -28,7 +29,7 @@ The pieces' `.import` settings and `pivots.txt` are in git already.
 2. From the repository root, refresh the checksums:
 
    ```sh
-   sha256sum godot/art/hero/*.png godot/art/grunt/*.png art/source/*.png art/source/*.xcf > docs/art-files.sha256
+   sha256sum godot/art/hero/*.png godot/art/grunt/*.png godot/art/brute/*.png art/source/*.png art/source/*.xcf > docs/art-files.sha256
    ```
 
 3. Commit `docs/art-files.sha256` together with the scene or pivot change that needs the new image.
