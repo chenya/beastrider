@@ -41,11 +41,12 @@ record it first in Complexity Tracking there, then run every grunt and brute che
 
 - [ ] T001 Run `git fetch` and confirm that `git diff --stat origin/main -- rust godot` is empty. Then run
   `fight_trace.gd`, `hero_trace.gd`, `arena_boxes.gd`, `beast_boxes.gd`, `boss_fight.gd`, `grunt_clips.gd` and
-  `other_looks.gd` from `godot/tools/checks/` with `--fixed-fps 60 --disable-vsync`, and save their output and pictures outside the
-  repository as the M9c baseline. Run `fight_trace.gd` twice, and note in
+  `other_looks.gd` from `godot/tools/checks/` with `--fixed-fps 60 --disable-vsync`, and save their output and
+  pictures as the M9c baseline in `specs/017-m9d-the-ash-warlord/screenshots/baseline/`, which git ignores and a reboot
+  does not clear. Run `fight_trace.gd` twice, and note in
   `specs/017-m9d-the-ash-warlord/research.md` which lines about the boss repeat exactly: its pauses are random,
   so only those can be compared later.
-- [ ] T002 Write a small script in the scratchpad, not the repository, that prints `Boss.hurtbox()` and
+- [ ] T002 Write a small script in `specs/017-m9d-the-ash-warlord/screenshots/baseline/`, never committed, that prints `Boss.hurtbox()` and
   `Boss.attack_box()` relative to the boss's position while it stands, Cleaves and Charges, facing each way, and
   saves a picture of `godot/world/boss.tscn` in each with the F2 boxes on. Save its output with the baseline (FR-016, SC-010).
 - [ ] T003 Run every other check in `godot/tools/checks/` unedited, except those that only save pictures or
@@ -111,14 +112,16 @@ it needs the rig.
   layer per piece: `head` (with crown), `torso`, `cloak`, `arm_upper_near`, `arm_lower_near`, `arm_upper_far`,
   `arm_lower_far`, `thigh_near`, `shin_near`, `thigh_far`, `shin_far`, `polearm`; and a separate seam layer for the
   crown's cracks and the armour's seams. Paint the dull, unlit crimson into the pieces too. Paint each piece past its
-  joints. "No orange or red on an arm or the polearm", and no seams on the arms, polearm or cloak. Save as
+  joints. Place the near fist so that it is at most 150 px in game (300 px in the painting) from the polearm's tip, with
+  the upright tip still above the crown: the levelled polearm's 90 px limit depends on it. "No orange or red on an arm or the polearm", and no seams on the arms, polearm or cloak. Save as
   `art/source/warlord_layers.xcf`. Export no piece.
 - [ ] T013 [US4] From `art/source/warlord_layers.xcf`, show the owner, with previews kept in the scratchpad: the Warlord beside the hero, a grunt and a brute at one scale;
   all four filled solid black; rough poses of the Cleave's draw-back and the levelled Charge with the arms and polearm
   tinted ember, one of them with the seams lit crimson. Report, in game pixels measured on painted pixels: the height
   ("230 to 245 tall to the crown's tip"), the body, which is the head and the torso below the shoulder armour's lower
   edge ("at least 74 wide and inside the box, `x` from −55 to 55"), the arms, shoulder armour and cloak ("inside `x`
-  from −63 to 63"), the height of that edge, the blade's reach at full stretch (205 from the body's
+  from −63 to 63"), the height of that edge, the distance
+  from the near fist to the polearm's tip ("at most 150"), the blade's reach at full stretch (205 from the body's
   centre), and how far the levelled polearm's tip passes the front of the hurtbox ("at most 90 px").
 - [ ] T014 [US4] Put the assembled painting, unrigged, into a temporary scene `godot/world/warlord_preview_wip.tscn`
   at its in-game size in the stage, beside a brute and the hero, and show the owner a screenshot. Delete the scene, its
@@ -162,7 +165,7 @@ its attacks, and compare it with M9c (quickstart 3 to 6 and 9).
   [animation-source.md](contracts/animation-source.md), and `godot/world/warlord_visual.tres` with the fifteen clips by
   role and `glow_pieces` for "both upper arms, both forearms and the polearm". Then build the rig in a working copy,
   `godot/world/boss_wip.tscn`, so the game keeps its silhouette until T030. Point `godot/tools/rigs/warlord.json` at the
-  copy, run the placing tool, and add `Look`, `Clips` (manual) and `EnemyAnimator` with `warlord_visual.tres` as its
+  copy (leave that change uncommitted until T030, or git would hold a path to a file it does not have), run the placing tool, and add `Look`, `Clips` (manual) and `EnemyAnimator` with `warlord_visual.tres` as its
   `config`, which it reads as soon as it is ready. Write the new body from [the rig contract](contracts/warlord-rig.md) as
   `godot/world/boss_body_wip.gd`, without the seams: source, pose, flash, mirroring, rim off, and the fade that starts
   half-way through `dying_progress()`. The `Body` polygon and `authored_size` stay 110×230. Remove the two empty flash
@@ -251,7 +254,8 @@ must judge the warnings with both glows in place.
 
 - [ ] T038 [US3] Add to the `look` section in `rust/src/tuning.rs`, `rust/src/tuning_store.rs` and
   `godot/data/tuning.json`: `boss_seam_color` `#d81030` (a colour), `boss_seam_strength` 1.2 ("0 or more") and the
-  optional `boss_seam_pulse` 0 ("0 to 0.5, optional, default 0"), with their tests. Add the text field
+  optional `boss_seam_pulse` 0 ("0 to 0.5, optional, default 0"), with their tests. The pulse needs a rule of its own,
+  because `fraction` accepts up to 1; test that 0.5 passes and 0.6 is rejected. Add the text field
   `boss_seam_note` to `godot/data/tuning.json` only, naming both colours and the rule that the crimson must stay clearly
   redder than `telegraph_glow_color` `#ff8a3c`. Confirm that F5 accepts the file.
 - [ ] T039 [US3] Create `godot/world/warlord_seams.tres` (additive, unshaded) and `godot/world/warlord_seams.gd` as in

@@ -31,6 +31,8 @@ Twelve, each one image in `godot/art/warlord/`, format as in
   `x` from −55 to 55.
 - Arms, shoulder armour and cloak stay inside `x` from −63 to 63. The polearm is free.
 - The height of the armour's lower edge is written down with the size report and reused on the placed rig.
+- From the near fist's grip to the polearm's tip is at most 150, so the levelled polearm can keep to its 90 px limit
+  (below) with the fist beside the body, while the upright tip still passes the crown.
 - No orange or red on an arm or the polearm, where the ember glow has to show.
 
 ## Seam image
