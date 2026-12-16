@@ -3,7 +3,8 @@ extends "res://tools/checks/brute_check.gd"
 ## recording in which the one winding up must be easy to pick out. Counts the wind-ups it showed.
 ## Usage: `godot --path godot --write-movie <file>.avi -s res://tools/checks/brute_crowd.gd`; with
 ## `-- out=<folder>` it saves pictures instead: the first few wind-ups of brutes in the wave, and a
-## brute in full wind-up at each edge of the screen, the hero as far into the corner as a hero can go.
+## brute in full wind-up at each edge of the screen, the hero as far into the corner as a hero can
+## go.
 
 const SECONDS := 60
 const PICTURES := 3

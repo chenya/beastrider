@@ -1,15 +1,16 @@
 extends "res://tools/checks/brute_check.gd"
-## Every state of the brute shows its own clip, and a timed clip is exactly as far along as the rules
-## are, at today's tuning and after the times are changed and reloaded:
+## Every state of the brute shows its own clip, and a timed clip is exactly as far along as the
+## rules are, at today's tuning and after the times are changed and reloaded:
 ## - the strike's widest reach falls while the blow can land;
 ## - a blow in its wind-up, strike or recovery changes neither its clip nor its timing;
-## - knocked down it falls, lies and is up when the time is out; a second spell does not make it fall
-##   again, unless it was nearly up; killed while down it stays down, unless it was nearly up;
+## - knocked down it falls, lies and is up when the time is out; a second spell does not make it
+##   fall again, unless it was nearly up; killed while down it stays down, unless it was nearly up;
 ## - the hit freeze and the cast freeze hold the pose; with the hero dead it stands idle;
-## - Ashen Stand's brutes, the extra one of a two-player run and one sent with F7 are the same scene and
-##   follow the same rules.
+## - Ashen Stand's brutes, the extra one of a two-player run and one sent with F7 are the same
+##   scene and follow the same rules.
 ## Changes the tuning file and puts it back.
-## Usage: `godot --path godot --fixed-fps 60 --disable-vsync -s res://tools/checks/brute_states.gd`.
+## Usage:
+## `godot --path godot --fixed-fps 60 --disable-vsync -s res://tools/checks/brute_states.gd`.
 
 const CLUB_ART := "Shape/Hips/Torso/ArmNear/ForearmNear/Club/Art"
 const TORSO := "Shape/Hips/Torso"
@@ -273,8 +274,8 @@ func _hero_dead() -> void:
 	_restore()
 
 
-## Watches every brute that comes up by itself in [param scene], after [param press] if given. A strong
-## spell every few seconds clears the waves on the way to them.
+## Watches every brute that comes up by itself in [param scene], after [param press] if given. A
+## strong spell every few seconds clears the waves on the way to them.
 func _elsewhere(place: String, scene: String, press := "") -> void:
 	_tune({"magic.damage_per_charge": 200})
 	await _fresh(Vector2(640.0, 560.0), scene)

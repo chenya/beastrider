@@ -1,7 +1,7 @@
 extends "res://tools/checks/brute_check.gd"
-## The white flash on the painted brute: a blow sets it on all eleven pieces, it fades to nothing, and
-## it stays off every other brute. A blow does not break off a brute's wind-up, so there the glow is
-## hidden under the flash and back on the first frame after it.
+## The white flash on the painted brute: a blow sets it on all eleven pieces, it fades to nothing,
+## and it stays off every other brute. A blow does not break off a brute's wind-up, so there the
+## glow is hidden under the flash and back on the first frame after it.
 ## Usage: `godot --path godot --fixed-fps 60 --disable-vsync -s res://tools/checks/brute_flash.gd`.
 
 const PIECES := 11

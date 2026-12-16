@@ -1,5 +1,6 @@
 extends SceneTree
-## Builds the brute's clips (M9c) from poses, and saves them as [code]world/brute_clips.tres[/code].
+## Builds the brute's clips (M9c) from poses, and saves them as
+## [code]world/brute_clips.tres[/code].
 ##
 ## Run headless, then look at the result with [code]checks/brute_clips.gd[/code]:
 ## [codeblock]
@@ -383,9 +384,9 @@ func _solve(changes: Dictionary) -> Array:
 	return values + legs
 
 
-## [method _leg_turns] with the heel raised as far as it takes to keep the toe of a bent leg's foot out
-## of the ground: the feet are part of the shins, and these ones are long. The foot turns about its
-## toe, which stays where it would be with the foot flat.
+## [method _leg_turns] with the heel raised as far as it takes to keep the toe of a bent leg's foot
+## out of the ground: the feet are part of the shins, and these ones are long. The foot turns about
+## its toe, which stays where it would be with the foot flat.
 func _standing_leg(side: String, foot: Vector2, hips: Vector2) -> Array:
 	var turns := _leg_turns(side, foot, hips)
 	for attempt: int in 12:
@@ -482,8 +483,8 @@ func _lowest_sole(values: Array) -> float:
 	return lowest
 
 
-## Adds a clip with a key on every track at each of [param steps] steps; [param values_at] gives the
-## track values at a share of the clip.
+## Adds a clip with a key on every track at each of [param steps] steps; [param values_at] gives
+## the track values at a share of the clip.
 func _add_clip(
 		clip_name: StringName, length: float, steps: int, loops: bool, values_at: Callable) -> void:
 	var clip := Animation.new()

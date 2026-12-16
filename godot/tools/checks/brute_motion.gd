@@ -1,15 +1,18 @@
 extends "res://tools/checks/brute_check.gd"
-## The painted brute's feet: a planted foot keeps still against the ground in a steady walk; backing
-## off, it steps backwards; drifting or moving only up and down the lane, it shuffles; slid by a blow
-## it does not stride; waiting brutes are not in step. Also what they follow, [code]velocity()[/code]
-## itself: the tuned speed while walking, and nothing while slid, attacking or after the run ends.
-## Usage: `godot --path godot --fixed-fps 60 --disable-vsync -s res://tools/checks/brute_motion.gd`.
+## The painted brute's feet: a planted foot keeps still against the ground in a steady walk;
+## backing off, it steps backwards; drifting or moving only up and down the lane, it shuffles; slid
+## by a blow it does not stride; waiting brutes are not in step. Also what they follow,
+## [code]velocity()[/code] itself: the tuned speed while walking, and nothing while slid, attacking
+## or after the run ends.
+## Usage:
+## `godot --path godot --fixed-fps 60 --disable-vsync -s res://tools/checks/brute_motion.gd`.
 
 const SHINS := {
 	"Shape/Hips/LegNear/ShinNear/Art": "shin_near", "Shape/Hips/LegFar/ShinFar/Art": "shin_far",
 }
-## A foot's two ends on the ground from below the knee, in the piece's own pixels: the heel and the toe.
-## The heel lifts in a step and the foot turns about its toe, so each end is followed by itself.
+## A foot's two ends on the ground from below the knee, in the piece's own pixels: the heel and the
+## toe. The heel lifts in a step and the foot turns about its toe, so each end is followed by
+## itself.
 const FOOT_ENDS := [Vector2(-8.0, 0.0), Vector2(28.0, 0.0)]
 ## An end this near the ground line is planted, in px.
 const PLANTED := 0.6
@@ -56,8 +59,8 @@ func _walking() -> void:
 					planted[key] = at.x
 					plants += 1
 				worst = maxf(worst, absf(at.x - planted[key]))
-	_check(walked > 120 and speed_ok, "velocity() is the tuned %.0f px/s all through a walk (%d steps)"
-			% [tuned, walked])
+	_check(walked > 120 and speed_ok,
+			"velocity() is the tuned %.0f px/s all through a walk (%d steps)" % [tuned, walked])
 	_check(plants >= 8 and worst <= MOST_DRIFT, "a planted foot drifts %.2f px at most (%d plants)"
 			% [worst, plants])
 
@@ -155,7 +158,8 @@ func _in_step() -> void:
 	var starts := {}
 	for brute: Enemy in brutes:
 		starts[hash(brute.get_instance_id()) % 997] = true
-	_check(pairs > 100 and starts.size() == brutes.size(), "each waiting brute starts at its own point")
+	_check(pairs > 100 and starts.size() == brutes.size(),
+			"each waiting brute starts at its own point")
 
 
 func _run_over() -> void:

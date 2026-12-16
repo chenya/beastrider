@@ -1,9 +1,10 @@
 extends "res://tools/checks/brute_check.gd"
 ## The telegraph's glow on the brute's striking arm and club: up to full by the tuned share of the
-## wind-up, held, and gone on the first step the blow can land, also once the wind-up's time is changed
-## and reloaded; gone at once when knocked down or killed, and when the hero falls; held through both
-## freezes; each brute shows its own. A blow does not break a brute's wind-up off, so that is in
-## [code]brute_flash.gd[/code], and what the shared glow values do is in [code]grunt_glow.gd[/code].
+## wind-up, held, and gone on the first step the blow can land, also once the wind-up's time is
+## changed and reloaded; gone at once when knocked down or killed, and when the hero falls; held
+## through both freezes; each brute shows its own. A blow does not break a brute's wind-up off, so
+## that is in [code]brute_flash.gd[/code], and what the shared glow values do is in
+## [code]grunt_glow.gd[/code].
 ## Changes the tuning file and puts it back.
 ## Usage: `godot --path godot --fixed-fps 60 --disable-vsync -s res://tools/checks/brute_glow.gd`.
 

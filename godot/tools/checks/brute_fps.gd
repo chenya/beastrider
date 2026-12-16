@@ -1,9 +1,10 @@
 extends "res://tools/checks/brute_check.gd"
 ## The frame rate in the largest mixed wave: six grunts and four brutes, all painted, two heroes, a
-## beast, and a spell cast every five seconds, with the debug overlay open, for one minute. The enemies
-## are given health enough to live through it all. Reports the frames in each second and the slowest
-## frame. Run it in a window that stays in view, with V-Sync on and nothing else on the command line:
-## `godot --path godot -s res://tools/checks/brute_fps.gd`. Changes the tuning file and puts it back.
+## beast, and a spell cast every five seconds, with the debug overlay open, for one minute. The
+## enemies are given health enough to live through it all. Reports the frames in each second and
+## the slowest frame. Run it in a window that stays in view, with V-Sync on and nothing else on the
+## command line: `godot --path godot -s res://tools/checks/brute_fps.gd`. Changes the tuning file
+## and puts it back.
 
 const GRUNTS := 6
 const BRUTES := 4
@@ -57,8 +58,8 @@ func _run() -> void:
 				Input.action_release("p1_magic")
 	Input.action_release("p1_magic")
 	print("  frames per second: ", per_second)
-	print("  slowest frame %.1f ms, %d casts, never fewer than %d enemies, %d beasts" % [slowest, casts,
-			fewest, get_nodes_in_group("beasts").size()])
+	print("  slowest frame %.1f ms, %d casts, never fewer than %d enemies, %d beasts" % [
+			slowest, casts, fewest, get_nodes_in_group("beasts").size()])
 	_check(fewest == GRUNTS + BRUTES, "six grunts and four brutes all the way through")
 	# A second's count can miss one frame that fell just past its end.
 	_check(per_second.min() >= WANTED - 1, "%d frames or more in every second (%d)"

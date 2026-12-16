@@ -1,6 +1,7 @@
 extends "res://tools/checks/grunt_clips.gd"
-## The brute's painted sizes at rest, measured on the placed pieces' own pixels, and every brute clip at
-## its widest pose, drawn larger than in the game facing right and left, one image per clip.
+## The brute's painted sizes at rest, measured on the placed pieces' own pixels, and every brute
+## clip at its widest pose, drawn larger than in the game facing right and left, one image per
+## clip.
 ## Usage: `godot --path godot -s res://tools/checks/brute_clips.gd -- out=<folder>`.
 
 const BRUTE := "res://world/brute.tscn"

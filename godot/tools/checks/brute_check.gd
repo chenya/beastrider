@@ -1,8 +1,8 @@
 extends "res://tools/checks/grunt_check.gd"
 ## What the brute checks share, on top of what the grunt's do: a brute to fight, the brute's own
-## glowing pieces, and a blow from behind, which its swing cannot answer. Not run by itself; a check
-## extends it and overrides [method _run]. The names are its own, as a parent's constants cannot be
-## replaced.
+## glowing pieces, and a blow from behind, which its swing cannot answer. Not run by itself; a
+## check extends it and overrides [method _run]. The names are its own, as a parent's constants
+## cannot be replaced.
 
 const BRUTE_SCENE := "res://world/brute.tscn"
 const BRUTE_GLOWING := [
@@ -26,7 +26,8 @@ func _glows_shown(brute: Enemy) -> int:
 	return count
 
 
-## Puts the hero behind [param brute], facing it, and presses attack; the blow lands some steps later.
+## Puts the hero behind [param brute], facing it, and presses attack; the blow lands some steps
+## later.
 func _swing_from_behind(brute: Enemy) -> void:
 	var side := -brute.facing_x()
 	var at := brute.position + Vector2(60.0 * side, 0.0)
