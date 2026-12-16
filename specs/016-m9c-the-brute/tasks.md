@@ -206,7 +206,7 @@ and die, and the fight matches M9b (quickstart 2, 3, 4, 6).
   camera shake and drop colours. The brute's pictures differ, as intended.
 - [X] T030 [P] [US4] Write `godot/tools/checks/brute_fps.gd`: six grunts and four brutes, two heroes, the beast and a
   cast every five seconds, with the F1 overlay open, for one minute.
-- [ ] T031 [US4] (owner) Run T030 on the UHD 630 with V-Sync on, in a visible window: 60 fps. Record it in
+- [X] T031 [US4] (owner) Run T030 on the UHD 630 with V-Sync on, in a visible window: 60 fps. Record it in
   `specs/016-m9c-the-brute/research.md`.
 
 **Checkpoint**: The Warlord's milestone can rely on the shared parts.

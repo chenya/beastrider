@@ -308,3 +308,14 @@ screen edges: "yes, I saw every brute hit coming". The pose, the paint and the s
 - "How the brute was made" is in `docs/art-bible.md`, and in the live art bible with the owner's yes.
 - Quality Gate: `cargo fmt --check`, `cargo build` and `cargo clippy --all-targets -- -D warnings` without a warning,
   302 Rust tests pass, and none of the 68 GDScript files has an error or a warning in the language server.
+
+### The frame rate (T031), 2026-12-16
+
+Run by the agent at the owner's request, on the UHD 630 at 1280x720 with V-Sync on, on a 59.88 Hz screen, with a
+browser and an editor still open.
+
+- `brute_fps.gd` passes: 59 to 61 frames in every one of the 60 seconds, 12 casts, all ten enemies, two heroes and
+  the beast throughout. The slowest single frame took 35.7 ms. The window was kept in front with `--always-on-top`.
+- A run just before it does not count: 1 to 2 frames a second for its first 28 seconds, as for a hidden window, then
+  59 to 61, then about 145 for the last 8 seconds, so V-Sync was not holding it to the screen. The cause of either
+  was not looked into.
