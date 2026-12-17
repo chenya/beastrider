@@ -17,13 +17,18 @@ const BEAST_SHAPE := ^"Body/Shape"
 @onready var _animator: EnemyAnimator = $EnemyAnimator
 
 
+func _ready() -> void:
+	super._ready()
+	_animator.source = EnemyAnimSource.new(_enemy, _animator.config)
+
+
 func _process(delta: float) -> void:
 	super._process(delta)
 	position.y += _saddle_bob()
 
 
 func _pose(delta: float) -> void:
-	_animator.pose(_enemy, delta)
+	_animator.pose(delta)
 
 
 func _rim_width() -> float:
