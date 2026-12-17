@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyVisualConfig" format=3]
+
+[ext_resource type="Script" path="res://world/enemy_visual_config.gd" id="1_f4njr"]
+
+[resource]
+script = ExtResource("1_f4njr")
+clips = Dictionary[StringName, StringName]({
+&"align": &"align",
+&"back_off": &"back_off",
+&"charge_stagger": &"charge_stagger",
+&"charge_wind_up": &"charge_wind_up",
+&"dying": &"dying",
+&"hit_stun": &"recoil",
+&"idle": &"idle",
+&"phase_shift": &"phase_shift",
+&"recovery": &"cleave_recovery",
+&"run": &"run",
+&"strike": &"cleave_strike",
+&"summon": &"summon",
+&"waiting": &"shuffle",
+&"walk": &"walk",
+&"wind_up": &"cleave_wind_up"
+})
+walk_reference_speed = 109.9
+run_reference_speed = 900.0
+walk_min_speed = 60.0
+glow_pieces = Array[NodePath]([NodePath("Shape/Hips/Torso/ArmFar"), NodePath("Shape/Hips/Torso/ArmFar/ForearmFar"), NodePath("Shape/Hips/Torso/ArmNear"), NodePath("Shape/Hips/Torso/ArmNear/ForearmNear"), NodePath("Shape/Hips/Torso/ArmNear/ForearmNear/Polearm")])

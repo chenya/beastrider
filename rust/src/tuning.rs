@@ -1712,8 +1712,6 @@ look_section! {
         telegraph_glow_color,
         /// The torches' light.
         torch_color,
-        /// The boss's rim in phase two, burning brighter.
-        boss_phase_two_rim_color,
     }
     numbers {
         /// The glow's centre across the screen, from 0 (left) to 1 (right).
@@ -1748,8 +1746,6 @@ look_section! {
         potion_glow_alpha: fraction,
         /// The potions' halo size relative to the flask; at least 1.
         potion_glow_scale: at_least_one,
-        /// How far the boss leans at the height of a warning, in degrees, from 0 to 45.
-        boss_lean_degrees: lean_angle,
         /// How much stronger the vignette is while the boss is alive, from 0 to 1.
         boss_dim: fraction,
         /// How opaque a fallen hero is while it lies waiting for the revive; above 0, at most 1.
@@ -2893,17 +2889,6 @@ fn positive_fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningEr
     )
 }
 
-/// Accepts a finite angle from 0 to 45 degrees, naming `section.key` otherwise.
-fn lean_angle(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
-    checked(
-        raw,
-        section,
-        key,
-        "must be a finite number from 0 to 45",
-        |v| (0.0..=45.0).contains(&v),
-    )
-}
-
 /// Accepts a finite value `>= 1`, naming `section.key` otherwise.
 fn at_least_one(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     checked(raw, section, key, "must be a finite number >= 1", |v| {
@@ -3787,8 +3772,6 @@ mod tests {
             vignette_softness: 0.4,
             potion_glow_alpha: 0.4,
             potion_glow_scale: 2.0,
-            boss_phase_two_rim_color: colour("#ff8040"),
-            boss_lean_degrees: 10.0,
             boss_dim: 0.2,
             fallen_hero_alpha: 0.4,
             hero_world_rim: None,
@@ -4533,9 +4516,6 @@ mod tests {
                 r.look.telegraph_glow_color = v
             }),
             ("look.torch_color", |r, v| r.look.torch_color = v),
-            ("look.boss_phase_two_rim_color", |r, v| {
-                r.look.boss_phase_two_rim_color = v
-            }),
         ]
     }
 
@@ -4868,7 +4848,6 @@ mod tests {
             Some(EncounterContent::Boss)
         );
         let look = checked.values.look();
-        assert_eq!(look.boss_lean_degrees(), 10.0);
         assert_eq!(look.boss_dim(), 0.2);
     }
 
@@ -5049,14 +5028,6 @@ mod tests {
 
     #[test]
     fn validate_boss_look_keys() {
-        for (bad, path) in [
-            (46.0, "look.boss_lean_degrees"),
-            (-1.0, "look.boss_lean_degrees"),
-        ] {
-            let mut wrong = raw();
-            wrong.look.boss_lean_degrees = bad;
-            assert_eq!(rejected(wrong).field(), path, "{bad}");
-        }
         let mut wrong = raw();
         wrong.look.boss_dim = 1.1;
         assert_eq!(rejected(wrong).field(), "look.boss_dim");

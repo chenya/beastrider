@@ -1,45 +1,52 @@
 extends Silhouette
-## The Ash Warlord's body: a large silhouette with an ember rim that flares while it warns of an
-## attack, leaning toward the way it faces as the warning builds; in phase two its rim burns in a
-## brighter colour; when it falls it sinks and fades.
+## The Ash Warlord's body, painted (M9d): the painting carries its own light, so there is no
+## silhouette, no flaring rim and no lean. It is posed every physics step by its [EnemyAnimator],
+## mirrored to the way the boss faces, and flashed through its [PaintedLook]. When the boss falls it
+## kneels first and then fades, ending exactly with the rules' death time.
 ##
 ## Attached to the boss's [code]Body[/code], never to the boss itself (a script there would replace
-## the Rust class's own [code]ready[/code]). Presentation only: each frame it reads
-## [method Boss.telegraph], [method Boss.phase], [method Boss.facing_x] and
-## [method Boss.dying_progress], and the lean and colours from the [code]Tuning[/code] autoload.
+## the Rust class's own [code]ready[/code]). A world-space rim, [code]look.enemy_world_rim[/code]
+## pixels wide and hidden at its default of 0, is the same fallback as the other painted enemies'.
+## Presentation only.
 
-## How far the body sinks into the ground as it falls, in pixels: a presentation length, like
-## M5b's fall.
-const SINK_DISTANCE := 60.0
+## The share of the death after which the fade begins, so the kneeling is seen first.
+const FADE_FROM := 0.5
 
 var _boss: Boss
-var _shape: Node2D
+
+@onready var _look: PaintedLook = $Look
+@onready var _animator: EnemyAnimator = $EnemyAnimator
 
 
 func _ready() -> void:
 	super._ready()
 	_boss = get_parent() as Boss
-	_shape = get_node(SHAPE_NODE) as Node2D
+	_animator.source = BossAnimSource.new(_boss, _animator.config)
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	# The lean: the whole shape tilts forward about the feet. The body is already mirrored to the
-	# way it faces, so a positive turn leans forward either way.
-	_shape.rotation_degrees = _boss.telegraph() * Tuning.boss_lean_degrees()
-	var fall := _boss.dying_progress()
-	position.y = SINK_DISTANCE * fall
-	_boss.modulate.a = 1.0 - fall
+	_boss.modulate.a = 1.0 - clampf(inverse_lerp(FADE_FROM, 1.0, _boss.dying_progress()), 0.0, 1.0)
 
 
+func _pose(delta: float) -> void:
+	_animator.pose(delta)
+
+
+func _rim_width() -> float:
+	return Tuning.enemy_world_rim()
+
+
+## The warning is the pose and the glow on the arms and the polearm, not the rim.
 func _rim_flared() -> bool:
-	return _boss.telegraph() > 0.0
+	return false
 
 
 func _extra_scale() -> Vector2:
-	# Drawn facing right; mirrored to face left.
+	# Painted facing right; mirrored to face left.
 	return Vector2(_boss.facing_x(), 1.0)
 
 
-func _rim_color() -> Color:
-	return Tuning.boss_phase_two_rim_color() if _boss.phase() == 2 else Tuning.enemy_rim_color()
+func _set_flash(amount: float) -> void:
+	_look.set_flash(amount)
+	_animator.set_glow_hidden(amount > 0.0)

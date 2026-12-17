@@ -167,8 +167,6 @@
     "vignette_softness": 0.45,
     "potion_glow_alpha": 0.45,
     "potion_glow_scale": 2.2,
-    "boss_phase_two_rim_color": "#ff7a3c",
-    "boss_lean_degrees": 8,
     "boss_dim": 0.15,
     "fallen_hero_alpha": 0.4,
     "hero_world_rim": 0,
