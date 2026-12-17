@@ -318,7 +318,7 @@ The beast is the game's namesake: a hunched, two-legged reptilian mount that a g
 | Colours | Dusky olive-grey hide, darker along the back, a dull bone belly, bone spines, dark leather. Accent: pale bone on the spines and claws, and nothing bright. No ember orange or red on the tail, where the ember glow has to show; no blue, which is player 2's; no yellow eye glints, which are the grunt's; no crimson, which is the Warlord's. |
 | Light | Same as everyone: warm dusk light from the upper right, deep shadow on the left. |
 
-**Pieces.** Twelve, as a first plan: head with jaw and rein, neck, torso with saddle and girth, near forelimb, far forelimb, near thigh, near shin, near foot, far thigh, far shin, far foot, and the tail in two pieces, base and tip, so it can curl as it whips. The feet are their own pieces, unlike the Warlord's armoured ones: a bird-like leg steps on its toes, and the foot has to stay flat on the ground while the shin turns. The tail pieces will glow in the sweep's wind-up, so they stay on their own layers, apart from the body.
+**Pieces.** Thirteen: head with jaw and rein, neck, torso with saddle and girth, near forelimb, far forelimb, near thigh, near shin, near foot, far thigh, far shin, far foot, and the tail in three pieces, base, middle and tip, so it curves as it whips. The feet are their own pieces, unlike the Warlord's armoured ones: a bird-like leg steps on its toes, and the foot has to stay flat on the ground while the shin turns. The tail pieces will glow in the sweep's wind-up, so they stay on their own layers, apart from the body.
 
 **Sizes.** All at in-game scale, from the tuning data, which doesn't change. The beast can't be hit, but its box is how wide it is for mounting and for the edges of the screen:
 
