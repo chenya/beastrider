@@ -157,8 +157,9 @@ leg is posed astride the flank in those two clips.
 
 - For the grunt, `build_grunt_clips.gd` writes the new track and pose, and is run again. Every other clip's
   keys stay as they were apart from the added `visible` track, which is checked by comparing the clip files.
-- For the hero, whose clips live in `hero.tscn` and whose rig map cannot be run again, a one-off tool,
-  `godot/tools/hero_ride_legs.gd`, adds the track and the ride poses.
+- For the hero, whose clips live in `hero.tscn` and whose rig map cannot be run again, a small tool,
+  `godot/tools/hero_ride_legs.gd`, adds the track and the ride poses. It replaces what it added before, so it
+  is safe to run again when the near leg's pose is adjusted.
 
 **Rationale**: An animation does not reset a property it does not key, so a leg hidden only in `ride` could
 stay hidden after the rider is thrown. Keying every clip makes the state certain.

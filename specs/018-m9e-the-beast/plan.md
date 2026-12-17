@@ -100,7 +100,7 @@ godot/
 ├── tools/
 │   ├── build_beast_clips.gd         # New: the grunt builder's structure, three-segment legs
 │   ├── build_grunt_clips.gd         # Far leg hidden and near leg astride in ride, ride_sweep
-│   ├── hero_ride_legs.gd            # New, run once: the same for the hero's clips
+│   ├── hero_ride_legs.gd            # New, safe to run again: the same for the hero's clips
 │   ├── rigs/beast.json              # New, with the seat point
 │   └── checks/                      # New: beast_check, _clips, _motion, _states, _glow, _seat,
 │                                    #      _record, _fps (.gd)
@@ -137,7 +137,7 @@ No principle is violated. These choices add code, or change a shared part or ano
 | --- | --- | --- |
 | **Shared**: `rider_seat.gd`, called from `hero_body.gd` and `painted_enemy_body.gd` | Riders must sit on a painted seat that bobs, lunges and turns, and the hero and the grunt have different bodies | Offsetting the rider's `Body`: it breaks `grunt_rider.gd`'s 1 px rule, which must pass unedited. A constant saddle offset: it misses the torso's turn into the sweep and would be a tuning change |
 | **Other characters**: the hero's and grunt's `ride` and `ride_sweep` hide the far leg and pose the near one, with a `visible` key added to every clip | The rider is drawn in front of the beast, so its far leg would cross the flank (FR-012) | Keying only the riding clips: an animation does not reset what it does not key, so the leg could stay hidden after a throw |
-| `build_grunt_clips.gd` edited and run again; one-off `hero_ride_legs.gd` | The grunt's clips come from its builder; the hero's rig map cannot be run again | Editing `grunt_clips.tres` by hand: the builder would undo it next time |
+| `build_grunt_clips.gd` edited and run again; `hero_ride_legs.gd`, safe to run again | The grunt's clips come from its builder; the hero's rig map cannot be run again | Editing `grunt_clips.tres` by hand: the builder would undo it next time |
 | Rust: `Hero.ridden_beast()` | The hero's drawing must find the seat of the beast it rides | Searching the `beasts` group for the hero's rider index: slower and duplicates what the hero already knows |
 | `Shape/Bob` marker scaled by `bob_amount` | Keeps the tuned bob and F5, and the `Body/Shape` bob that riders and `grunt_rider.gd` follow | Keying `Shape` directly: `bob_amount` would no longer do anything |
 | A thrown rider's beast cuts to idle (spec edge case updated) | Leaving a scrubbed clip cuts in the shared core, and the throw always lands under a freeze | Blending in the core: changes every enemy's recovery, which must stay as in M9d |

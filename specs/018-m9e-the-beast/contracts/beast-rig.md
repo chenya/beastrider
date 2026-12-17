@@ -57,6 +57,8 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
 
 ## Clips (`godot/world/beast_clips.tres`, built by `godot/tools/build_beast_clips.gd`)
 
+- The builder takes the standing hip height from `Shape/Hips` in `beast.tscn` as placed, so every planted
+  foot's sole sits on the bottom of the box in every clip.
 - These are the seven clips in the data model. Every clip keys the same tracks: `Shape/Bob:position:y`,
   `Hips` position and rotation, and every pivot's rotation.
 - Scrubbed clips carry no timing: one key spacing across the clip, with the rules' progress choosing the
@@ -69,6 +71,6 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
 ## Promises to the checks
 
 - The beast's `Body/Shape` y is the bob: it moves by more than 1 px while walking (`grunt_rider.gd`).
-- At rest both feet's soles are on the bottom of the box within 1 px, and the beast meets the sizes in the
-  data model.
+- Both soles are on the bottom of the box within 1 px in `beast_stand`, and so is each planted sole in
+  `beast_walk` and `beast_run`; in `beast_stand` the beast meets the sizes in the data model.
 - At the `strike` clip's widest point, `TailEnd` is 230 to 260 px from the body's centre at today's tuning.

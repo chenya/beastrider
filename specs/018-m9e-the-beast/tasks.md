@@ -86,7 +86,7 @@ looks the same after this phase, apart from a rider's far leg on the silhouette 
 - [ ] T009 [P] In `godot/tools/build_grunt_clips.gd`, add a `Shape/Hips/LegFar:visible` track to every clip: false
   in `ride` and `ride_sweep`, true everywhere else. Run the builder. Compare `godot/world/grunt_clips.tres` with
   T003's copy: only the new track differs.
-- [ ] T010 [P] Write `godot/tools/hero_ride_legs.gd`, a headless tool run once, which adds a
+- [ ] T010 [P] Write `godot/tools/hero_ride_legs.gd`, a headless tool that is safe to run again, which adds a
   `Shape/Hips/LegBack:visible` track to every clip in `godot/world/hero.tscn`: false in `ride` and `ride_sweep`,
   true everywhere else. It replaces that track if it is already there, so it can be run again, and saves nothing
   if a clip is missing. Run it. Compare `hero.tscn` with T003's copy: only
@@ -208,6 +208,8 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 - [ ] T026 [US1] Create `godot/tools/build_beast_clips.gd` with the structure of `build_grunt_clips.gd`, writing
   `godot/world/beast_clips.tres`. It needs:
   - a three-segment leg solver: thigh and shin reach the ankle, and the planted foot stays flat;
+  - the standing hip height read from `Shape/Hips` in `godot/world/beast.tscn` after T022, so every planted
+    foot's sole sits on y = 0 (the bottom of the box) in every clip;
   - gaits from cycle, stance, travel and lift;
   - every clip keying the same tracks, `Shape/Bob:position:y` included, as a share from 0 to −1;
   - a tail sway with a delay from base to tip.
@@ -248,8 +250,10 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   lone beast rider in the first encounter (tuning changed and put back), helpers to mount a hero, cross sides and
   read the clip and its position. Then write `godot/tools/checks/beast_clips.gd`:
   - every clip at its widest pose, both facings, has no gap at any joint;
-  - at rest: both feet's soles on the bottom of the box within 1 px; height 130 to 145 px; body without the tail
-    at least 133 px wide inside x −100..100; seat 66 to 74 px above the feet;
+  - feet on the ground within 1 px: both soles in `beast_stand`, and each planted sole at every planted moment of
+    `beast_walk` and `beast_run`;
+  - in `beast_stand`: height 130 to 145 px; body without the tail at least 133 px wide inside x −100..100; seat
+    66 to 74 px above the feet;
   - at the widest point of `beast_tail_sweep`, `TailEnd` is 230 to 260 px from the body's centre (FR-008, SC-006).
 - [ ] T031 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
   ground in a steady walk under a grunt and a steady run under a hero, including moving only up or down the lane
