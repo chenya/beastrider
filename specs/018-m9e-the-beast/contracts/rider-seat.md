@@ -42,12 +42,13 @@ already in place. The brute and the Warlord never ride, so for them the call onl
 
 | Rider | Far thigh | Built by |
 | --- | --- | --- |
-| Hero | `Shape/Hips/LegBack` | `godot/tools/hero_ride_legs.gd`, once, into `hero.tscn` |
+| Hero | `Shape/Hips/LegBack` | `godot/tools/hero_ride_legs.gd`, safe to run again, into `hero.tscn` |
 | Grunt | `Shape/Hips/LegFar` | `godot/tools/build_grunt_clips.gd` |
 
-- Every clip of the rider keys `<far thigh>:visible`: false in `ride` and `ride_sweep`, true in every other
-  clip. The far shin is its child and goes with it.
-- In `ride` and `ride_sweep` the near thigh and shin are posed astride the flank, with the foot hanging below
+- Every clip of the rider keys `<far thigh>:visible`: false in the riding clips (the grunt's `ride` and
+  `ride_sweep`, the hero's `ride` and `lean`), true in every other clip. The far shin is its child and goes
+  with it.
+- In the riding clips the near thigh and shin are posed astride the flank, with the foot hanging below
   the saddle. Lean and timing are unchanged.
 - No other key of any other clip changes. The check is a comparison of the clip files before and after,
   apart from the new track.

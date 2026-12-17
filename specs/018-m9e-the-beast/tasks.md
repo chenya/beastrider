@@ -43,19 +43,19 @@ record it first in Complexity Tracking there, then run every earlier character's
 
 **Purpose**: M9d's behaviour on record before anything changes.
 
-- [ ] T001 Run `git fetch` and confirm that `git diff --stat origin/main -- rust godot` is empty. Run
+- [X] T001 Run `git fetch` and confirm that `git diff --stat origin/main -- rust godot` is empty. Run
   `fight_trace.gd`, `hero_trace.gd`, `arena_boxes.gd`, `beast_boxes.gd`, `grunt_clips.gd`, `hero_clips.gd`,
   `grunt_rider.gd -- out=<folder>` and `other_looks.gd -- out=<folder>` from `godot/tools/checks/`. Save their
   output and pictures as the M9d baseline in `specs/018-m9e-the-beast/screenshots/baseline/`, which git ignores.
   Run `fight_trace.gd` twice and note in `specs/018-m9e-the-beast/research.md` which beast and rider lines repeat
   exactly, so only those are compared later.
-- [ ] T002 Write a small script in `specs/018-m9e-the-beast/screenshots/baseline/`, never committed, that prints a
+- [X] T002 Write a small script in `specs/018-m9e-the-beast/screenshots/baseline/`, never committed, that prints a
   riding hero's and a riding grunt's `hurtbox()` relative to the beast's position, and the tail sweep's attack box
   during the active part, under each rider and facing each way. It also saves a picture of each with the F2 boxes
   on. Save its output with the baseline (FR-016, SC-008).
-- [ ] T003 Copy `godot/world/grunt_clips.tres` and `godot/world/hero.tscn` into the baseline folder, for the clip
+- [X] T003 Copy `godot/world/grunt_clips.tres` and `godot/world/hero.tscn` into the baseline folder, for the clip
   comparisons in T009, T010 and T027.
-- [ ] T004 Run every other check in `godot/tools/checks/` unedited, except those that only save pictures,
+- [X] T004 Run every other check in `godot/tools/checks/` unedited, except those that only save pictures,
   recordings or the frame rate. Note each result in `specs/018-m9e-the-beast/research.md`, so a later failure is
   known to be new.
 
@@ -70,28 +70,28 @@ looks the same after this phase, apart from a rider's far leg on the silhouette 
 
 **⚠️ CRITICAL**: T011 must pass before anything else is built on the seating.
 
-- [ ] T005 In `rust/src/hero.rs`, add the documented `#[func] ridden_beast() -> Option<Gd<Beast>>` from
+- [X] T005 In `rust/src/hero.rs`, add the documented `#[func] ridden_beast() -> Option<Gd<Beast>>` from
   [rider-seat.md](contracts/rider-seat.md): "the beast it rides, so its drawing can sit on the saddle (M9e); null on
   foot", through the existing `mount` field and `beast_by_id`, with no other effect. Run `cargo fmt --check`,
   `cargo clippy --all-targets -- -D warnings` and `cargo test`.
-- [ ] T006 [P] Create `godot/world/rider_seat.gd` (`class_name RiderSeat`, static, presentation only) with
+- [X] T006 [P] Create `godot/world/rider_seat.gd` (`class_name RiderSeat`, static, presentation only) with
   `place(body, shape, hips, beast)` as in [rider-seat.md](contracts/rider-seat.md). When ridden, set
   `shape.position = body.global_transform.affine_inverse() * seat.global_position − hips.position`, with `seat`
   from `beast.get_node_or_null(^"%Seat")`. With no seat, or on foot, set `shape.position = Vector2.ZERO`.
-- [ ] T007 In `godot/world/hero_body.gd`, call `RiderSeat.place(self, $Shape, $Shape/Hips, _hero.ridden_beast())`
+- [X] T007 In `godot/world/hero_body.gd`, call `RiderSeat.place(self, $Shape, $Shape/Hips, _hero.ridden_beast())`
   in `_process` after the lift. Give the body a `process_priority` above the beast body's. Change nothing else.
-- [ ] T008 In `godot/world/painted_enemy_body.gd`, call `RiderSeat.place(self, $Shape, $Shape/Hips,
+- [X] T008 In `godot/world/painted_enemy_body.gd`, call `RiderSeat.place(self, $Shape, $Shape/Hips,
   _enemy.ridden_beast())` in `_process` after the lift and bob. Give the body a `process_priority` above the beast
   body's. Change nothing else; the brute and the Warlord never ride, so for them `Shape` stays at zero.
-- [ ] T009 [P] In `godot/tools/build_grunt_clips.gd`, add a `Shape/Hips/LegFar:visible` track to every clip: false
+- [X] T009 [P] In `godot/tools/build_grunt_clips.gd`, add a `Shape/Hips/LegFar:visible` track to every clip: false
   in `ride` and `ride_sweep`, true everywhere else. Run the builder. Compare `godot/world/grunt_clips.tres` with
   T003's copy: only the new track differs.
-- [ ] T010 [P] Write `godot/tools/hero_ride_legs.gd`, a headless tool that is safe to run again, which adds a
+- [X] T010 [P] Write `godot/tools/hero_ride_legs.gd`, a headless tool that is safe to run again, which adds a
   `Shape/Hips/LegBack:visible` track to every clip in `godot/world/hero.tscn`: false in `ride` and `ride_sweep`,
   true everywhere else. It replaces that track if it is already there, so it can be run again, and saves nothing
   if a clip is missing. Run it. Compare `hero.tscn` with T003's copy: only
   the new track differs.
-- [ ] T011 Prove the seating does no harm.
+- [X] T011 Prove the seating does no harm.
   - Every check from T004 passes unedited, `grunt_rider.gd` included.
   - `fight_trace.gd`, `hero_trace.gd`, `arena_boxes.gd` and `beast_boxes.gd` equal the baseline.
   - The language server reports no GDScript warnings.

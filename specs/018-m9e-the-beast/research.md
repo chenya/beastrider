@@ -229,3 +229,46 @@ output. Also save `other_looks` pictures and F2 screenshots of a riding hero's a
 the tail's attack box, for the comparison at the end.
 
 No open questions remain.
+
+## Implementation notes
+
+### Baseline (T001–T004), 2026-12-17
+
+- `git diff --stat origin/main -- rust godot` was empty before any change.
+- Saved in `screenshots/baseline/` (git-ignored): the output of `fight_trace`, `hero_trace`, `arena_boxes`,
+  `beast_boxes` (20 pass), `grunt_clips`, `hero_clips`, `grunt_rider` (7 pass, with pictures) and
+  `other_looks` (pictures); copies of `grunt_clips.tres` and `hero.tscn`.
+- `fight_trace.gd` run twice: all 4,189 lines identical, so the whole trace can be compared.
+- T002's script (`screenshots/baseline/rider_boxes.gd`), relative to the beast's feet, the same facing
+  either way:
+  - riding grunt's hurtbox (−26, −168, 52 × 100); riding hero's (−24, −164, 48 × 96);
+  - the tail sweep's attack box (−150, −90, 300 × 90) under either rider.
+- **The sweep reaches 150 px from the beast's centre, not 250.** Each half of the sweep starts at the
+  beast's feet with no body width (`Sweep::halves`, `half_width: 0.0`), so the box is centre ± `tail.reach`.
+  The brief, FR-008, SC-006, the data model, `beast-rig.md` and tasks T013 and T030 assumed half the body box
+  plus the reach (250). Raised with the owner before painting.
+- Every other check passed unedited, with M9d's counts: `beast_rides_in` 13, `beast_stolen` 21,
+  `beast_thrown_off` 23, `boss_fight` 26, `hero_rig` 3, `grunt_states` 25, `grunt_motion` 11, `grunt_glow`
+  17, `grunt_flash` 7, `grunt_crowd` 1, `brute_states` 30, `brute_motion` 11, `brute_glow` 11, `brute_flash`
+  8, `brute_crowd` 1, `brute_clips` 3, `warlord_motion` 13, `warlord_flash` 8, `warlord_glow` 13,
+  `warlord_seams` 14, `warlord_clips` 3.
+- `warlord_states` gave 19 of 20 once: "struck in the Summon … (0.95 s of 1.00)", on the edge of its 0.05 s
+  tolerance, with no code changed. Run again: 20 of 20 (0.98 s). An M9d check that is occasionally flaky; a
+  later single failure there is not new.
+
+### Rider seating (T005–T011), 2026-12-17
+
+- `Hero.ridden_beast()` added; `cargo fmt --check`, `clippy -D warnings` and 307 tests pass.
+- `RiderSeat` (`godot/world/rider_seat.gd`) and its calls in `hero_body.gd` and `painted_enemy_body.gd`; both
+  bodies take `process_priority = RiderSeat.AFTER_BEAST` (1). The silhouette beast has no `%Seat`, so
+  riders' `Shape` stays at zero until the painted beast exists.
+- Far leg: `build_grunt_clips.gd` keys `Shape/Hips/LegFar:visible` in all 13 clips (false in `ride`,
+  `ride_sweep`); `hero_ride_legs.gd` keys `Shape/Hips/LegBack:visible` in all 11 hero clips (false in `ride`
+  and `lean`, the hero's sweep clip). Both files differ from T003's copies by added lines only. Saving
+  `hero.tscn` renamed one sub-resource id (`ShaderMaterial_0kg0w`); the old id was put back.
+- The hidden leg's rim copy is not hidden (the silhouette copies transforms, not visibility). It shows only
+  if `hero_world_rim` or `enemy_world_rim` is turned above its default of 0; left as it is.
+- T011: all 30 checks from T001 and T004 pass with the same counts (`warlord_states` 20 of 20).
+  `fight_trace`, `hero_trace`, `beast_boxes`, `grunt_clips` and `hero_clips` equal the baseline;
+  `arena_boxes` differs only in the brute's attack box being mirrored, which depends on its facing when
+  sampled, as in M9d. The language server reports no diagnostics in 85 scripts.

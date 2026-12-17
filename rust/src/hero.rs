@@ -789,6 +789,12 @@ impl Hero {
         self.mount.is_some()
     }
 
+    /// The beast it rides, so its drawing can sit on the saddle (M9e); null on foot.
+    #[func]
+    pub fn ridden_beast(&self) -> Option<Gd<beast::Beast>> {
+        self.mount.and_then(beast_by_id)
+    }
+
     /// How far the hero's drawing is lifted: `beast.saddle_height` while riding, else 0.
     #[func]
     pub fn mount_lift(&self) -> f32 {
