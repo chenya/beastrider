@@ -52,7 +52,8 @@ godot --headless --path godot -s res://tools/build_warlord_clips.gd [-- <other o
 
 - Writes `res://world/warlord_clips.tres`, or the path given. Prints the number of clips,
   `walk_reference_speed` and `run_reference_speed`, which must equal the config's.
-- A pose names the far hand's place along the haft; the builder solves the far arm for it at every key.
+- A pose names the near fist's place and the far hand's place along the haft. The builder solves the near arm at
+  the key poses and blends it by its turns, and solves the far arm at every key.
 - It reports any foot more than 0.1 px, and any far hand more than 3 px, out of reach. The finished clips
   report none.
 - The saved library is generated: change the poses, not the file.

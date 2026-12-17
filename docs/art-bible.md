@@ -292,3 +292,15 @@ Pass 2 (after I approve):
 
 Do not touch any other file in the repository.
 ```
+
+## How the Ash Warlord was made (M9d)
+
+The [brief](#the-ash-warlord-m9d) was followed, and the owner approved the painting and then the first three moves without corrections. What to carry into the beast:
+
+- **Three moves before the other twelve.** The walk, the Cleave's draw-back and the Charge's warning were shown in the real fight before anything else was animated. Nothing had to be repainted, but a change then would have cost three clips and not fifteen.
+- **The animator is shared by asking, not by copying.** `godot/world/enemy_animator.gd` plays clips and lights the glow; a small source script for each class tells it what the fighter is doing (`enemy_anim_source.gd`, `boss_anim_source.gd`). A new class needs a source of its own and no change to the animator.
+- **Two hands on one weapon: place the fists and work the arms out.** A pose names the near fist's place, the polearm's turn and where the far hand grips. `godot/tools/build_warlord_clips.gd` solves both arms, so the far hand is on the haft at every key.
+- **Armoured feet do not bend.** Foot and shin are one piece, so a foot whose shin tilts has to rise onto its toe. The clip script does that for every pose.
+- **A cloak needs its own lean.** It hangs behind the legs from the shoulders, so when the body leans forward it drifts in front of them unless it is turned back, and it goes through the ground when the figure kneels. The sway from walking is a separate script on the cloak's picture, on top of the clips.
+- **A second glow stays apart by place as well as colour.** The crimson is only on the crown, chest and kilt, the ember only on the arms and the polearm, and the crimson never moves while the ember comes and goes.
+- **Check the attack poses filled black, side by side.** Drawn back, level, raised and low are four shapes; the phase shift first passed through a level polearm, which looked like a Charge, and was changed.

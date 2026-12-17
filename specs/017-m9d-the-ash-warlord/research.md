@@ -246,3 +246,105 @@ the armour. Better found in the size report than after export.
 
 **Rationale**: It worked for M9c. Checks run in a window, one at a time, because some change the tuning file
 and put it back.
+
+## Results: the M9c baseline (T001 to T003, 2026-12-16)
+
+`rust/` and `godot/` equalled `origin/main`. Every run used the windowed game with `--fixed-fps 60
+--disable-vsync`, before any code changed. Output and pictures are in `screenshots/baseline/main/`, which git
+ignores.
+
+| Check | Result |
+| --- | --- |
+| `beast_boxes`, `beast_rides_in`, `beast_stolen`, `beast_thrown_off` | 20, 13, 21 and 23 pass |
+| `boss_fight` | 26 pass |
+| `hero_rig` | 3 pass |
+| `grunt_flash`, `_glow`, `_motion`, `_rider`, `_states` | 7, 17, 11, 7 and 25 pass |
+| `brute_flash`, `_glow`, `_motion`, `_states` | 8, 11, 11 and 30 pass |
+| `fight_trace` (four runs), `hero_trace`, `arena_boxes`, `grunt_clips`, `other_looks` | Output saved |
+
+Not run: `hero_clips`, `brute_clips` and the crowd scripts, which only save pictures or recordings. The three
+`_fps` checks were run only after the split (T011); M9c's own results are in its research.
+
+- **Trace lines**: every `TRACE` line is equal in all four runs. The boss has no `TRACE` lines, because its pauses
+  are random.
+- **Boss lines that repeat**: in three of the four runs, the same five. Hurtbox 110 x 230, 55 px either side of the
+  feet; attack box 150 x 120 from 55 px in front (Cleave); attack box 110 x 230 (Charge); damage 30 and 35. One run
+  recorded no boss facts at all, not even the hurtbox, so the boss never appeared in it. The cause was not found.
+  A trace without boss lines must be run again, not read as a difference.
+- **Boss boxes by state** (T002): the same boxes facing each way, mirrored, while it stands, Cleaves, Charges and
+  is stunned.
+- **`other_looks`** stopped at the Warlord's death in its first run, until the time limit, and finished when run
+  again with `--always-on-top`. The cause was not confirmed; a covered window, which draws no frames, would do it.
+
+## Results: the split animator (T011, 2026-12-16)
+
+- Every `grunt_*` and `brute_*` check, `hero_rig`, `boss_fight` and the three beast checks pass unedited, with the
+  same counts as the baseline.
+- `fight_trace`: every `TRACE` and `SUMMARY` line equals the baseline. `grunt_clips`: no picture differs.
+- `arena_boxes`: two attack boxes are mirrored in some runs, with the old animator as well (three runs, three
+  files). A run with the new one gives the baseline's file byte for byte.
+- `other_looks`: the beast and the dummy match apart from the torches. The brute's walking, waiting and striking
+  pictures differed, because each loop starts at a point taken from the fighter's id and the ids moved. With that
+  point pinned to 0 in scratch copies of both versions, the walking picture is identical, and the others differ
+  only by torches and shake.
+- The language server reports nothing for any script. `cargo fmt --check` and `clippy` are clean; 306 tests pass.
+- Frame rate on the UHD 630: `grunt_fps` and `brute_fps` pass (59 in the slowest second); `arena_fps` 58 in its
+  slowest second, as in M9c.
+
+## Results: the painting (T012 to T014, 2026-12-16)
+
+In game px, on painted pixels. **Approved by the owner on 2026-12-16** (T015), with no corrections.
+
+| What | Measured | Limit |
+| --- | --- | --- |
+| Height to the crown's tip | 240.5 | 230 to 245 |
+| Body (head, and torso below y 134) | 76.8 wide, x -37.2 to 39.6 | at least 74, within 55 either side |
+| Arms, shoulder armour, cloak | x -60.9 to 50.8 | within 63 either side |
+| Shoulder armour's lower edge | 134 high | |
+| Near fist to polearm tip | 147.7 | at most 150 |
+| Upright polearm's tip | 270.5 high | above the crown |
+| Reach at full stretch, not leaning | 214.7 from the centre | 205 |
+| Levelled polearm past the hurtbox's front | 83.4 | at most 90 |
+
+The exported pieces, put back together, show the painting, with no gap at any joint turned 40 degrees both ways
+and the seams in place (T018). `warlord_layers.xcf` is 10 MB, which the Drive upload refuses, so it is stored there
+as `.xcf.xz` (T020).
+
+## Results: the first three moves (T021 to T023, 2026-12-16)
+
+The walk, the Cleave's draw-back and the Charge's wind-up were shown in the real boss fight, both ways and with the
+ember glow. **Approved by the owner on 2026-12-16**, with no corrections.
+
+One change from R6: a pose names the near **fist's place**, and the builder solves the near arm too. Typed turns could
+not keep the fist where the Charge's 90 px limit needs it. Between key poses the near arm is blended by its turns, so
+the fist still swings in an arc.
+
+## Results: the finished Warlord (T024 to T051, 2026-12-16)
+
+Still open, because they need the owner: T037, T042, T045, T049, T052 and T054, and T053 after them.
+
+| Check | Result |
+| --- | --- |
+| `warlord_states` | 20 pass. All fifteen modes in step with the rules, today and with changed times |
+| `warlord_motion` | 13 pass. A planted foot drifts 0.02 px |
+| `warlord_flash`, `_glow`, `_seams` | 8, 13 and 14 pass |
+| `warlord_clips` | 3 pass: 240.4 tall, body 76.5 wide, arms, armour and cloak x -60.0 to 50.5. No gap in any picture |
+| Cleave's blade | Reaches 203 px, the blow 205; widest while the blow can land, 4 of 4 |
+| Levelled polearm | 87.0 px past the hurtbox at most (limit 90), in the warning and the run |
+| `boss_fight`, `hero_rig`, the four beast checks | Same counts as the baseline |
+| `fight_trace`, `hero_trace`, Warlord boxes | Every compared line equals the baseline |
+| Every `grunt_*` and `brute_*` check | Same counts as the baseline; no `grunt_clips` picture differs |
+| `arena_boxes` | One attack box mirrored, as it also is in some runs of the old game |
+| `other_looks` | Only the Warlord's pictures differ in shape |
+| Rust | 307 tests pass; `fmt` and `clippy` clean |
+| Language server | Nothing reported for any of the 83 scripts |
+
+- **Attack poses filled black** (T029): drawn back, level, raised and low. The phase shift first rose through a level
+  polearm, which could pass for a Charge; it now starts low.
+- **Frame rate**: with V-Sync, 60 on average, and 58 in the slowest second in three of four runs, so
+  `warlord_fps` failed those three. Other programs were busy (a torrent client, a database, a virtual machine), and
+  `brute_fps`, which passed earlier, dropped to 58 the same way. Without V-Sync the same scene runs at 402 or more in
+  every second. T049 must be run with those programs closed.
+- **A check that found no boss**: the stage skips its first step during a hit freeze left over from the scene before,
+  so a check that skips to the boss at once finds nothing to skip to. `warlord_check.gd` waits it out. This may be why
+  one baseline run of `fight_trace` had no boss lines; that was not tested.
