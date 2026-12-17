@@ -1,0 +1,86 @@
+{
+  "scene": "res://world/beast.tscn",
+  "art": "res://art/beast",
+  "prefix": "beast",
+  "authored_height": 132.65,
+  "animator": "Clips",
+  "look_name": "Look",
+  "look_script": "res://world/painted_look.gd",
+  "masks": false,
+  "clips": "external",
+  "nodes": ["Shape/Hips"],
+  "stand_on": ["thigh_near", "shin_near"],
+  "seat": [343.0, 161.3],
+  "remove": [
+    "Shape/LegBack", "Shape/Torso", "Shape/Head", "Shape/Arm", "Shape/LegFront", "Shape/TailPivot"
+  ],
+  "draw_order": {
+    "Shape/Hips": ["LegFar", "Torso", "LegNear"],
+    "Shape/Hips/LegFar": ["ShinFar", "Art"],
+    "Shape/Hips/LegFar/ShinFar": ["FootFar", "Art"],
+    "Shape/Hips/LegNear": ["ShinNear", "Art"],
+    "Shape/Hips/LegNear/ShinNear": ["FootNear", "Art"],
+    "Shape/Hips/Torso": ["ForelimbFar", "TailBase", "Art", "Neck", "ForelimbNear"],
+    "Shape/Hips/Torso/Neck": ["Art", "Head"],
+    "Shape/Hips/Torso/TailBase": ["TailMid", "Art"],
+    "Shape/Hips/Torso/TailBase/TailMid": ["TailTip", "Art"]
+  },
+  "pieces": {
+    "torso": {
+      "pivot": "Shape/Hips/Torso", "parent": null, "create": true,
+      "rest_direction": [114.0, -88.0]
+    },
+    "neck": {
+      "pivot": "Shape/Hips/Torso/Neck", "parent": "torso", "create": true,
+      "rest_direction": [34.0, 14.0]
+    },
+    "head": {
+      "pivot": "Shape/Hips/Torso/Neck/Head", "parent": "neck", "create": true,
+      "rest_direction": [50.5, 0.4]
+    },
+    "forelimb_far": {
+      "pivot": "Shape/Hips/Torso/ForelimbFar", "parent": "torso", "create": true,
+      "rest_direction": [6.0, 36.0]
+    },
+    "forelimb_near": {
+      "pivot": "Shape/Hips/Torso/ForelimbNear", "parent": "torso", "create": true,
+      "rest_direction": [6.0, 36.0]
+    },
+    "tail_base": {
+      "pivot": "Shape/Hips/Torso/TailBase", "parent": "torso", "create": true,
+      "rest_direction": [-62.0, 18.0]
+    },
+    "tail_mid": {
+      "pivot": "Shape/Hips/Torso/TailBase/TailMid", "parent": "tail_base", "create": true,
+      "rest_direction": [-58.0, 20.0]
+    },
+    "tail_tip": {
+      "pivot": "Shape/Hips/Torso/TailBase/TailMid/TailTip", "parent": "tail_mid", "create": true,
+      "rest_direction": [-56.0, 16.0]
+    },
+    "thigh_far": {
+      "pivot": "Shape/Hips/LegFar", "parent": "torso", "create": true,
+      "rest_direction": [50.0, 36.0]
+    },
+    "shin_far": {
+      "pivot": "Shape/Hips/LegFar/ShinFar", "parent": "thigh_far", "create": true,
+      "rest_direction": [0.0, 48.0]
+    },
+    "foot_far": {
+      "pivot": "Shape/Hips/LegFar/ShinFar/FootFar", "parent": "shin_far", "create": true,
+      "rest_direction": [52.8, 18.0]
+    },
+    "thigh_near": {
+      "pivot": "Shape/Hips/LegNear", "parent": "torso", "create": true,
+      "rest_direction": [50.0, 36.0]
+    },
+    "shin_near": {
+      "pivot": "Shape/Hips/LegNear/ShinNear", "parent": "thigh_near", "create": true,
+      "rest_direction": [0.0, 48.0]
+    },
+    "foot_near": {
+      "pivot": "Shape/Hips/LegNear/ShinNear/FootNear", "parent": "shin_near", "create": true,
+      "rest_direction": [54.8, 18.0]
+    }
+  }
+}

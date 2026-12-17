@@ -105,13 +105,13 @@ looks the same after this phase, apart from a rider's far leg on the silhouette 
 
 ## Phase 3: User Story 4 - The beast is painted to the owner's approval (Priority: P1)
 
-**Goal**: Thirteen approved pieces in `godot/art/beast/`, stored and logged.
+**Goal**: Fourteen approved pieces in `godot/art/beast/`, stored and logged.
 
 **Independent Test**: The approval is dated before the first export; the reassembled preview has no gaps;
 `git ls-files '*.png' '*.xcf'` lists nothing new (quickstart 5.1). The story's second approval is T028, because
 it needs the rig.
 
-- [ ] T012 [US4] Do pass 1 in GIMP over MCP, following "The beast (M9e)" in `docs/art-bible.md`.
+- [X] T012 [US4] Do pass 1 in GIMP over MCP, following "The beast (M9e)" in `docs/art-bible.md`.
   - Open the pieces in `godot/art/hero/`, `grunt/`, `brute/` and `warlord/` as style references.
   - Paint a strict side view facing right, unridden and standing, at twice in-game size: 260 to 290 px to the
     top of the back or head.
@@ -120,7 +120,7 @@ it needs the rig.
     `foot_far`, `tail_base`, `tail_mid`, `tail_tip`.
   - "No ember orange or red on the tail; no blue; no yellow eye glints; no crimson."
   - Save as `art/source/beast_layers.xcf`. Export no piece.
-- [ ] T013 [US4] From `art/source/beast_layers.xcf`, show the owner, with previews kept in the scratchpad:
+- [X] T013 [US4] From `art/source/beast_layers.xcf`, show the owner, with previews kept in the scratchpad:
   - the beast beside the hero, a grunt, a brute and the Warlord at one scale;
   - all five filled solid black.
 
@@ -129,18 +129,18 @@ it needs the rig.
   - the body without the tail ("at least 133 px wide, inside x −100..100");
   - the seat's height above the feet ("66 to 74 px");
   - the tail's length from the body's centre at full stretch ("135 to 160 px").
-- [ ] T014 [US4] Show the painted hero and, separately, the painted grunt in their `ride` pose, with their hips on
+- [X] T014 [US4] Show the painted hero and, separately, the painted grunt in their `ride` pose, with their hips on
   the seat point, the far leg hidden and the near leg over the flank.
-- [ ] T015 [US4] Put the assembled painting, unrigged, into a temporary scene `godot/world/beast_preview_wip.tscn`
+- [X] T015 [US4] Put the assembled painting, unrigged, into a temporary scene `godot/world/beast_preview_wip.tscn`
   at its in-game size on the stage, with a hero and a grunt seated on it, and show the owner a screenshot. Delete the
   scene, its images and their `.import` files afterwards; never commit them.
-- [ ] T016 [US4] (owner) (gate) Approve the painting or ask for changes; repeat T012 to T015 until approved. Write
+- [X] T016 [US4] (owner) (gate) Approve the painting or ask for changes; repeat T012 to T015 until approved. Write
   the date, the measurements and any corrections into `specs/018-m9e-the-beast/research.md`. **No later task
   starts before this.**
-- [ ] T017 [US4] Do pass 2 in GIMP. Make sure every piece continues past its joint. Export the thirteen
+- [X] T017 [US4] Do pass 2 in GIMP. Make sure every piece continues past its joint. Export the fourteen
   `beast_<piece>.png` files to `godot/art/beast/` as transparent sRGB, with no colour profile, at one shared scale,
   with no masks.
-- [ ] T018 [US4] Write `godot/art/beast/pivots.txt` in the M9a format
+- [X] T018 [US4] Write `godot/art/beast/pivots.txt` in the M9a format
   (`specs/014-m9a-the-painted-hero/contracts/art-files.md`). Write `godot/tools/rigs/beast.json` as in
   [beast-rig.md](contracts/beast-rig.md):
   - the approved `authored_height`;
@@ -152,11 +152,11 @@ it needs the rig.
   - the draw order: far leg and far forelimb behind the torso, the tail behind the torso, the near leg and near
     forelimb in front;
   - `"seat": [x, y]`, in the painting's pixels.
-- [ ] T019 [US4] (owner) Show the reassembled preview made from the files in `godot/art/beast/`, at rest and with
+- [X] T019 [US4] (owner) Show the reassembled preview made from the files in `godot/art/beast/`, at rest and with
   every joint turned 40° both ways. Fix any gap before going on.
-- [ ] T020 [US4] Import the images (lossless, no mipmaps, as in `godot/art/warlord/*.import`). Confirm that
+- [X] T020 [US4] Import the images (lossless, no mipmaps, as in `godot/art/warlord/*.import`). Confirm that
   `git status` shows only the `.import` files, `pivots.txt` and the rig map.
-- [ ] T021 [US4] Upload the pieces to a new `beast` folder in the owner's Google Drive art folder, and
+- [X] T021 [US4] Upload the pieces to a new `beast` folder in the owner's Google Drive art folder, and
   `beast_layers.xcf` to its `source` folder.
   - Add both to `docs/art-files.md` and name the beast in its "After a fresh clone" note.
   - Extend its checksum command to cover `godot/art/beast/` and refresh `docs/art-files.sha256`.

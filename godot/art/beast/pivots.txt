@@ -1,0 +1,23 @@
+# The beast's pieces (M9e): exported from the layered painting (art/source/beast_layers.xcf), scaled so
+# the figure, sole to the tip of the hump's tallest spine, is 265.3 px tall (twice the in-game
+# 132.65). Each bone lies as painted, and the rig map's rest directions match, so a rig at rest
+# shows the painting itself. A shin's end is straight below the knee at the ankle's height, so the placing
+# tool's straight leg ends at the ankle; a foot's end is the tip of its longest toe on the ground. The
+# torso's pivot is above the middle of the feet. The seat, where a rider's hips rest, is at
+# (343.0, 161.3) in the assembled figure (the rig map's "seat").
+figure_height 265.3
+# piece          pivot_x pivot_y  end_x end_y  origin_x origin_y
+torso            140.0 155.3  254.0 67.3  205 35
+neck             12.0 51.3  46.0 65.3  447 51
+head             116.0 40.3  166.5 40.7  377 76
+forelimb_far     14.0 14.3  20.0 50.3  441 166
+forelimb_near    14.0 14.3  20.0 50.3  429 172
+thigh_far        33.0 33.3  83.0 69.3  290 167
+shin_far         36.0 20.3  36.0 68.3  337 216
+foot_far         20.0 8.3  72.8 26.3  331 276
+thigh_near       33.0 32.3  83.0 68.3  270 168
+shin_near        38.0 20.3  38.0 68.3  315 216
+foot_near        20.0 8.3  74.8 26.3  309 276
+tail_base        66.0 27.3  4.0 45.3  155 155
+tail_mid         62.0 21.3  4.0 41.3  97 179
+tail_tip         59.0 13.3  3.0 29.3  42 207

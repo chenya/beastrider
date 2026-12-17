@@ -35,7 +35,7 @@ there is a **second manual stop** (FR-021a).
 
 **Alternatives**: One approval only: rejected in clarification.
 
-## R2. Thirteen pieces, with a tail in three
+## R2. Fourteen pieces, with a tail in three
 
 **Decision**: Head (with jaw and rein), neck, torso (with saddle and girth), near and far forelimb, near and
 far thigh, shin and foot, and the tail as base, middle and tip. The brief's first plan had a two-piece tail
@@ -274,3 +274,38 @@ No open questions remain.
   `fight_trace`, `hero_trace`, `beast_boxes`, `grunt_clips` and `hero_clips` equal the baseline;
   `arena_boxes` differs only in the brute's attack box being mirrored, which depends on its facing when
   sampled, as in M9d. The language server reports no diagnostics in 85 scripts.
+
+### The painting, pass 1 (T012–T015), 2026-12-17
+
+- Painted by a GIMP batch script on the M9d painting kit, at the others' scale (1 game px = 14 canvas px),
+  saved as `art/source/beast_layers.xcf` (ignored by git). Fourteen layers: the piece list has fourteen
+  pieces (neck included), not the thirteen the brief and data model count.
+- Measured on painted pixels, in game px from the feet: height 132.3 (130–145); body without the tail
+  −64.5 to 99.4, 163.9 wide (≥ 133, inside −100..100); seat 71.2 (66–74); tail tip 150.1 behind the centre at
+  rest (135–160).
+- The first hide colour turned tan under the stage's warm light, close to the hero's skin, and was darkened
+  and greyed before the owner saw it.
+- T015 loaded the painting into the stage from the scratchpad at run time instead of a `_wip` scene in
+  `godot/world/`, so nothing was added to the project to delete afterwards. The hero and the grunt sat in
+  their `ride` clips with their hips on the seat point to the pixel, both facings, far legs hidden.
+- **Approved by the owner on 2026-12-17** (T016), with no corrections, at the sizes above. The piece count was
+  corrected to fourteen in the brief, plan, data model, rig contract and tasks.
+
+### Pass 2 (T017–T018), 2026-12-17
+
+- Fourteen pieces exported to `godot/art/beast/` at the others' scale (146/1024 of the canvas), with the
+  same texture filters as the Warlord. `figure_height` 265.3 (in-game 132.65, the rig map's
+  `authored_height`); seat (343.0, 161.3) in figure pixels.
+- Bones: the torso from above the middle of the feet (0, 56) to the neck's root; each shin's end straight
+  below its knee at the ankle's height, so the placing tool's straight leg ends at the ankle (T022 lowers
+  the hips by the ankle's height); each foot's end at its longest toe's tip. Every rest direction in
+  `godot/tools/rigs/beast.json` equals its painted bone.
+- Turning each joint 40° both ways first opened a notch on the outside of each tail bend. Each tail piece now
+  starts at its pivot with a round end the size of its width, which goes under the piece before it; the rest
+  pose is unchanged.
+- T019: the owner accepted the reassembled pieces and the joints turned 40° both ways.
+- T020: imported lossless with no mipmaps; Godot first wrote `detect_3d/compress_to=1`, set to 0 as in the
+  Warlord's files. Git sees only the fourteen `.import` files, `pivots.txt` and the rig map.
+- T021: the fourteen pieces are in the Drive folder `Beastrider art/beast`, and `beast_layers.xcf.xz` (the
+  layered file, 5.3 MB, compressed to 2.2 MB like the Warlord's) in `source`. `docs/art-files.md`,
+  `docs/art-files.sha256` (15 lines added, none changed) and `docs/assets-log.md` are updated.
