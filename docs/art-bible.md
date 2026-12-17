@@ -254,3 +254,53 @@ The [brief](#the-brute-m9c) was followed and the owner approved the painting, bu
 - **A lean can supply missing reach.** The club reaches 97 px with the body upright, and the blow lands up to 111 px out. Leaning the torso about 15° forward in the strike brings the club to 110 px.
 - **A change to the back changes every lying pose.** Without the hump to prop the body up, the fall and the deaths had to lean further back and drop the head.
 - **Keep the glow on the upper arm.** When a brute winds up 36 px from the edge of the screen, the club and the forearm are out of sight, and the glowing shoulder is the warning that remains. The owner still saw every hit coming.
+
+## The Ash Warlord (M9d)
+
+The Warlord is the stage's final opponent: tall, armoured, deliberate, the one figure on screen that should look like it rules the others. It is painted the same way as the grunt and brute, with all three painted characters open as style references. Lesson from M9c: the brute's oversized back only showed once it stood in the game, so the Warlord gets an in-game look at real scale before the owner approves the painting.
+
+| Aspect | Brief |
+| --- | --- |
+| Personality | Cold, proud, unhurried. Every move is deliberate; it never flails. |
+| Silhouette | Tall and upright, clearly taller than the brute but slimmer, with a tall crown of blackened horns or spikes as the signature shape, and a long-bladed polearm that reaches above its head when held upright. Upright where the brute hunches and the grunt crouches, so the three never read alike. |
+| Body | Lean, long-limbed and powerful, mostly hidden under armour. |
+| Armour and clothing | Overlapping plates of soot-blackened iron, edged in dull bone, with a tattered ash-grey cloak hanging from the shoulders to the calves. |
+| Weapon | A long polearm with a broad, curved single-edged blade and a dark iron haft, longer than the Warlord is tall, held in both hands. |
+| Colours | Soot black, iron grey, ash grey, bone. Accent: deep crimson in the crown's cracks and the cloak's lining. Not ember orange, which is the telegraph glow, and not blue, which is player 2's. |
+| Phase two | The crimson in the crown cracks and armour seams brightens to a smouldering glow. It must stay clearly redder and steadier than the orange telegraph glow, so players never confuse "angrier" with "about to strike". |
+| Light | Same as everyone: warm dusk light from the upper right, deep shadow on the left. |
+
+**Pieces.** Head with crown, torso with armour, cloak (its own piece behind the torso, so it can sway), near upper arm, near forearm with fist, far upper arm, far forearm with fist, near thigh, near shin, far thigh, far shin, polearm. The polearm attaches to the near fist; the far fist is posed in each clip to sit on the haft, so the grip looks two-handed. The polearm, both arms and the crown's crimson seams need separate layers: the arms and polearm carry the telegraph glow, and the seams carry the phase-two glow.
+
+**Size check while painting.** Body width at least two thirds of the Warlord's hurtbox width, as for the others.
+
+**Prompt for the coding agent:**
+
+```text
+Using the GIMP MCP tools, paint the Beastrider Ash Warlord for M9d, following the Ash Warlord brief and the style guide in docs/art-bible.md, with the painted hero, grunt and brute (godot/art/hero/, grunt/, brute/) open as style references.
+
+Pass 1 (stop after it):
+1. Paint the whole Warlord in a strict side view facing right, polearm held upright, one layer per piece from the brief's piece list, plus a separate layer for the crimson crown and armour seams, at the same scale convention as the others.
+2. Show me a preview beside the hero, a grunt and a brute, and a second preview with all four filled solid black.
+3. Place the assembled Warlord, unrigged, into a temporary scene at its final in-game scale on the stage, beside a brute and the hero, and show me a screenshot. Do not commit that scene.
+4. Report the body width against the Warlord's hurtbox width from the tuning data, in pixels at in-game scale.
+5. Wait for my approval or corrections.
+
+Pass 2 (after I approve):
+6. Extend each piece past its joint, export transparent sRGB PNGs to godot/art/warlord/, export the seam layer as its own PNG, and write pivots.txt and a rig map for the placement tool.
+7. Show a reassembled preview to check for gaps.
+
+Do not touch any other file in the repository.
+```
+
+## How the Ash Warlord was made (M9d)
+
+The [brief](#the-ash-warlord-m9d) was followed, and the owner approved the painting and then the first three moves without corrections. What to carry into the beast:
+
+- **Three moves before the other twelve.** The walk, the Cleave's draw-back and the Charge's warning were shown in the real fight before anything else was animated. Nothing had to be repainted, but a change then would have cost three clips and not fifteen.
+- **The animator is shared by asking, not by copying.** `godot/world/enemy_animator.gd` plays clips and lights the glow; a small source script for each class tells it what the fighter is doing (`enemy_anim_source.gd`, `boss_anim_source.gd`). A new class needs a source of its own and no change to the animator.
+- **Two hands on one weapon: place the fists and work the arms out.** A pose names the near fist's place, the polearm's turn and where the far hand grips. `godot/tools/build_warlord_clips.gd` solves both arms, so the far hand is on the haft at every key.
+- **Armoured feet do not bend.** Foot and shin are one piece, so a foot whose shin tilts has to rise onto its toe. The clip script does that for every pose.
+- **A cloak needs its own lean.** It hangs behind the legs from the shoulders, so when the body leans forward it drifts in front of them unless it is turned back, and it goes through the ground when the figure kneels. The sway from walking is a separate script on the cloak's picture, on top of the clips.
+- **A second glow stays apart by place as well as colour.** The crimson is only on the crown, chest and kilt, the ember only on the arms and the polearm, and the crimson never moves while the ember comes and goes.
+- **Check the attack poses filled black, side by side.** Drawn back, level, raised and low are four shapes; the phase shift first passed through a level polearm, which looked like a Charge, and was changed.

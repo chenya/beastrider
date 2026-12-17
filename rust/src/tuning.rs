@@ -1712,8 +1712,8 @@ look_section! {
         telegraph_glow_color,
         /// The torches' light.
         torch_color,
-        /// The boss's rim in phase two, burning brighter.
-        boss_phase_two_rim_color,
+        /// The light of the cracks in the boss's crown and armour from phase two on (M9d).
+        boss_seam_color,
     }
     numbers {
         /// The glow's centre across the screen, from 0 (left) to 1 (right).
@@ -1748,8 +1748,8 @@ look_section! {
         potion_glow_alpha: fraction,
         /// The potions' halo size relative to the flask; at least 1.
         potion_glow_scale: at_least_one,
-        /// How far the boss leans at the height of a warning, in degrees, from 0 to 45.
-        boss_lean_degrees: lean_angle,
+        /// How strongly the boss's seams are added; 0 turns them off (M9d).
+        boss_seam_strength: non_negative,
         /// How much stronger the vignette is while the boss is alive, from 0 to 1.
         boss_dim: fraction,
         /// How opaque a fallen hero is while it lies waiting for the revive; above 0, at most 1.
@@ -1762,6 +1762,9 @@ look_section! {
         /// How far a painted enemy's world-space rim shows, in pixels; 0 (the default) hides it
         /// (M9b).
         enemy_world_rim: non_negative = 0.0,
+        /// The share the boss's seams slowly dip by, from 0 (the default, steady) to 0.5, so they
+        /// never go dark (M9d).
+        boss_seam_pulse: up_to_half = 0.0,
     }
 }
 
@@ -2882,6 +2885,17 @@ fn fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     )
 }
 
+/// Accepts a finite fraction from 0 to 0.5, naming `section.key` otherwise.
+fn up_to_half(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
+    checked(
+        raw,
+        section,
+        key,
+        "must be a finite number from 0 to 0.5",
+        |v| (0.0..=0.5).contains(&v),
+    )
+}
+
 /// Accepts a finite fraction above 0 and at most 1, naming `section.key` otherwise.
 fn positive_fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
     checked(
@@ -2890,17 +2904,6 @@ fn positive_fraction(raw: f64, section: &str, key: &str) -> Result<f32, TuningEr
         key,
         "must be a finite number above 0 and at most 1",
         |v| v > 0.0 && v <= 1.0,
-    )
-}
-
-/// Accepts a finite angle from 0 to 45 degrees, naming `section.key` otherwise.
-fn lean_angle(raw: f64, section: &str, key: &str) -> Result<f32, TuningError> {
-    checked(
-        raw,
-        section,
-        key,
-        "must be a finite number from 0 to 45",
-        |v| (0.0..=45.0).contains(&v),
     )
 }
 
@@ -3787,12 +3790,13 @@ mod tests {
             vignette_softness: 0.4,
             potion_glow_alpha: 0.4,
             potion_glow_scale: 2.0,
-            boss_phase_two_rim_color: colour("#ff8040"),
-            boss_lean_degrees: 10.0,
+            boss_seam_color: colour("#c01828"),
+            boss_seam_strength: 1.1,
             boss_dim: 0.2,
             fallen_hero_alpha: 0.4,
             hero_world_rim: None,
             enemy_world_rim: None,
+            boss_seam_pulse: None,
         }
     }
 
@@ -4533,9 +4537,7 @@ mod tests {
                 r.look.telegraph_glow_color = v
             }),
             ("look.torch_color", |r, v| r.look.torch_color = v),
-            ("look.boss_phase_two_rim_color", |r, v| {
-                r.look.boss_phase_two_rim_color = v
-            }),
+            ("look.boss_seam_color", |r, v| r.look.boss_seam_color = v),
         ]
     }
 
@@ -4610,7 +4612,10 @@ mod tests {
 
     #[test]
     fn validate_look_widths_energy_and_speed_may_be_zero_but_not_negative() {
-        let fields: [(&str, Setter); 5] = [
+        let fields: [(&str, Setter); 6] = [
+            ("look.boss_seam_strength", |r, v| {
+                r.look.boss_seam_strength = v
+            }),
             ("look.telegraph_glow_strength", |r, v| {
                 r.look.telegraph_glow_strength = v
             }),
@@ -4868,8 +4873,9 @@ mod tests {
             Some(EncounterContent::Boss)
         );
         let look = checked.values.look();
-        assert_eq!(look.boss_lean_degrees(), 10.0);
         assert_eq!(look.boss_dim(), 0.2);
+        assert_eq!(look.boss_seam_color(), Rgb::parse_hex("#c01828").unwrap());
+        assert_eq!(look.boss_seam_strength(), 1.1);
     }
 
     #[test]
@@ -5049,14 +5055,6 @@ mod tests {
 
     #[test]
     fn validate_boss_look_keys() {
-        for (bad, path) in [
-            (46.0, "look.boss_lean_degrees"),
-            (-1.0, "look.boss_lean_degrees"),
-        ] {
-            let mut wrong = raw();
-            wrong.look.boss_lean_degrees = bad;
-            assert_eq!(rejected(wrong).field(), path, "{bad}");
-        }
         let mut wrong = raw();
         wrong.look.boss_dim = 1.1;
         assert_eq!(rejected(wrong).field(), "look.boss_dim");
@@ -5264,6 +5262,19 @@ mod tests {
             let mut wrong = raw();
             wrong.look.enemy_world_rim = Some(bad);
             assert_eq!(rejected(wrong).field(), "look.enemy_world_rim", "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_boss_seam_pulse_is_optional_and_at_most_a_half() {
+        assert_eq!(accepted(&raw()).0.look().boss_seam_pulse(), 0.0);
+        let mut present = raw();
+        present.look.boss_seam_pulse = Some(0.5);
+        assert_eq!(accepted(&present).0.look().boss_seam_pulse(), 0.5);
+        for bad in [-0.1, 0.6, f64::NAN] {
+            let mut wrong = raw();
+            wrong.look.boss_seam_pulse = Some(bad);
+            assert_eq!(rejected(wrong).field(), "look.boss_seam_pulse", "{bad}");
         }
     }
 

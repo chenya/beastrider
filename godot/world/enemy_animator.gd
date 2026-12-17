@@ -1,41 +1,25 @@
 class_name EnemyAnimator
 extends Node
-## Poses any painted enemy's cutout from the enemy's own state, every physics step, and never the
+## Poses any painted enemy's cutout from its fighter's own state, every physics step, and never the
 ## other way round (M9b).
 ##
-## A child of the enemy's [code]Body[/code]; [code]painted_enemy_body.gd[/code] calls
-## [method pose] once per physics step, right after the enemy's own step. Everything about one
-## character is in its [EnemyVisualConfig]. The timed moves (wind-up, strike, recovery, stun,
-## knockdown and death) are scrubbed: each step the clip is set to [method Enemy.phase_progress], so
-## it lasts exactly as long as the rules say, at any tuned time, and holds still whenever the enemy
-## does. The walk plays at the enemy's own speed along the lane, backwards when it backs away from
-## the hero it faces; slower than [member EnemyVisualConfig.walk_min_speed], or moving only up or
-## down the lane, it shuffles in the waiting clip. Riding a beast it sits, and leans through the tail
-## sweep. With no hero left to fight it stands idle.
+## A child of the fighter's [code]Body[/code], whose script gives it an [AnimSource] and calls
+## [method pose] once per physics step, right after the fighter's own step. The source knows the
+## fighter's class and answers what to show; this core knows only clips, so every class shares it
+## (M9d). Everything about one character is in its [EnemyVisualConfig]. The timed moves are scrubbed:
+## each step the clip is set to [method AnimSource.progress], so it lasts exactly as long as the
+## rules say, at any tuned time, and holds still whenever the fighter does. The other moves loop at
+## [method AnimSource.rate].
 ##
-## While the enemy winds up it also lights the pieces in [member EnemyVisualConfig.glow_pieces]: each
-## gets a second, added sprite of the same painting in the tuned telegraph colour, all drawn with one
-## shared material. The glow swells over the first [code]look.telegraph_glow_ramp[/code] of the
-## wind-up, holds, and is gone the step the blow can land or the wind-up is broken off.
+## While the fighter winds up it also lights the pieces in [member EnemyVisualConfig.glow_pieces]:
+## each gets a second, added sprite of the same painting in the tuned telegraph colour, all drawn
+## with one shared material. The glow swells over the first [code]look.telegraph_glow_ramp[/code] of
+## the wind-up, holds, and is gone the step the blow can land or the wind-up is broken off.
 ##
-## It keeps no record of what the enemy was doing: where that matters (a second knockdown, or a death
-## on the ground) it looks at what the [AnimationPlayer] is already showing. Loops blend into each
-## other over [code]animation.blend_time[/code]; everything else cuts. Presentation only: it reads
-## the enemy, [code]Run[/code], [code]HitStop[/code] and [code]Tuning[/code] and writes nothing back.
-
-## What the enemy is doing; the values of the Rust [code]EnemyState[/code].
-enum EnemyState {
-	ENTERING = 0,
-	WAITING = 1,
-	RETREATING = 2,
-	APPROACHING = 3,
-	WIND_UP = 4,
-	ACTIVE = 5,
-	RECOVERY = 6,
-	HIT_STUN = 7,
-	KNOCKED_DOWN = 8,
-	DYING = 9,
-}
+## It keeps no record of what the fighter was doing: the source is told what the [AnimationPlayer]
+## is already showing. Loops blend into each other over [code]animation.blend_time[/code];
+## everything else cuts. Presentation only: it reads the source, [code]Run[/code],
+## [code]HitStop[/code] and [code]Tuning[/code] and writes nothing back.
 
 ## The roles a clip can play; [member EnemyVisualConfig.clips] names the clip for each.
 ## Standing with nobody left to fight.
@@ -60,15 +44,6 @@ const DYING_LYING := &"dying_lying"
 const RIDE := &"ride"
 const RIDE_SWEEP := &"ride_sweep"
 
-## The roles that loop on their own; every other one is scrubbed to the enemy's progress.
-const LOOPS: Array[StringName] = [IDLE, WALK, WAITING, RIDE]
-const DOWN_ROLES: Array[StringName] = [KNOCKED_DOWN, KNOCKED_AGAIN]
-const DEATH_ROLES: Array[StringName] = [DYING, DYING_LYING]
-## Parts in a sweep: wind-up, active and recovery.
-const SWEEP_PARTS := 3.0
-## How far back progress must jump, as a share of the clip, to count as a second knockdown. Only a
-## margin against rounding.
-const SECOND_KNOCKDOWN_MARGIN := 0.05
 ## The last point of a clip that is scrubbed to, as a share of it: just short of its end, where the
 ## player would count it as finished and forget it.
 const SCRUB_END := 0.9999
@@ -81,6 +56,10 @@ const GLOW_NAME := &"Glow"
 
 ## The character's clips, speeds and glowing pieces.
 @export var config: EnemyVisualConfig
+
+## What the fighter is doing. Its body sets it before the first [method pose]; without one nothing
+## is shown.
+var source: AnimSource
 
 var _player: AnimationPlayer
 var _glows: Array[Sprite2D] = []
@@ -96,12 +75,13 @@ func _ready() -> void:
 	get_parent().ready.connect(_make_glows, CONNECT_ONE_SHOT)
 
 
-## Shows the pose and the glow for [param enemy]'s state this step, [param delta] seconds after the
-## last.
-func pose(enemy: Enemy, delta: float) -> void:
-	_glow_level = _glow_for(enemy)
+## Shows the pose and the glow for this step, [param delta] seconds after the last.
+func pose(delta: float) -> void:
+	if source == null:
+		return
+	_glow_level = _glow_for(source.telegraph_progress())
 	_show_glow()
-	_show_clip(enemy, delta)
+	_show_clip(delta)
 
 
 ## How strongly the telegraph glows now, from 0 to 1, whether or not a flash hides it.
@@ -115,73 +95,22 @@ func set_glow_hidden(hidden: bool) -> void:
 	_show_glow()
 
 
-## Poses the cutout for [param enemy]'s state, [param delta] seconds after the last step.
-func _show_clip(enemy: Enemy, delta: float) -> void:
-	var role := _role_for(enemy)
+## Poses the cutout, [param delta] seconds after the last step.
+func _show_clip(delta: float) -> void:
+	var shown := _shown_role()
+	var role := source.role(shown, _shown_at() if shown != &"" else 0.0)
 	var clip := _clip_for(role)
 	if clip == &"":
 		return
 	if clip != _player.current_animation:
-		_start(clip, role, enemy)
+		_start(clip, role)
 	var length := _player.get_animation(clip).length
-	if not role in LOOPS:
-		_player.seek(minf(_scrub_to(role, enemy), SCRUB_END) * length, true)
+	if not source.is_loop(role):
+		_player.seek(minf(source.progress(role), SCRUB_END) * length, true)
 		return
 	if HitStop.is_frozen() or Run.is_cast_frozen():
 		return
-	_advance(delta * _rate(role, length, enemy), length)
-
-
-## The role [param enemy]'s state calls for.
-func _role_for(enemy: Enemy) -> StringName:
-	var state := enemy.state() as EnemyState
-	match state:
-		EnemyState.KNOCKED_DOWN:
-			return _down_role(enemy)
-		EnemyState.DYING:
-			return _death_role()
-	if not Run.is_playing():
-		# The rules stop every living enemy where it is; whatever it was doing, it has nobody to
-		# do it to.
-		return RIDE if enemy.is_mounted() else IDLE
-	if enemy.is_mounted():
-		return RIDE_SWEEP if _is_swinging(state) else RIDE
-	match state:
-		EnemyState.WIND_UP:
-			return WIND_UP
-		EnemyState.ACTIVE:
-			return STRIKE
-		EnemyState.RECOVERY:
-			return RECOVERY
-		EnemyState.HIT_STUN:
-			return HIT_STUN
-	return WALK if absf(enemy.velocity().x) >= config.walk_min_speed else WAITING
-
-
-## The knocked-down role: the one showing, unless progress has jumped back, which means the enemy was
-## knocked down again. Still lying, it must not fall from standing; nearly up, it must not snap flat.
-func _down_role(enemy: Enemy) -> StringName:
-	var shown := _shown_role()
-	if not shown in DOWN_ROLES:
-		return KNOCKED_DOWN
-	var at := _shown_at()
-	if enemy.phase_progress() < at - SECOND_KNOCKDOWN_MARGIN:
-		return KNOCKED_AGAIN if at < config.rise_from else KNOCKED_DOWN
-	return shown
-
-
-## The death role: the one showing, else crumpling, or from the ground if the enemy was lying there.
-func _death_role() -> StringName:
-	var shown := _shown_role()
-	if shown in DEATH_ROLES:
-		return shown
-	if shown in DOWN_ROLES and _shown_at() < config.rise_from:
-		return DYING_LYING
-	return DYING
-
-
-func _is_swinging(state: EnemyState) -> bool:
-	return state in [EnemyState.WIND_UP, EnemyState.ACTIVE, EnemyState.RECOVERY]
+	_advance(delta * source.rate(role, length), length)
 
 
 ## The clip for [param role]: its own if the library has it, else idle's, else none, so the game stays
@@ -210,34 +139,14 @@ func _shown_at() -> float:
 	return _player.current_animation_position / _player.current_animation_length
 
 
-## Switches to [param clip]. A loop starts at a point of its own for each enemy, so a crowd never
+## Switches to [param clip]. A loop starts at a point of its own for each fighter, so a crowd never
 ## moves in step.
-func _start(clip: StringName, role: StringName, enemy: Enemy) -> void:
-	var settling := role in LOOPS and _shown_role() in LOOPS
+func _start(clip: StringName, role: StringName) -> void:
+	var settling := source.is_loop(role) and source.is_loop(_shown_role())
 	_player.play(clip, Tuning.blend_time() if settling else 0.0)
-	if role in LOOPS:
-		var share := float(hash(enemy.get_instance_id()) % OFFSET_STEPS) / OFFSET_STEPS
+	if source.is_loop(role):
+		var share := float(hash(source.instance_id()) % OFFSET_STEPS) / OFFSET_STEPS
 		_player.seek(share * _player.get_animation(clip).length)
-
-
-## How far through its clip a scrubbed [param role] is, from 0 to 1.
-func _scrub_to(role: StringName, enemy: Enemy) -> float:
-	if role == RIDE_SWEEP:
-		return (float(enemy.state() - EnemyState.WIND_UP) + enemy.phase_progress()) / SWEEP_PARTS
-	return enemy.phase_progress()
-
-
-## Clip seconds per real second for a looping [param role], [param length] seconds long; below 0 it
-## plays backwards.
-func _rate(role: StringName, length: float, enemy: Enemy) -> float:
-	match role:
-		WALK:
-			return enemy.velocity().x * enemy.facing_x() / config.walk_reference_speed
-		WAITING:
-			if config.walk_min_speed <= 0.0:
-				return 1.0
-			return maxf(enemy.velocity().length() / config.walk_min_speed, 1.0)
-	return Tuning.breath_rate() * length
 
 
 ## Moves a loop [param length] seconds long on by [param step] seconds, which may be negative.
@@ -264,13 +173,12 @@ func _make_glows() -> void:
 		_glows.append(glow)
 
 
-## How strongly [param enemy]'s telegraph should glow, from 0 to 1. When the run ends, an enemy is
-## stopped in its wind-up for good, so it must not glow on.
-func _glow_for(enemy: Enemy) -> float:
-	if enemy.state() != EnemyState.WIND_UP or not Run.is_playing():
+## How strongly the telegraph should glow, from 0 to 1, [param progress] through a wind-up.
+func _glow_for(progress: float) -> float:
+	if progress == AnimSource.NO_TELEGRAPH:
 		return 0.0
 	var ramp: float = Tuning.telegraph_glow_ramp()
-	return 1.0 if ramp <= 0.0 else minf(enemy.phase_progress() / ramp, 1.0)
+	return 1.0 if ramp <= 0.0 else minf(progress / ramp, 1.0)
 
 
 ## Puts the current level on every glow, in the tuned colour and strength.
