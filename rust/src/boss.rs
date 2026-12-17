@@ -159,6 +159,68 @@ impl From<BossMode> for BossStatus {
     }
 }
 
+/// Exactly which part of which [`BossMode`] the boss is in, for posing it: every mode, and the
+/// Cleave's three parts apart. Exported as an integer, like [`BossStatus`], which stays the coarser
+/// view the fight's banner and checks use (M9d).
+#[derive(GodotConvert, Debug, Clone, Copy, PartialEq, Eq)]
+#[godot(via = i64)]
+pub enum BossAction {
+    /// Walking in.
+    Entering = 0,
+    /// Pausing between attacks.
+    Deciding = 1,
+    /// Walking in to Cleave.
+    Approaching = 2,
+    /// Drawing the Cleave back: its warning.
+    CleaveWindUp = 3,
+    /// The Cleave can land.
+    CleaveActive = 4,
+    /// Recovering from the Cleave.
+    CleaveRecovery = 5,
+    /// Backing off to the edge before a Charge.
+    ChargeBackOff = 6,
+    /// Moving to its target's depth.
+    ChargeAlign = 7,
+    /// The Charge's warning, its direction locked.
+    ChargeWindUp = 8,
+    /// Running across the screen.
+    Charging = 9,
+    /// Stunned at the far edge.
+    ChargeStunned = 10,
+    /// Staggered by a blow.
+    Stunned = 11,
+    /// Shifting into phase two.
+    PhaseShift = 12,
+    /// Summoning.
+    Summon = 13,
+    /// Falling.
+    Dying = 14,
+}
+
+impl From<BossMode> for BossAction {
+    fn from(mode: BossMode) -> Self {
+        match mode {
+            BossMode::Entering => Self::Entering,
+            BossMode::Deciding(_) => Self::Deciding,
+            BossMode::Approaching(_) => Self::Approaching,
+            BossMode::Cleave { timer, .. } => match timer.phase() {
+                AttackPhase::WindUp => Self::CleaveWindUp,
+                AttackPhase::Active => Self::CleaveActive,
+                AttackPhase::Recovery => Self::CleaveRecovery,
+            },
+            BossMode::ChargeBackOff => Self::ChargeBackOff,
+            BossMode::ChargeAlign(_) => Self::ChargeAlign,
+            BossMode::ChargeWindUp(_) => Self::ChargeWindUp,
+            BossMode::Charging => Self::Charging,
+            BossMode::ChargeStunned(_) => Self::ChargeStunned,
+            BossMode::Stunned { .. } => Self::Stunned,
+            BossMode::PhaseShift(_) => Self::PhaseShift,
+            BossMode::Summon(_) => Self::Summon,
+            BossMode::Dying(_) => Self::Dying,
+        }
+    }
+}
+
 /// What a blow that survives does to the boss.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitResponse {
@@ -350,6 +412,45 @@ pub fn telegraph(mode: &BossMode, boss: &BossTuning) -> f32 {
     }
 }
 
+/// How far through the current part of `mode` the boss is, 0 at its start towards 1 at its end, from
+/// that part's own timer; 0 in a part with no length of its own, 1 in one tuned to length 0.
+pub fn mode_progress(mode: &BossMode) -> f32 {
+    match mode {
+        BossMode::Entering | BossMode::ChargeBackOff | BossMode::Charging => 0.0,
+        BossMode::Cleave { timer, .. } => timer.progress(),
+        BossMode::Deciding(countdown)
+        | BossMode::Approaching(countdown)
+        | BossMode::ChargeAlign(countdown)
+        | BossMode::ChargeWindUp(countdown)
+        | BossMode::ChargeStunned(countdown)
+        | BossMode::Stunned {
+            left: countdown, ..
+        }
+        | BossMode::PhaseShift(countdown)
+        | BossMode::Summon(countdown)
+        | BossMode::Dying(countdown) => countdown.progress(),
+    }
+}
+
+/// Whether the boss moves itself in `mode`, by walking or running.
+fn moves_itself(mode: &BossMode) -> bool {
+    match mode {
+        BossMode::Entering
+        | BossMode::Approaching(_)
+        | BossMode::ChargeBackOff
+        | BossMode::ChargeAlign(_)
+        | BossMode::Charging => true,
+        BossMode::Deciding(_)
+        | BossMode::Cleave { .. }
+        | BossMode::ChargeWindUp(_)
+        | BossMode::ChargeStunned(_)
+        | BossMode::Stunned { .. }
+        | BossMode::PhaseShift(_)
+        | BossMode::Summon(_)
+        | BossMode::Dying(_) => false,
+    }
+}
+
 /// The Ash Warlord. See the module documentation. The `Stage` adds it when the boss encounter
 /// locks and gives it the director; if the autoloads are missing it reports one error and stands
 /// still.
@@ -384,6 +485,8 @@ pub struct Boss {
     /// Its tuned maximum health is multiplied by this, set once by the stage when it appears:
     /// `coop.boss_health_multiplier` with two players joined, else 1 (research R9).
     health_scale: f32,
+    /// Its own walk or run in its last step, for drawing only; see [`Boss::velocity`].
+    velocity: Vector2,
     base: Base<Node2D>,
 }
 
@@ -416,6 +519,7 @@ impl INode2D for Boss {
             last_hit_by: None,
             target: None,
             health_scale: 1.0,
+            velocity: Vector2::ZERO,
             base,
         }
     }
@@ -452,6 +556,7 @@ impl INode2D for Boss {
         };
         let playing = links.run.bind().is_playing();
         let delta = delta as f32;
+        self.velocity = Vector2::ZERO;
         let boss = values.boss();
         match &mut self.health {
             Some(health) => health.set_max(boss.max_health() * self.health_scale),
@@ -471,6 +576,7 @@ impl INode2D for Boss {
         if !held_living {
             self.retarget(0.0);
         }
+        let start = self.base().get_position();
         self.mode = self.step(before, &values, delta);
         if retargets_on_entry(&self.mode)
             && std::mem::discriminant(&before) != std::mem::discriminant(&self.mode)
@@ -480,6 +586,9 @@ impl INode2D for Boss {
         self.update_reservation();
         if !matches!(self.mode, BossMode::Entering) {
             self.keep_inside(&values);
+        }
+        if moves_itself(&before) && delta > 0.0 {
+            self.velocity = (self.base().get_position() - start) / delta;
         }
     }
 }
@@ -499,6 +608,28 @@ impl Boss {
     #[func]
     pub fn state(&self) -> BossStatus {
         self.mode.into()
+    }
+
+    /// Exactly which part of which mode it is in. Chooses its animation (M9d).
+    #[func]
+    pub fn mode(&self) -> BossAction {
+        self.mode.into()
+    }
+
+    /// 0 to 1 through the current part of its mode; 0 while entering, backing off and charging,
+    /// which have no length of their own. Drives the pose of every timed part, so the drawing never
+    /// runs ahead of or behind the rules (M9d).
+    #[func]
+    pub fn mode_progress(&self) -> f32 {
+        mode_progress(&self.mode)
+    }
+
+    /// Its own walk or run in its last step, in px/s after the lane and edge clamps: zero when it did
+    /// not move itself, or stopped because every hero has fallen. A blow's push is not included. Sets
+    /// the pace of its stride (M9d).
+    #[func]
+    pub fn velocity(&self) -> Vector2 {
+        self.velocity
     }
 
     /// Its phase: 1 or 2.
@@ -1255,6 +1386,115 @@ mod tests {
         ChoiceStreak {
             last: Some(last),
             count,
+        }
+    }
+
+    // --- What the animations read (M9d). ---
+
+    /// A countdown of `length` seconds with `spent` of them gone.
+    fn spent(length: f32, spent: f32) -> Countdown {
+        let mut countdown = Countdown::new(length);
+        countdown.tick(spent);
+        countdown
+    }
+
+    /// A Cleave of 0.4 s wind-up, 0.2 s active and 0.8 s recovery, `spent` seconds in.
+    fn cleave_at(spent: f32) -> BossMode {
+        let mut timer = AttackTimer::new(AttackSpec {
+            wind_up: 0.4,
+            active: 0.2,
+            recovery: 0.8,
+            reach: 100.0,
+            height: 90.0,
+            damage: 1.0,
+            knockback: KnockbackSpec {
+                distance: 0.0,
+                time: 0.0,
+            },
+        });
+        timer.advance(spent);
+        BossMode::Cleave {
+            timer,
+            landed: false,
+        }
+    }
+
+    /// Every mode timed by a countdown, given that countdown.
+    fn timed_modes(countdown: Countdown) -> [BossMode; 9] {
+        [
+            BossMode::Deciding(countdown),
+            BossMode::Approaching(countdown),
+            BossMode::ChargeAlign(countdown),
+            BossMode::ChargeWindUp(countdown),
+            BossMode::ChargeStunned(countdown),
+            BossMode::Stunned {
+                left: countdown,
+                pause_left: 0.7,
+            },
+            BossMode::PhaseShift(countdown),
+            BossMode::Summon(countdown),
+            BossMode::Dying(countdown),
+        ]
+    }
+
+    #[test]
+    fn every_mode_has_its_own_action_and_keeps_its_status() {
+        let c = Countdown::new(1.0);
+        let stunned = BossMode::Stunned {
+            left: c,
+            pause_left: 0.0,
+        };
+        let table = [
+            (BossMode::Entering, 0, 0),
+            (BossMode::Deciding(c), 1, 1),
+            (BossMode::Approaching(c), 2, 1),
+            (cleave_at(0.1), 3, 2),
+            (cleave_at(0.5), 4, 2),
+            (cleave_at(1.0), 5, 2),
+            (BossMode::ChargeBackOff, 6, 2),
+            (BossMode::ChargeAlign(c), 7, 2),
+            (BossMode::ChargeWindUp(c), 8, 2),
+            (BossMode::Charging, 9, 2),
+            (BossMode::ChargeStunned(c), 10, 3),
+            (stunned, 11, 3),
+            (BossMode::PhaseShift(c), 12, 4),
+            (BossMode::Summon(c), 13, 5),
+            (BossMode::Dying(c), 14, 6),
+        ];
+        for (mode, action, status) in table {
+            assert_eq!(BossAction::from(mode) as i64, action, "{mode:?}");
+            assert_eq!(BossStatus::from(mode) as i64, status, "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn progress_follows_each_timed_mode_from_start_to_end() {
+        for (gone, expected) in [(0.0, 0.0), (1.0, 0.5), (2.0, 1.0)] {
+            for mode in timed_modes(spent(2.0, gone)) {
+                assert!((mode_progress(&mode) - expected).abs() < 1e-5, "{mode:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn progress_restarts_in_each_part_of_the_cleave() {
+        for (gone, expected) in [(0.0, 0.0), (0.2, 0.5), (0.5, 0.5), (1.0, 0.5)] {
+            let progress = mode_progress(&cleave_at(gone));
+            assert!((progress - expected).abs() < 1e-4, "{gone}: {progress}");
+        }
+    }
+
+    #[test]
+    fn progress_without_a_length() {
+        for mode in [
+            BossMode::Entering,
+            BossMode::ChargeBackOff,
+            BossMode::Charging,
+        ] {
+            assert_eq!(mode_progress(&mode), 0.0, "{mode:?}");
+        }
+        for mode in timed_modes(Countdown::new(0.0)) {
+            assert_eq!(mode_progress(&mode), 1.0, "{mode:?}");
         }
     }
 
