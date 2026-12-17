@@ -236,7 +236,7 @@ its attacks, and compare it with M9c (quickstart 3 to 6 and 9).
   to 0; struck in a wind-up, the glow is hidden under the flash and is back on the first frame after it.
 - [X] T036 [US1] Run T002's script and `fight_trace.gd`, `boss_fight.gd` from `godot/tools/checks/` and compare with
   T001 and T002: boxes within 1 px, and the same damage, reach, speeds and timing.
-- [ ] T037 [US1] (owner) Play the final encounter from the entrance to Stage Clear and judge the animations: upright,
+- [X] T037 [US1] (owner) Play the final encounter from the entrance to Stage Clear and judge the animations: upright,
   deliberate, never flailing. Adjust poses in `godot/tools/build_warlord_clips.gd` until they read well, and rerun T032
   to T036 after changes.
 
@@ -271,7 +271,7 @@ must judge the warnings with both glows in place.
   `warlord_flash.gd` to the seams. Save a picture of a phase-two Cleave wind-up with crimson and orange side by side.
   Then run `warlord_clips.gd` again, because T032's phase-two pictures were taken before the seams existed, and look at
   each one for a seam out of place.
-- [ ] T042 [US3] (owner) Judge that picture and the fight in phase two. Tune the seam values in
+- [X] T042 [US3] (owner) Judge that picture and the fight in phase two. Tune the seam values in
   `godot/data/tuning.json` (and the note with them) until the two glows cannot be confused. Then, for ten phase-two
   pictures, at least four of them of a wind-up, say whether an attack is coming: all ten right (SC-006). Record it in
   `specs/017-m9d-the-ash-warlord/research.md`.
@@ -295,7 +295,7 @@ and 10).
   the Summon, in both phases and facing each way, with `--write-movie` to
   `specs/017-m9d-the-ash-warlord/screenshots/telegraphs.avi`. Also save a picture of a wind-up at each edge of the screen
   and of the Summon at the far side of the lane: body and arms still tell what is coming.
-- [ ] T045 [US2] (owner) Name the attack before it lands or runs in ten wind-ups, at least three Cleaves and three
+- [X] T045 [US2] (owner) Name the attack before it lands or runs in ten wind-ups, at least three Cleaves and three
   Charges, and the Charge's direction every time (SC-004). Then play from the stage start: the Warlord beaten within six
   attempts, and every defeat fair (SC-005). If an attack could not be seen coming, change the pose first, then darken the
   paint (a change to the approved art: show it, then repeat T016, T019 and T020 for it), and never the fight's tuning. Changing the shared glow values needs
@@ -321,7 +321,7 @@ and 10).
   pictures differ, as intended.
 - [X] T048 [P] [US5] Write `godot/tools/checks/warlord_fps.gd`: phase two, two summoned grunts, two heroes and a cast
   every five seconds, with the F1 overlay open, for one minute.
-- [ ] T049 [US5] (owner) Run T048 on the UHD 630 with V-Sync on, in a visible window, with no other heavy program
+- [X] T049 [US5] (owner) Run T048 on the UHD 630 with V-Sync on, in a visible window, with no other heavy program
   running: 60 fps. Record it in `specs/017-m9d-the-ash-warlord/research.md`.
 
 **Checkpoint**: The beast's milestone can rely on the shared parts.
@@ -334,11 +334,11 @@ and 10).
   live art bible in step if the owner agrees.
 - [X] T051 Run the Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` with no warnings, `cargo test`, and
   no GDScript errors or warnings from `godot/tools/checks/lsp_check.py`.
-- [ ] T052 (owner) Export the release build and play the boss fight into phase two: art, both glows and clips work, and
+- [X] T052 (owner) Export the release build and play the boss fight into phase two: art, both glows and clips work, and
   the export has no `godot/tools/` files.
-- [ ] T053 Go through [quickstart.md](quickstart.md) and SC-001 to SC-016 in [spec.md](spec.md), and review against
+- [X] T053 Go through [quickstart.md](quickstart.md) and SC-001 to SC-016 in [spec.md](spec.md), and review against
   Principles I to VIII. Record the results in `specs/017-m9d-the-ash-warlord/research.md`.
-- [ ] T054 Mark M9d done in `docs/project-brief.md` once the owner has accepted it.
+- [X] T054 Mark M9d done in `docs/project-brief.md` once the owner has accepted it.
 
 ---
 

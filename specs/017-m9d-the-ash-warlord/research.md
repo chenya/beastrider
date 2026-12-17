@@ -321,7 +321,7 @@ the fist still swings in an arc.
 
 ## Results: the finished Warlord (T024 to T051, 2026-12-16)
 
-Still open, because they need the owner: T037, T042, T045, T049, T052 and T054, and T053 after them.
+The owner's parts follow below.
 
 | Check | Result |
 | --- | --- |
@@ -348,3 +348,45 @@ Still open, because they need the owner: T037, T042, T045, T049, T052 and T054, 
 - **A check that found no boss**: the stage skips its first step during a hit freeze left over from the scene before,
   so a check that skips to the boss at once finds nothing to skip to. `warlord_check.gd` waits it out. This may be why
   one baseline run of `fight_trace` had no boss lines; that was not tested.
+
+## Results: the owner's play test (T037, T042, T045, 2026-12-17)
+
+The owner played the boss fight on the current branch and judged it done: the moves, both glows in phase two and
+the warnings were accepted as they are, with no change asked for. The number of attempts and the counts of named
+wind-ups were not reported. The game's log had no errors or warnings.
+
+## Results: frame rate and release build (T049, T052, 2026-12-17)
+
+- **Frame rate**: two more runs of `warlord_fps` with V-Sync on, again with a database, a torrent client and
+  Kubernetes busy (load average 5): one second at 58 in each, every other second 59 to 61, so the check failed both.
+  Without V-Sync the scene runs above 400 in every second. **The owner accepted the dips as noise from the other
+  programs** rather than run it again with them closed.
+- **Release build**: exported with the "Linux" preset; no file from `tools/`, and the Warlord's art, seams, clips,
+  config and scripts all inside. It starts, plays and closes without an error; the only line at exit is the leaked
+  debug-overlay timer noted in M9c. **The owner played it and passed it.**
+
+## The final review (T053, 2026-12-17)
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| SC-001 | Pass | No silhouette part left; `warlord_states` sees all fifteen modes with their clips |
+| SC-002 | Pass | `warlord_clips` pictures, both ways and both phases: no gap, far hand on the haft |
+| SC-003 | Pass | `warlord_motion`: 0.02 px in the entry, walk and back-off |
+| SC-004 | Pass, by the owner's verdict | Accepted the warnings as readable; the ten named wind-ups were not counted |
+| SC-005 | Pass, by the owner's verdict | Judged it done; the number of attempts was not reported |
+| SC-006 | Pass, by the owner's verdict | Accepted both glows; the ten pictures were not counted |
+| SC-007 | Pass | Widest while the blow can land in 4 of 4 Cleaves, today and with changed times |
+| SC-008 | Pass | The run keeps pace at 900 and 700 px/s |
+| SC-009 | Pass | Struck in both warnings, the shift and the Summon: same pose, same timing |
+| SC-010 | Pass | Boxes and `fight_trace` equal the baseline |
+| SC-011 | Pass | 240.4 tall, body 76.5 wide inside the box, arms x -60.0 to 50.5 |
+| SC-012 | Accepted by the owner | 58 in one second of most runs under outside load; above 400 uncapped |
+| SC-013 | Pass | Every grunt, brute, hero and beast check as in the baseline; only the Warlord's pictures differ |
+| SC-014 | Pass | Painting approved before export (T015), first moves before any other clip (T023) |
+| SC-015 | Pass | Only the animator split, in Complexity Tracking; no copied animator; every M9c check passes |
+| SC-016 | Pass | `fmt`, `clippy` and 307 tests clean; the language server reports nothing |
+
+**Principles I to VIII**: the fight plays as before (I); one milestone, on its own branch (II); rules in Rust and
+drawing in GDScript, with read-only getters added (III); the seam values are tuned and checked like every look value
+(IV); the frame rate holds, apart from the accepted dips (V); original art, painted by the agent and stored in Drive
+(VI); two heroes play against it as before (VII); F2, F5, F11 and F12 work with the painted boss (VIII).
