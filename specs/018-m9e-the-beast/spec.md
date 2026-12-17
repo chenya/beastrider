@@ -15,6 +15,20 @@ beast (M9e)" in `docs/art-bible.md`)
 > parts and the in-game checks. These are the owner's own pipeline and acceptance checks 8, 11 and 12, and
 > constitution Principles III, IV and VI, not choices made by this spec. Every *how* is left to the plan.
 
+## Clarifications
+
+### Session 2026-12-17
+
+- Q: Do you want to see the beast moving in the game with riders on it before the rest of its animations
+  are made? → A: Yes, a second approval: the walk under a grunt and under a hero, and the sweep's wind-up,
+  in the game with riders seated; the other animations wait for it.
+- Q: Under a hero the beast moves at 380 px a second, more than twice the grunt's 170. Should it use one walk
+  played faster, or a separate run with a different gait? → A: A separate run: the beast walks under a grunt
+  and runs under a hero, each keeping pace with its own speed.
+- Q: When a grunt on the beast winds up a sweep, should its own arm and blade keep glowing as well as the
+  tail, or should only the tail glow? → A: Both: the grunt's arm and blade glow as today, and the tail glows
+  too.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A grunt rides in on the painted beast (Priority: P1)
@@ -62,7 +76,7 @@ watch a grunt ride it; then compare still pictures of every beast pose with each
 
 **Acceptance Scenarios**:
 
-1. **Given** a hero or a grunt rides the beast, **When** the beast stands, walks or sweeps, facing either way,
+1. **Given** a hero or a grunt rides the beast, **When** the beast stands, walks, runs or sweeps, facing either way,
    **Then** the rider's hips stay on the painted seat, with no gap and no overlap the owner can see.
 2. **Given** the beast sweeps, **When** the rider leans, **Then** the lean follows the beast's turn into the
    sweep, from the wind-up through the recovery.
@@ -89,8 +103,8 @@ still feels like a reward and whether every grunt sweep could be seen coming.
 
 1. **Given** the rider is knocked off, **When** the beast is left alone, **Then** it switches to its idle,
    which reads as alive (breathing, a snort, a shift of weight) but stays on the spot.
-2. **Given** a hero mounts, **When** the hero walks the beast, **Then** the stride keeps pace with the faster
-   hero speed without the feet skating.
+2. **Given** a hero mounts, **When** the hero moves the beast, **Then** it runs, with a longer, faster gait
+   than its walk under a grunt, keeping pace with the hero speed without the feet skating.
 3. **Given** a hero sweeps, **When** the wind-up plays, **Then** the pose shows, in the hero's shorter time,
    and there is no ember glow on the tail.
 4. **Given** the owner plays the stage solo and in co-op, **When** they ride the beast, **Then** they judge that
@@ -104,13 +118,15 @@ still feels like a reward and whether every grunt sweep could be seen coming.
 The coding agent paints the beast from the brief, one layer per rig piece, with the painted hero, grunt,
 brute and Warlord as style references. The owner sees it beside all four, sees all five filled solid black,
 sees the painted hero and grunt seated on it, sees it standing in the stage at real size, and reads its
-measurements, then approves it or asks for changes. Only then is anything exported.
+measurements, then approves it or asks for changes. Only then is anything exported. The owner then sees
+the first moves in the game with riders on it and approves those too, before the other animations are made.
 
 **Why this priority**: The beast is judged with a rider on it. A seat in the wrong place or a tail of the
 wrong length is cheap to fix in the painting and expensive once the clips exist.
 
-**Independent Test**: Check the owner's approval was recorded before any export, then check the reassembled
-preview, the stored images and the assets log.
+**Independent Test**: Check the owner's approval was recorded before any export, and the approval of the
+first moves before the other animations, then check the reassembled preview, the stored images and the assets
+log.
 
 **Acceptance Scenarios**:
 
@@ -121,7 +137,10 @@ preview, the stored images and the assets log.
    apart at once, and the beast's tail is its most recognisable shape.
 3. **Given** the owner approves, **When** the second pass ends, **Then** every piece exists with its pivot, the
    rig map includes the seat point, and a reassembled preview with every joint turned both ways shows no gaps.
-4. **Given** the finished art, **When** the repository is inspected, **Then** it holds no image and no temporary
+4. **Given** the exported pieces are placed in the rig, **When** the walk, the run and the sweep's wind-up are
+   ready, **Then** the owner sees the walk under a grunt, the run under a hero and the wind-up, in the game
+   with the riders seated, and no other animation is made until the owner approves them.
+5. **Given** the finished art, **When** the repository is inspected, **Then** it holds no image and no temporary
    preview scene, and it lists each image's place in the owner's Google Drive, its checksum and its assets-log
    entry.
 
@@ -165,8 +184,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
   pass in front of or behind other fighters, as the silhouette's did.
 - **Many fast blows on a grunt rider during the wind-up.** The first hit throws the grunt off, so the sweep
   ends; there is no flash on the beast, which cannot be hurt.
-- **The grunt rider's own glow.** The grunt's arm and blade keep whatever glow they show while riding in
-  M9d; the tail's glow is added, not swapped for it.
+- **The grunt rider's own glow** (clarified). The grunt's arm and blade keep the glow they show in the
+  sweep's wind-up in M9d; the tail's glow is added, not swapped for it. Both start and end together.
 - **Every hero has fallen.** A grunt rider stops sweeping; the beast stands or walks without glowing.
 - **Left behind.** An idle beast that the camera leaves behind is removed as in M8, and is never seen half
   drawn.
@@ -187,12 +206,13 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 - **FR-001**: The beast MUST be drawn from its painted pieces wherever it appears, with no silhouette piece or
   code-drawn rim left.
-- **FR-002**: The beast MUST have these animations, each readable: idle (riderless), walk (ridden), and the
-  tail sweep's wind-up, sweep and recovery.
+- **FR-002**: The beast MUST have these animations, each readable: idle (riderless), walk (under a grunt),
+  run (under a hero), and the tail sweep's wind-up, sweep and recovery.
 - **FR-003**: No gap or seam MUST show at any joint at the widest pose of any animation, facing either way,
   and the tail MUST visibly bend along its length through the sweep, not swing as one stiff piece.
-- **FR-004**: The walk MUST follow the beast's actual speed, ridden by a grunt (170 px/s at today's tuning)
-  or a hero (380 px/s), so its feet do not visibly skate; the tail MUST sway with the stride.
+- **FR-004**: Under a grunt the beast MUST walk, and under a hero it MUST run, each following the beast's
+  actual speed (170 and 380 px/s at today's tuning, and as changed with F5) so its feet do not visibly
+  skate; the tail MUST sway with the stride.
 - **FR-005**: The idle MUST show breathing, an occasional snort and a shift of weight, and MUST stay on the
   spot.
 - **FR-006**: In the sweep's wind-up the beast MUST plant its feet and draw its tail back; in the sweep it MUST
@@ -206,7 +226,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 - **FR-009**: Under a grunt rider, the tail MUST glow ember along its length through the whole wind-up, and
   the glow MUST end at once when the sweep begins, the rider is thrown or the run ends. It MUST use the shared
-  glow look values, applied with F5.
+  glow look values, applied with F5. The grunt rider's own arm and blade glow MUST stay as in M9d, starting
+  and ending with the tail's.
 - **FR-010**: Under a hero rider, the wind-up pose MUST show without any glow.
 - **FR-011**: If the playtest finds a grunt sweep that could not be seen coming, the pose or the glow is
   changed, not the fight's tuning. Changing the shared glow values also changes the other enemies, so it needs
@@ -245,6 +266,9 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **FR-021**: After approval, the pieces MUST be exported to `godot/art/beast/` at the shared scale, with a
   pivot list and a rig map that includes the seat point, and a reassembled preview with every joint turned
   both ways MUST be shown.
+- **FR-021a**: Before any other animation is made, the owner MUST see the walk under a grunt, the run under
+  a hero and the sweep's wind-up, in the game with the riders seated, and approve them. A change of shape
+  asked for here goes back to the painting and is approved again before its export.
 - **FR-022**: Images MUST NOT be committed. They are stored in the owner's Google Drive, with links and
   checksums in `docs/art-files.md` and its checksum list, and logged in `docs/assets-log.md`; the layered
   source painting is stored with them.
@@ -278,10 +302,10 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 ### Measurable Outcomes
 
-- **SC-001**: 0 silhouette parts remain on the beast, and all 5 animations in FR-002 are seen in play.
+- **SC-001**: 0 silhouette parts remain on the beast, and all 6 animations in FR-002 are seen in play.
 - **SC-002**: 0 visible gaps in any animation at its widest pose, facing left and right.
-- **SC-003**: A planted foot drifts no more than 2 px against the ground during a steady walk, at the grunt's
-  speed and at the hero's.
+- **SC-003**: A planted foot drifts no more than 2 px against the ground during a steady walk under a grunt and a
+  steady run under a hero.
 - **SC-004**: In every beast pose, facing left and right, with a hero, player 2's hero and a grunt on it, the
   rider's hips are within 4 px of the painted seat.
 - **SC-005**: The owner sees every grunt sweep coming in a ten-sweep check, and no hero sweep shows a glow.
@@ -295,7 +319,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **SC-011**: The hero, the grunts, the brutes and the Warlord show no visible difference from M9d on foot.
 - **SC-012**: The owner judges, after playing solo and in co-op, that stealing and riding the beast still
   feels like a reward and that the tail never seemed to hit beyond its reach.
-- **SC-013**: The owner's approval of the painting is recorded before the first export; 0 images are in git,
+- **SC-013**: The owner's approval of the painting is recorded before the first export, and of the first
+  moves before any other animation is made; 0 images are in git,
   and every image has a Google Drive place, a checksum and an assets-log entry.
 - **SC-014**: 0 unrecorded changes to the shared parts, 0 copies of the animator, and every M9d in-game check
   passes unedited.
@@ -312,8 +337,9 @@ in FR-024 on the UHD 630 with the F1 overlay open.
   change.
 - **Riders already sit and lean.** The hero's and the grunt's riding and sweep-lean animations exist from M8,
   M9a and M9b and are reused; only where they are drawn on the beast may be adjusted, under FR-015.
-- **The walk covers both riders.** There is one walk, played faster under a hero; there is no separate run.
-  The beast never walks without a rider.
+- **The rider decides the gait** (clarified). A grunt's beast walks and a hero's beast runs; the beast never
+  moves without a rider. Moving slowly, as when lining up in depth, a hero's beast still runs, slowed to its
+  actual speed.
 - **The beast cannot be hurt**, so it has no flash, recoil or death of its own. "Reuses the shared flash"
   means it uses the same setup, so it could be flashed; nothing flashes it today.
 - **The tail's reach is measured from the beast's centre**, as the sweep's box is: half the body box (100 px)

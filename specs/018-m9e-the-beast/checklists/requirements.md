@@ -38,5 +38,5 @@
   body at least 133 px wide, seat at 70 px within 4 px, tail tip 230 to 260 px from the centre.
 - One deliberate change of look is recorded in the Assumptions: today the silhouette's rim flares under either
   rider; the painted tail glows only under a grunt, as the owner asked.
-- Left for `/speckit-clarify` if the owner wants it: a second approval of the first moves in the game, as
-  M9d had; the request does not ask for one.
+- `/speckit-clarify` on 2026-12-17 added a second approval of the first moves in the game, a separate run
+  under a hero, and kept the riding grunt's own glow beside the tail's.
