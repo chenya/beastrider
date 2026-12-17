@@ -1,8 +1,9 @@
 extends Silhouette
 ## The Ash Warlord's body, painted (M9d): the painting carries its own light, so there is no
 ## silhouette, no flaring rim and no lean. It is posed every physics step by its [EnemyAnimator],
-## mirrored to the way the boss faces, and flashed through its [PaintedLook]. When the boss falls it
-## kneels first and then fades, ending exactly with the rules' death time.
+## mirrored to the way the boss faces, and flashed through its [PaintedLook]. From phase two on its
+## [WarlordSeams] smoulder. When the boss falls it kneels first and then fades, ending exactly with
+## the rules' death time.
 ##
 ## Attached to the boss's [code]Body[/code], never to the boss itself (a script there would replace
 ## the Rust class's own [code]ready[/code]). A world-space rim, [code]look.enemy_world_rim[/code]
@@ -16,6 +17,7 @@ var _boss: Boss
 
 @onready var _look: PaintedLook = $Look
 @onready var _animator: EnemyAnimator = $EnemyAnimator
+@onready var _seams: WarlordSeams = $Seams
 
 
 func _ready() -> void:
@@ -31,6 +33,7 @@ func _process(delta: float) -> void:
 
 func _pose(delta: float) -> void:
 	_animator.pose(delta)
+	_seams.show_level(_boss)
 
 
 func _rim_width() -> float:
@@ -50,3 +53,4 @@ func _extra_scale() -> Vector2:
 func _set_flash(amount: float) -> void:
 	_look.set_flash(amount)
 	_animator.set_glow_hidden(amount > 0.0)
+	_seams.set_hidden(amount > 0.0)

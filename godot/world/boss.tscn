@@ -21,6 +21,9 @@
 [ext_resource type="AnimationLibrary" path="res://world/warlord_clips.tres" id="90_clips"]
 
 [ext_resource type="Script" path="res://world/warlord_cloak.gd" id="cloak_sway"]
+[ext_resource type="Script" path="res://world/warlord_seams.gd" id="91_seams"]
+[ext_resource type="Texture2D" path="res://art/warlord/warlord_torso_seams.png" id="92_torso"]
+[ext_resource type="Texture2D" path="res://art/warlord/warlord_head_seams.png" id="93_head"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1cf7c"]
 resource_local_to_scene = true
@@ -184,3 +187,10 @@ config = ExtResource("4_conf")
 
 [node name="Look" type="Node" parent="Body" unique_id=1909103642]
 script = ExtResource("18_j67ws")
+
+[node name="Seams" type="Node" parent="Body"]
+script = ExtResource("91_seams")
+seams = Dictionary[NodePath, Texture2D]({
+NodePath("Shape/Hips/Torso"): ExtResource("92_torso"),
+NodePath("Shape/Hips/Torso/Head"): ExtResource("93_head")
+})

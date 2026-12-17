@@ -101,6 +101,28 @@ impl TuningStore {
         self.values.map_or(0.0, |v| v.stage().stage_length())
     }
 
+    /// The light of the boss's seams from phase two on (`look.boss_seam_color`, M9d); black without
+    /// values.
+    #[func]
+    pub fn boss_seam_color(&self) -> Color {
+        self.values
+            .map_or(Color::BLACK, |v| v.look().boss_seam_color().to_color())
+    }
+
+    /// How strongly the boss's seams are added (`look.boss_seam_strength`, M9d), or `0.0` without
+    /// values.
+    #[func]
+    pub fn boss_seam_strength(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().boss_seam_strength())
+    }
+
+    /// The share the boss's seams slowly dip by, 0 to 0.5 (`look.boss_seam_pulse`, M9d); 0, the
+    /// default, is steady.
+    #[func]
+    pub fn boss_seam_pulse(&self) -> f32 {
+        self.values.map_or(0.0, |v| v.look().boss_seam_pulse())
+    }
+
     /// How much stronger the vignette is while the boss is alive (`look.boss_dim`), or `0.0`
     /// without values.
     #[func]
