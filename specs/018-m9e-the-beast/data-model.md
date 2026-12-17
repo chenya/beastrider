@@ -35,7 +35,7 @@ Transitions: loops blend into each other over `animation.blend_time`, so mountin
 or out of a scrubbed clip cuts (R10). The first and last keys of the three sweep clips match the `stand`
 rest pose at the tail, so the cuts in and out of a whole sweep do not show.
 
-## Pieces (thirteen)
+## Pieces (fourteen)
 
 | Piece | Pivot | Parent | Glows |
 | --- | --- | --- | --- |

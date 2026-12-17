@@ -53,7 +53,7 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
   measured where a rider's hips rest. The `Seat` marker is placed at
   `(seat − torso pivot) × authored_height ÷ figure_height` under `Torso`, the scale the tool uses for every
   joint.
-- `pivots.txt` lists the thirteen pieces in the M9a format.
+- `pivots.txt` lists the fourteen pieces in the M9a format.
 
 ## Clips (`godot/world/beast_clips.tres`, built by `godot/tools/build_beast_clips.gd`)
 
