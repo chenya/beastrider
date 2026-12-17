@@ -171,8 +171,9 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 ### Edge Cases
 
-- **Rider thrown mid-sweep.** The rules end the sweep and the ride at once: the glow ends that frame and the
-  tail returns to rest over a short blend, without snapping.
+- **Rider thrown mid-sweep.** The rules end the sweep and the ride at once: the glow ends that frame, and
+  the beast cuts to its riderless idle, as every enemy's reactions cut. The throw always comes from a blow
+  or the spell, so the cut shows after the impact or cast freeze.
 - **Mounting.** There is no climbing animation (M8: a button press, no jump). The beast goes from idle to
   ridden with a short blend, and the rider is on the seat from the first frame.
 - **Turning.** The beast faces the way its rider faces. It never turns during a sweep's wind-up, because the
@@ -206,8 +207,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 - **FR-001**: The beast MUST be drawn from its painted pieces wherever it appears, with no silhouette piece or
   code-drawn rim left.
-- **FR-002**: The beast MUST have these animations, each readable: idle (riderless), walk (under a grunt),
-  run (under a hero), and the tail sweep's wind-up, sweep and recovery.
+- **FR-002**: The beast MUST have these animations, each readable: idle (riderless), stand (ridden and
+  still), walk (under a grunt), run (under a hero), and the tail sweep's wind-up, sweep and recovery.
 - **FR-003**: No gap or seam MUST show at any joint at the widest pose of any animation, facing either way,
   and the tail MUST visibly bend along its length through the sweep, not swing as one stiff piece.
 - **FR-004**: Under a grunt the beast MUST walk, and under a hero it MUST run, each following the beast's
@@ -275,7 +276,7 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 **Shared parts and quality**
 
-- **FR-023**: The beast MUST use the shared rig, glow, flash and clip-building approach and the M9d animation
+- **FR-023**: The beast MUST use the shared rig, glow and clip-building approach and the M9d animation
   source adapter, adding a beast source of its own. Any other change to a shared part MUST be recorded with
   its reason in the plan's Complexity Tracking, and every earlier character's checks MUST be run again after
   it.
@@ -290,7 +291,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 - **Beast painting**: the layered source painting the owner approves; every piece comes from it.
 - **Piece**: one painted image the rig poses: head with jaw and rein, neck, torso with saddle and girth, near
-  and far forelimbs, near and far thighs, shins and feet, and the tail's base and tip.
+  and far forelimbs, near and far thighs, shins and feet, and the tail's base, middle and tip (three, set
+  in the `/speckit-plan` request, so the tail curves).
 - **Pivot list and rig map**: where each piece's joint is, how the pieces fit the beast's rig, and where the
   seat is.
 - **Beast clips and config**: the beast's own animations, and the few values that tell the shared animator
@@ -302,7 +304,7 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 ### Measurable Outcomes
 
-- **SC-001**: 0 silhouette parts remain on the beast, and all 6 animations in FR-002 are seen in play.
+- **SC-001**: 0 silhouette parts remain on the beast, and all 7 animations in FR-002 are seen in play.
 - **SC-002**: 0 visible gaps in any animation at its widest pose, facing left and right.
 - **SC-003**: A planted foot drifts no more than 2 px against the ground during a steady walk under a grunt and a
   steady run under a hero.
@@ -340,8 +342,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **The rider decides the gait** (clarified). A grunt's beast walks and a hero's beast runs; the beast never
   moves without a rider. Moving slowly, as when lining up in depth, a hero's beast still runs, slowed to its
   actual speed.
-- **The beast cannot be hurt**, so it has no flash, recoil or death of its own. "Reuses the shared flash"
-  means it uses the same setup, so it could be flashed; nothing flashes it today.
+- **The beast cannot be hurt**, so it has no flash, recoil or death of its own, and no flash setup (decided
+  in the `/speckit-plan` request).
 - **The tail's reach is measured from the beast's centre**, as the sweep's box is: half the body box (100 px)
   plus `tail.reach` (150 px). The silhouette's tail is shorter than the box; the painted one is drawn to
   match the box. The painted tail has a fixed length, so it matches today's `tail.reach`; a later change to the

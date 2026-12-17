@@ -1,0 +1,230 @@
+# Research: M9e The Beast
+
+Decisions for the plan, each with what was chosen, why, and what else was considered. Facts about today's
+code were read from the repository on 2026-12-17.
+
+## What exists today
+
+- `beast.tscn`: a `Beast` (Rust) with a `Body` (`Polygon2D`, the 200 x 150 box, invisible) running
+  `beast_body.gd`, which extends `Silhouette`. Under it, `Shape` holds six polygons: `TailPivot/Tail`,
+  `LegBack`, `Torso`, `Head`, `Arm`, `LegFront`. The script bobs `Shape` by `beast.bob_amount` (4 px),
+  swings the legs by speed, turns the tail through the sweep, and flares the rim in the wind-up under either
+  rider.
+- The beast exposes `is_idle()`, `rider_player()`, `is_enemy_ridden()`, `facing_x()`, `velocity()`,
+  `sweep_phase()`, `sweep_progress()`, `body_size()` and `bob_amount()`. The sweep it reports is the rider's.
+- Riders: `Enemy.ridden_beast()` exists; the hero has no such getter. Both are lifted by `mount_lift()`
+  (= `beast.saddle_height`, 70) on their `Body`; the hero's hurtbox is lifted by the same value in Rust.
+  `painted_enemy_body.gd` also adds the beast's `Body/Shape` bob, so a painted grunt follows it.
+- The grunt's and hero's clips key `Shape/Hips` and below, never `Shape` itself.
+- `grunt_rider.gd` checks that a riding grunt's `Body` stays within 1 px of "rider feet − saddle height + the
+  beast's `Body/Shape` y", and that this bob exceeds 1 px. The other beast checks read only Rust values.
+- The hero and grunt checks that read `Body/Shape` duplicate it into test scenes of their own.
+
+## R1. The painting and the two approvals
+
+**Decision**: Pass 1 in GIMP over MCP: the beast unridden, facing right, one layer per piece. It is
+previewed beside the hero, grunt, brute and Warlord, then all five filled black, then with the painted hero
+and, separately, the painted grunt seated at the seat point. A temporary, uncommitted scene shows it at real
+scale on the stage. The report gives the height, the body width against the 200 px box, the seat height
+and the tail's reach. Then a **manual stop** for the owner's approval. Pass 2: extend the joints, export to
+`godot/art/beast/`, write `pivots.txt` and the rig map with the seat point, and record the images. After
+placing the art, the walk under a grunt, the run under a hero and the sweep's wind-up are built first, and
+there is a **second manual stop** (FR-021a).
+
+**Rationale**: As M9d, which caught the brute's and the Warlord's problems before the other clips existed.
+
+**Alternatives**: One approval only: rejected in clarification.
+
+## R2. Thirteen pieces, with a tail in three
+
+**Decision**: Head (with jaw and rein), neck, torso (with saddle and girth), near and far forelimb, near and
+far thigh, shin and foot, and the tail as base, middle and tip. The brief's first plan had a two-piece tail
+and twelve pieces; the brief and the spec's Key Entities are updated to match.
+
+**Rationale**: The owner's plan asks for a three-segment tail so it curves rather than bends once. A
+bird-like leg stands on its toes, so the foot is a piece of its own to stay flat while the shin turns.
+
+**Alternatives**: Two tail pieces: one bend reads as a stick with a hinge at full stretch.
+
+## R3. The rig
+
+**Decision**: The shared layout, as the other painted characters have, placed by the M9a tool from
+`godot/tools/rigs/beast.json`:
+
+```text
+Body (box, scaled to body size and facing)
+└── Shape                       # moved only by the bob (R4)
+    ├── Bob                     # Marker2D the clips key; drawing never shows it
+    └── Hips                    # root pivot, keyed by the clips
+        ├── LegFar/ShinFar/FootFar
+        ├── Torso               # the body pivot
+        │   ├── TailBase/TailMid/TailTip/TailEnd
+        │   ├── ForelimbFar
+        │   ├── Art
+        │   ├── Neck/Head
+        │   ├── ForelimbNear
+        │   └── %Seat           # Marker2D at the rig map's seat point
+        └── LegNear/ShinNear/FootNear
+```
+
+`Seat` sits on the torso, so it moves with every bob, lunge and turn into the sweep. `TailEnd` marks the tip
+of the tail's painting, for the reach check. Both are plain markers, not pieces. The tool ignores rig-map
+keys it does not know, so the seat point is a `seat` entry in the rig map. The `Seat` marker is then placed
+in `beast.tscn` from that point at the tool's scale (see [contracts/beast-rig.md](contracts/beast-rig.md)).
+The tool itself is not changed.
+
+**Rationale**: The same tool, map format, look and animator as every painted character.
+
+**Alternatives**: Teaching the placement tool about seats: a shared tool change for one marker.
+
+## R4. The bob: a marker scaled by the tuning
+
+**Decision**: Each clip keys `Shape/Bob:position:y` as a share of the bob, from 0 (rest) to −1 (highest).
+After the animator poses the beast, `beast_body.gd` sets `Shape.position.y = Bob.position.y ×
+beast.bob_amount()`. The rest of the body moves through `Hips` as usual.
+
+**Rationale**: This keeps `beast.bob_amount` meaning what it says, with F5. It keeps the beast's
+`Body/Shape` carrying the bob, which `painted_enemy_body.gd` and the unedited `grunt_rider.gd` read. And it
+is idempotent: a frozen frame that does not advance the clip does not multiply the bob again.
+
+**Alternatives**: Keying `Shape:position` directly in the clips leaves `bob_amount` unread, so it would need
+a note in the tuning file and would no longer follow F5. Keeping today's code-driven bob would not stay in
+step with the painted footfalls.
+
+## R5. `BeastAnimSource`
+
+**Decision**: The second new source for the M9d adapter, mapping the beast's state to roles:
+
+| The beast | Role | Kind |
+| --- | --- | --- |
+| No rider | `idle` (breathing, a snort, a shift of weight) | loop, breath rate |
+| Ridden, sweep wind-up / active / recovery | `wind_up` / `strike` / `recovery` | scrubbed to `sweep_progress()` |
+| Ridden by a grunt, moving | `walk` | loop, speed ÷ `walk_reference_speed` |
+| Ridden by a hero, moving | `run` | loop, speed ÷ `run_reference_speed` |
+| Ridden, still | `stand` | loop, breath rate |
+
+"Moving" means faster than 1 px/s, as today. The speed is `velocity().length()`, so a beast moving only up
+or down the lane still strides. Which rider it is comes from `is_enemy_ridden()`; the sweep's phase and
+progress come from the beast's existing getters, which report the rider's sweep with its own timing. No
+Rust getter is needed for this.
+
+`stand` is a seventh clip, which the owner's plan asks for: under a rider the beast stands calmly, without
+the riderless idle's snort. The spec's FR-002 and SC-001 are updated to list it.
+
+**Rationale**: The rider owns the sweep's timing (M8), and the beast already reports it. Choosing the gait
+by rider, not by speed, matches the clarification: a hero's beast runs even when it is slowed by a turn.
+
+**Alternatives**: Choosing walk or run by speed: a hero moving slowly would walk, and the hero's beast would
+switch gait mid-stride.
+
+## R6. The glow: grunt riders only
+
+**Decision**: `telegraph_progress()` returns `sweep_progress()` only while `sweep_phase()` is the wind-up,
+`is_enemy_ridden()` is true and `Run.is_playing()` is true; otherwise `NO_TELEGRAPH`. The glow pieces are
+`TailBase`, `TailMid` and `TailTip`, so the shared animator adds its glow sprites to their paintings. The
+grunt rider's own glow is its own animator's and does not change. Both read the same rules, so they start
+and end together.
+
+**Rationale**: As the owner asked. Throwing the rider clears the sweep, so the glow ends that frame.
+
+## R7. Riders on the painted saddle
+
+**Decision**: A small shared helper, `godot/world/rider_seat.gd` (`class_name RiderSeat`, static), places a
+rider's `Shape` so that its `Hips` lands on the beast's `%Seat`:
+
+`Shape.position = Body.global_transform.affine_inverse() * seat.global_position − Hips.position`
+
+While on foot it sets `Shape.position` to zero. `hero_body.gd` and `painted_enemy_body.gd` call it each
+frame after their own placement, in `_process`, with a higher `process_priority` than the beast's body. That
+way the beast's turn and bob for the frame are already in place. `Hero.ridden_beast()` is added in Rust,
+mirroring `Enemy.ridden_beast()`.
+
+The rider's `Body` keeps its M9d rule (lifted by the saddle height, and the grunt also following the
+`Body/Shape` bob). Rust's positions, hurtboxes and the tuned saddle height are not touched (FR-015).
+
+**Rationale**: `Shape` is not keyed by any rider clip, so moving it moves only the picture. Locking the hips
+to the seat each frame keeps them seated through every pose, both facings and any lunge, without matching
+clip timings by hand. The hero now follows the beast's bob too, which it did not in M8.
+
+**Alternatives**: Offsetting `Body`: breaks `grunt_rider.gd`'s 1 px rule, which must pass unedited. A
+constant saddle offset in tuning: does not follow the torso's turn into the sweep, and is a tuning change.
+
+## R8. The rider's legs
+
+**Decision**: The rider's far thigh (the hero's `LegBack`, the grunt's `LegFar`; the shin goes with it) gets
+a `visible` key in **every** clip of that rider. It is false in `ride` and `ride_sweep` and true elsewhere. The near
+leg is posed astride the flank in those two clips.
+
+- For the grunt, `build_grunt_clips.gd` writes the new track and pose, and is run again. Every other clip's
+  keys stay as they were apart from the added `visible` track, which is checked by comparing the clip files.
+- For the hero, whose clips live in `hero.tscn` and whose rig map cannot be run again, a one-off tool,
+  `godot/tools/hero_ride_legs.gd`, adds the track and the ride poses.
+
+**Rationale**: An animation does not reset a property it does not key, so a leg hidden only in `ride` could
+stay hidden after the rider is thrown. Keying every clip makes the state certain.
+
+**Alternatives**: Hiding the leg from the body scripts while mounted: it works, but the owner's plan puts it
+in the clips, where the pose that needs it lives. Drawing the rider behind the beast: the near leg and the
+lean would be hidden.
+
+## R9. The tail's motion
+
+**Decision**: The clips turn the three segments with a small delay from base to tip: a sway with the stride
+in `walk`, `run`, `stand` and `idle`, and in the sweep a draw back and up, a whip round, and a settle. As
+in M8, the whip takes the tail through a full turn, so it passes both sides of the beast. There is no
+physics. The builder writes the delay as a phase lag, so it holds at any tuned sweep time.
+
+**Rationale**: Three segments with lag read as a curve; scrubbed keys keep the sweep exactly on the rules'
+timing.
+
+## R10. A rider thrown mid-sweep
+
+**Decision**: The animator cuts to `idle`, as it cuts into every reaction; the core is not changed. The
+throw always comes from a blow or the spell, so it lands under the impact freeze or the cast freeze, and the
+cut shows after it. The spec's edge case is updated from "a short blend" to this.
+
+**Rationale**: A blend out of a scrubbed clip would change the shared core, and with it every enemy's
+recovery, which must stay as in M9d.
+
+**Alternatives**: Blending from scrubbed clips into loops in the core: a shared change visible on every
+grunt, brute and the Warlord.
+
+## R11. No flash
+
+**Decision**: The beast cannot be hurt, so nothing flashes it and it gets no flash material. It still uses
+`PaintedLook` for the shared painting setup and mirrored light. The spec's FR-023 and its assumption are
+updated.
+
+## R12. The clip builder
+
+**Decision**: `godot/tools/build_beast_clips.gd` follows `build_grunt_clips.gd`'s structure: poses as
+tables, gaits from cycle, stance, travel and lift, planted feet solved for each leg, written to
+`godot/world/beast_clips.tres`. The leg solver handles three segments: thigh and shin reach the ankle, and
+the foot turns to stay flat while planted. The walk's and run's reference speeds follow from their gaits
+and go into `beast_visual.tres`, aiming near 170 and 380 px/s. No fight timing lives in a clip.
+
+## R13. Checks
+
+**Decision**: The new checks live in `godot/tools/checks/`, beside the M8 beast checks, which keep their
+names:
+
+- `beast_check.gd`, the shared base.
+- `beast_clips.gd`: sizes, gaps at the widest poses, and the tail's reach against the sweep's edge.
+- `beast_motion.gd`: planted-foot drift in the walk and the run.
+- `beast_states.gd`: the roles follow the rules and the sweep's timing under both riders, including after
+  F5.
+- `beast_glow.gd`: grunt only, the end of the glow, and the rider's own glow beside it.
+- `beast_seat.gd`: hips within 4 px of the seat in every beast and rider clip, both facings, for the hero,
+  player 2's hero and a grunt.
+- `beast_record.gd`: pictures and recordings.
+- `beast_fps.gd`: the FR-024 scene.
+
+Every existing check runs first, unedited.
+
+## R14. The baseline
+
+**Decision**: Before anything changes, save `fight_trace`, `hero_trace`, `arena_boxes` and `beast_boxes`
+output. Also save `other_looks` pictures and F2 screenshots of a riding hero's and grunt's hurtbox and of
+the tail's attack box, for the comparison at the end.
+
+No open questions remain.
