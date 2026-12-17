@@ -54,7 +54,7 @@ record it first in Complexity Tracking there, then run every earlier character's
   during the active part, under each rider and facing each way. It also saves a picture of each with the F2 boxes
   on. Save its output with the baseline (FR-016, SC-008).
 - [ ] T003 Copy `godot/world/grunt_clips.tres` and `godot/world/hero.tscn` into the baseline folder, for the clip
-  comparisons in T009, T010 and T034.
+  comparisons in T009, T010 and T027.
 - [ ] T004 Run every other check in `godot/tools/checks/` unedited, except those that only save pictures,
   recordings or the frame rate. Note each result in `specs/018-m9e-the-beast/research.md`, so a later failure is
   known to be new.
@@ -108,7 +108,7 @@ looks the same after this phase, apart from a rider's far leg on the silhouette 
 **Goal**: Thirteen approved pieces in `godot/art/beast/`, stored and logged.
 
 **Independent Test**: The approval is dated before the first export; the reassembled preview has no gaps;
-`git ls-files '*.png' '*.xcf'` lists nothing new (quickstart 5.1). The story's second approval is T027, because
+`git ls-files '*.png' '*.xcf'` lists nothing new (quickstart 5.1). The story's second approval is T028, because
 it needs the rig.
 
 - [ ] T012 [US4] Do pass 1 in GIMP over MCP, following "The beast (M9e)" in `docs/art-bible.md`.
@@ -144,8 +144,10 @@ it needs the rig.
   (`specs/014-m9a-the-painted-hero/contracts/art-files.md`). Write `godot/tools/rigs/beast.json` as in
   [beast-rig.md](contracts/beast-rig.md):
   - the approved `authored_height`;
-  - `stand_on` set to `["thigh_near", "shin_near", "foot_near"]`;
-  - under `remove`, the six silhouette polygons and `TailPivot`;
+  - `stand_on` set to `["thigh_near", "shin_near"]`: the placing tool treats the last piece as pointing down, so a
+    flat foot must not be in the chain;
+  - under `remove`: `Shape/LegBack`, `Shape/Torso`, `Shape/Head`, `Shape/Arm`, `Shape/LegFront` and
+    `Shape/TailPivot` (its `Tail` goes with it);
   - the pivots and parents from [the data model](data-model.md), each `rest_direction` the painted bone's own;
   - the draw order: far leg and far forelimb behind the torso, the tail behind the torso, the near leg and near
     forelimb in front;
@@ -181,7 +183,9 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   - `TailEnd` (`Marker2D`) under `TailTip`, at the end of its painting;
   - `Look` (`PaintedLook`), `Clips` (`AnimationPlayer`) and `EnemyAnimator` under `Body`.
 
-  `Body` stays the 200 × 150 box. Check that no `Polygon2D` is left under `Shape`.
+  `Body` stays the 200 × 150 box. Check that no `Polygon2D` is left under `Shape`. Because `stand_on` stops at
+  the shin, lower `Shape/Hips` by the near ankle's height above the sole, so the near foot's sole rests on the
+  bottom of the box at rest, and print both heights.
 - [ ] T023 [P] [US1] Create `godot/world/beast_visual.tres` (an `EnemyVisualConfig`) as in the data model:
   - `player_path` `../Clips`;
   - the seven roles mapped to `beast_idle`, `beast_stand`, `beast_walk`, `beast_run`, `beast_tail_wind_up`,
@@ -211,7 +215,16 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   Build `beast_walk`, `beast_run` and `beast_tail_wind_up` first (planted feet, tail drawn back and up), and
   `beast_stand` as a still placeholder. Put the walk's and run's reference speeds in `beast_visual.tres`, aiming
   near 170 and 380 px/s.
-- [ ] T027 [US1] (owner) (gate) In the game, show the owner:
+- [ ] T027 [US2] Before the second approval, pose the near thigh and shin astride the painted flank, with the
+  foot hanging below the saddle, in `ride` and `ride_sweep`:
+  - for the grunt, in `godot/tools/build_grunt_clips.gd`, then rebuild;
+  - for the hero, in `godot/tools/hero_ride_legs.gd`, which replaces its own track and poses rather than adding
+    them again, then run it again on `godot/world/hero.tscn`.
+
+  Leave the lean and timing alone. Compare both files with T003's copies: only `ride`, `ride_sweep` and the
+  `visible` track differ. This belongs to US2 but comes here, so that the owner judges the seat in T028 with the
+  final leg pose.
+- [ ] T028 [US1] (owner) (gate) In the game, show the owner:
   - the walk under a grunt;
   - the run under a hero;
   - the sweep's wind-up under a grunt (with the tail's glow) and under a hero (without);
@@ -222,7 +235,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 
 ### The other animations
 
-- [ ] T028 [US1] In `godot/tools/build_beast_clips.gd`, add:
+- [ ] T029 [US1] In `godot/tools/build_beast_clips.gd`, add:
   - `beast_idle`: breathing, one snort and one shift of weight in the loop, on the spot;
   - `beast_stand`: calm breathing under a rider;
   - `beast_tail_sweep`: feet planted, the body turning into the sweep, the tail base through a full turn with the
@@ -231,25 +244,26 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 
   The three sweep clips start and end on `stand`'s rest pose at the tail. Rebuild `godot/world/beast_clips.tres` and
   check that running the builder twice gives the same file.
-- [ ] T029 [US1] Write `godot/tools/checks/beast_check.gd`, the shared base for the beast checks: a fresh stage, a
+- [ ] T030 [US1] Write `godot/tools/checks/beast_check.gd`, the shared base for the beast checks: a fresh stage, a
   lone beast rider in the first encounter (tuning changed and put back), helpers to mount a hero, cross sides and
   read the clip and its position. Then write `godot/tools/checks/beast_clips.gd`:
   - every clip at its widest pose, both facings, has no gap at any joint;
-  - at rest: height 130 to 145 px, body without the tail at least 133 px wide inside x −100..100, seat 66 to 74 px
-    above the feet;
+  - at rest: both feet's soles on the bottom of the box within 1 px; height 130 to 145 px; body without the tail
+    at least 133 px wide inside x −100..100; seat 66 to 74 px above the feet;
   - at the widest point of `beast_tail_sweep`, `TailEnd` is 230 to 260 px from the body's centre (FR-008, SC-006).
-- [ ] T030 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
+- [ ] T031 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
   ground in a steady walk under a grunt and a steady run under a hero, including moving only up or down the lane
   (SC-003).
-- [ ] T031 [P] [US1] Write `godot/tools/checks/beast_states.gd`, checking the clip on every step:
+- [ ] T032 [P] [US1] Write `godot/tools/checks/beast_states.gd`, checking the clip on every step:
   - riderless → `idle`; ridden and still → `stand`; walk or run by rider;
   - the sweep clips match `sweep_phase()` and `sweep_progress()` under both riders;
   - a thrown rider cuts to `idle`;
   - everything holds still in the impact and cast freezes;
+  - once every hero has fallen, a grunt-ridden beast starts no sweep and stands or walks;
   - the same after the grunt's and the hero's sweep times and both speeds are changed with F5 (FR-007, SC-007).
-- [ ] T032 [US1] Run T029 to T031 and every check from T004 unedited; fix the clips until all pass. Record the
+- [ ] T033 [US1] Run T030 to T032 and every check from T004 unedited; fix the clips until all pass. Record the
   results in `specs/018-m9e-the-beast/research.md`.
-- [ ] T033 [US1] (owner) Play the third encounter from the beast's entry until the grunt is knocked off, and compare
+- [ ] T034 [US1] (owner) Play the third encounter from the beast's entry until the grunt is knocked off, and compare
   with M9d: the gait matches the speed, the tail sways, the sweep reads, and no silhouette piece is left.
 
 **Checkpoint**: The painted beast carries a grunt through every state, and play is unchanged.
@@ -258,19 +272,12 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 
 ## Phase 5: User Story 2 - Riders sit on the painted saddle (Priority: P1)
 
-**Goal**: Hero and grunt riders sit on the seat in every pose, both facings, with the near leg over the flank.
+**Goal**: Hero and grunt riders sit on the seat in every pose, both facings, with the near leg over the flank
+(posed in T027, before the second approval).
 
 **Independent Test**: Ride solo and in co-op with each hero, walking, turning and sweeping; watch a grunt ride; then
 compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
 
-- [ ] T034 [US2] Pose the near thigh and shin astride the painted flank, with the foot hanging below the saddle, in
-  `ride` and `ride_sweep`:
-  - for the grunt, in `godot/tools/build_grunt_clips.gd`, then rebuild;
-  - for the hero, in `godot/tools/hero_ride_legs.gd`, which replaces its own track and poses rather than adding
-    them again, then run it again on `godot/world/hero.tscn`.
-
-  Leave the lean and timing alone. Compare both files with T003's copies: only `ride`, `ride_sweep` and the
-  `visible` track differ.
 - [ ] T035 [US2] Write `godot/tools/checks/beast_seat.gd`. In every beast clip and every rider clip, facing both
   ways, for the hero, player 2's hero and a grunt, the rider's `Hips` stay within 4 px of `%Seat`. Off the beast,
   `Shape.position` is zero on the frame after the throw. Player 2's rider keeps its blue tint (FR-012 to FR-014,
@@ -294,7 +301,8 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
   - the tail's three glows show only in a grunt rider's wind-up, swelling over `look.telegraph_glow_ramp`;
   - they end on the step the sweep begins, the rider is thrown or the run ends;
   - the grunt's own arm and blade glow start and end with them;
-  - under a hero there is no glow at any step (FR-009, FR-010).
+  - under a hero there is no glow at any step;
+  - once every hero has fallen, the tail does not glow (FR-009, FR-010).
 - [ ] T039 [P] [US3] Write `godot/tools/checks/beast_record.gd` (`-- out=<folder>`). It saves:
   - a picture of every beast clip at its widest pose, with and without riders, both facings;
   - a recording of a grunt-ridden sweep with its glow and of a hero-ridden sweep without, as mp4 through
@@ -306,7 +314,7 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
 - [ ] T041 [US3] (owner) Play the stage solo and in co-op, stealing the beast each time. Stealing and riding must
   still feel like a reward, every grunt sweep must be seen coming, and the tail must never seem to hit beyond its
   reach (SC-012). If not, change poses or glows, not the fight's tuning; changing the shared glow values needs the
-  owner's explicit yes (FR-011). Repeat T032 after any change. Record the verdict.
+  owner's explicit yes (FR-011). Repeat T033 after any change. Record the verdict.
 
 **Checkpoint**: The owner judges riding as good as in M8.
 
@@ -357,26 +365,26 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
 Setup (T001–T004)
   └─ Foundational: getter, seat helper, far-leg tracks (T005–T011), proven at T011
        └─ US4 painting (T012–T021), gate at T016
-            └─ US1 the painted beast (T022–T033), gate at T027
-                 └─ US2 riders on the saddle (T034–T037)
+            └─ US1 the painted beast (T022–T034), gate at T028
+                 └─ US2 riders on the saddle (T035–T037; T027 runs inside US1)
                       └─ US3 stealing still a reward (T038–T041)
                            └─ US5 unchanged and fast (T042–T045)
                                 └─ Polish (T046–T050)
 ```
 
 - **First gate, T016**: nothing after it starts without the owner's approval, not even code.
-- **Second gate, T027**: no other clip is made before it. It covers US4's fourth scenario.
+- **Second gate, T028**: no other clip is made before it. It covers US4's fourth scenario.
 - T007 and T008 need T005 and T006. T009 and T010 are independent of them.
 - T025 needs T022 to T024. T026 needs T022.
-- T029 comes before every other beast check, because they extend it.
-- T034 changes the same files as T009 and T010, so it runs after them and after the beast's flank is in the
-  game.
-- If US3's playtest changes anything, T032, T036 and T043 run again.
+- T030 comes before every other beast check, because they extend it.
+- T027 changes the same files as T009 and T010, so it runs after them, and after T022 puts the beast's flank
+  in the game.
+- If US3's playtest changes anything, T033, T036 and T043 run again.
 
 ## Parallel Opportunities
 
 - **Foundational**: T006, T009 and T010 are separate files, beside T005.
-- **US1**: T023 and T024 beside each other after T022; T030 and T031 once T029 is done.
+- **US1**: T023 and T024 beside each other after T022; T031 and T032 once T030 is done.
 - **US3 with US5**: T038, T039 and T044 are separate files.
 - Windowed checks share the tuning file, so write them in parallel but **run them one at a time**.
 
@@ -385,8 +393,8 @@ Setup (T001–T004)
 T005, T006, T009, T010         (Rust beside three separate GDScript files)
 # After T022:
 T023, T024                     (config and source)
-# After T029:
-T030, T031                     (one check script each)
+# After T030:
+T031, T032                     (one check script each)
 # After T037:
 T038, T039, T044               (one check script each)
 ```
@@ -396,7 +404,7 @@ T038, T039, T044               (one check script each)
 1. **Baseline and seating**: Phases 1 and 2. Nothing visible changes but a riding figure's far leg, and every
    earlier check proves it.
 2. **The painting**: Phase 3, up to the owner's approval, then export.
-3. **First moves**: T022 to T027. If the shape or the seat is wrong in motion, only three clips are lost.
+3. **First moves**: T022 to T028. If the shape or the seat is wrong in motion, only three clips are lost.
 4. **MVP**: the rest of US1. The painted beast replaces the silhouette at T022; a clip not yet made falls back to
    idle, so the game stays playable throughout.
 5. **Then** seat the riders properly (US2), judge the warnings and the feel (US3), prove nothing else moved (US5),

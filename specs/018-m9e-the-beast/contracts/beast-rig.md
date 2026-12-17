@@ -44,8 +44,11 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
 ## Rig map (`godot/tools/rigs/beast.json`)
 
 - It uses the M9b enemy-map format (`animator: "Clips"`, `look_script: painted_look.gd`, `masks: false`,
-  `clips: "external"`). Its `stand_on` is `["thigh_near", "shin_near", "foot_near"]`, and its `remove` list
-  is the six silhouette polygons and `TailPivot`.
+  `clips: "external"`). Its `stand_on` is `["thigh_near", "shin_near"]`: the placing tool treats the chain's
+  last piece as pointing down, so the flat foot stays out of it. `Hips` is then lowered by the near ankle's
+  height above the sole, so the feet rest on the bottom of the box. Its `remove` list is `Shape/LegBack`,
+  `Shape/Torso`, `Shape/Head`, `Shape/Arm`, `Shape/LegFront` and `Shape/TailPivot`, whose `Tail` goes with
+  it.
 - It adds one key the placement tool ignores: `"seat": [x, y]`, the seat point in the painting's pixels,
   measured where a rider's hips rest. The `Seat` marker is placed at
   `(seat − torso pivot) × authored_height ÷ figure_height` under `Torso`, the scale the tool uses for every
@@ -66,5 +69,6 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
 ## Promises to the checks
 
 - The beast's `Body/Shape` y is the bob: it moves by more than 1 px while walking (`grunt_rider.gd`).
-- At rest the beast meets the sizes in the data model.
+- At rest both feet's soles are on the bottom of the box within 1 px, and the beast meets the sizes in the
+  data model.
 - At the `strike` clip's widest point, `TailEnd` is 230 to 260 px from the body's centre at today's tuning.
