@@ -46,5 +46,6 @@ Thumbs.db
 # the pieces' .import settings and pivots.txt are committed. Check screenshots are for looking at, not keeping.
 art/source/*.png
 art/source/*.xcf
+art/source/*.xcf.xz
 godot/art/**/*.png
 specs/*/screenshots/

@@ -1,0 +1,19 @@
+# The Ash Warlord's pieces (M9d): exported from the layered painting (art/source/warlord_layers.xcf),
+# scaled so the figure, sole to crown tip, is 481 px tall (twice the in-game 240.5). Each bone lies as
+# painted, and the rig map's rest directions match, so a rig at rest shows the painting itself. A shin's
+# end is the sole straight below the knee. The torso's pivot is above the middle of the feet, where the
+# middle of the hurtbox is. warlord_head_seams.png and warlord_torso_seams.png share their piece's canvas.
+figure_height 481
+# piece          pivot_x pivot_y  end_x end_y  origin_x origin_y
+torso            77.0 171.9  77.0 25.9  67 191
+head             45.0 131.9  47.0 2.9  99 85
+cloak            97.0 20.9  61.0 324.9  19 204
+thigh_far        30.0 28.9  24.0 120.9  104 328
+shin_far         41.0 19.9  41.0 139.9  87 429
+thigh_near       30.0 28.9  46.0 120.9  124 328
+shin_near        31.0 19.9  31.0 139.9  139 429
+arm_upper_far    38.0 30.9  44.6 104.6  132 218
+arm_lower_far    17.6 17.6  71.0 65.9  159 305
+arm_upper_near   38.0 43.9  68.1 115.8  88 203
+arm_lower_near   18.1 17.8  92.0 21.9  138 301
+polearm          29.0 297.9  29.0 2.9  201 25
