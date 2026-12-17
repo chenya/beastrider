@@ -82,4 +82,4 @@ within 4 px of the seat in every pose (SC-004); by construction they are within 
 | Height, feet to top of back or head | 130 to 145 px |
 | Body width without the tail | ≥ 133 px, inside x −100..100 |
 | Seat height at rest | 66 to 74 px |
-| Tail tip at full stretch, from the centre | 230 to 260 px |
+| Tail tip at full stretch, from the centre | 135 to 160 px |

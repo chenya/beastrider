@@ -73,4 +73,4 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
 - The beast's `Body/Shape` y is the bob: it moves by more than 1 px while walking (`grunt_rider.gd`).
 - Both soles are on the bottom of the box within 1 px in `beast_stand`, and so is each planted sole in
   `beast_walk` and `beast_run`; in `beast_stand` the beast meets the sizes in the data model.
-- At the `strike` clip's widest point, `TailEnd` is 230 to 260 px from the body's centre at today's tuning.
+- At the `strike` clip's widest point, `TailEnd` is 135 to 160 px from the body's centre at today's tuning.

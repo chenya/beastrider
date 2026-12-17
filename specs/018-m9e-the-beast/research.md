@@ -246,7 +246,9 @@ No open questions remain.
 - **The sweep reaches 150 px from the beast's centre, not 250.** Each half of the sweep starts at the
   beast's feet with no body width (`Sweep::halves`, `half_width: 0.0`), so the box is centre ± `tail.reach`.
   The brief, FR-008, SC-006, the data model, `beast-rig.md` and tasks T013 and T030 assumed half the body box
-  plus the reach (250). Raised with the owner before painting.
+  plus the reach (250). Raised with the owner before painting; on 2026-12-17 the owner chose to keep
+  the rules and paint the tail to 135–160 px. Brief, spec, data model, rig contract, quickstart and tasks
+  were corrected.
 - Every other check passed unedited, with M9d's counts: `beast_rides_in` 13, `beast_stolen` 21,
   `beast_thrown_off` 23, `boss_fight` 26, `hero_rig` 3, `grunt_states` 25, `grunt_motion` 11, `grunt_glow`
   17, `grunt_flash` 7, `grunt_crowd` 1, `brute_states` 30, `brute_motion` 11, `brute_glow` 11, `brute_flash`

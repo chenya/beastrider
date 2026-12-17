@@ -31,7 +31,7 @@ After the change, the traces and boxes must match the baseline.
 
 | Check | Expected |
 | --- | --- |
-| `beast_clips` | Sizes in range; no gaps at any clip's widest pose; tail tip 230–260 px |
+| `beast_clips` | Sizes in range; no gaps at any clip's widest pose; tail tip 135–160 px |
 | `beast_motion` | Planted feet drift ≤ 2 px in the walk at 170 px/s and the run at 380 |
 | `beast_states` | Roles follow the rules; sweep clips match the phases under both riders, before and after F5 |
 | `beast_glow` | The tail glows only in a grunt's wind-up, alongside the grunt's own glow; none under a hero |

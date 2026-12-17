@@ -128,7 +128,7 @@ it needs the rig.
   - the height ("130 to 145 px");
   - the body without the tail ("at least 133 px wide, inside x −100..100");
   - the seat's height above the feet ("66 to 74 px");
-  - the tail's length from the body's centre at full stretch ("230 to 260 px").
+  - the tail's length from the body's centre at full stretch ("135 to 160 px").
 - [ ] T014 [US4] Show the painted hero and, separately, the painted grunt in their `ride` pose, with their hips on
   the seat point, the far leg hidden and the near leg over the flank.
 - [ ] T015 [US4] Put the assembled painting, unrigged, into a temporary scene `godot/world/beast_preview_wip.tscn`
@@ -254,7 +254,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
     `beast_walk` and `beast_run`;
   - in `beast_stand`: height 130 to 145 px; body without the tail at least 133 px wide inside x −100..100; seat
     66 to 74 px above the feet;
-  - at the widest point of `beast_tail_sweep`, `TailEnd` is 230 to 260 px from the body's centre (FR-008, SC-006).
+  - at the widest point of `beast_tail_sweep`, `TailEnd` is 135 to 160 px from the body's centre (FR-008, SC-006).
 - [ ] T031 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
   ground in a steady walk under a grunt and a steady run under a hero, including moving only up or down the lane
   (SC-003).

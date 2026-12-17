@@ -328,7 +328,7 @@ The beast is the game's namesake: a hunched, two-legged reptilian mount that a g
 | Height, feet to the top of the back or head | 130 to 145 px | Inside the box, and clearly lower than the Warlord |
 | Body width, head and torso without the tail | At least 133 px, inside x from −100 to 100 | Two thirds of the box, as for the others |
 | Saddle seat | 70 px above the beast's feet, at the middle of the body | Riders are drawn `saddle_height` (70) px higher; the seated hero's and grunt's hips must land on the seat, their legs either side of the flank |
-| Tail at full stretch | Reaches about 250 px either side of the centre in the sweep | The sweep hits on both sides, out to half the box (100 px) plus `tail.reach` (150), up to 90 px high |
+| Tail at full stretch | Reaches 135 to 160 px either side of the centre in the sweep | Each half of the sweep starts at the beast's feet, so it hits out to `tail.reach` (150) from the centre, up to 90 px high. The tail can be as long as that at rest; it reads as long because it is the biggest shape behind the body |
 
 **How it should move.** These are for the clips, but the painting has to allow them:
 

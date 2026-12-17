@@ -220,8 +220,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
   whip the tail round in a wide arc; in the recovery it MUST settle back to its stance.
 - **FR-007**: Every animation MUST follow the rules' beast and rider states and the sweep's phase timing, for
   both the grunt's and the hero's sweep times, including times and speeds changed with F5.
-- **FR-008**: At full stretch in the sweep, the tail's tip MUST reach within 20 px of the sweep's outer edge
-  (250 px from the beast's centre at today's tuning) and MUST NOT pass it by more than 10 px.
+- **FR-008**: At full stretch in the sweep, the tail's tip MUST reach within 15 px of the sweep's outer edge
+  (150 px from the beast's centre at today's tuning) and MUST NOT pass it by more than 10 px.
 
 **The warning**
 
@@ -311,7 +311,7 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **SC-004**: In every beast pose, facing left and right, with a hero, player 2's hero and a grunt on it, the
   rider's hips are within 4 px of the painted seat.
 - **SC-005**: The owner sees every grunt sweep coming in a ten-sweep check, and no hero sweep shows a glow.
-- **SC-006**: The tail's tip at full stretch is 230 to 260 px from the beast's centre at today's tuning.
+- **SC-006**: The tail's tip at full stretch is 135 to 160 px from the beast's centre at today's tuning.
 - **SC-007**: The sweep's three parts match the rules' phase timing in every sweep checked, under both
   riders, at today's tuning and after the phase times are changed with F5.
 - **SC-008**: The rider hurtboxes and the sweep's attack box match M9d to within 1 px, and the same scripted
@@ -344,9 +344,10 @@ in FR-024 on the UHD 630 with the F1 overlay open.
   actual speed.
 - **The beast cannot be hurt**, so it has no flash, recoil or death of its own, and no flash setup (decided
   in the `/speckit-plan` request).
-- **The tail's reach is measured from the beast's centre**, as the sweep's box is: half the body box (100 px)
-  plus `tail.reach` (150 px). The silhouette's tail is shorter than the box; the painted one is drawn to
-  match the box. The painted tail has a fixed length, so it matches today's `tail.reach`; a later change to the
+- **The tail's reach is measured from the beast's centre**, as the sweep's box is: each half of the sweep
+  starts at the beast's feet with no body width, so the box ends `tail.reach` (150 px) from the centre
+  (measured in T002, decided by the owner during `/speckit-implement`). The painted tail is drawn to match
+  the box. The painted tail has a fixed length, so it matches today's `tail.reach`; a later change to the
   reach would need the tail repainted or its pieces rescaled, which is outside this milestone.
 - **The rider's seat may sit up to 4 px off the tuned saddle height**; past that the painting is changed, not
   the tuning.
