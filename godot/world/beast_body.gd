@@ -1,76 +1,48 @@
 extends Silhouette
-## The beast's body (M8): a hunched, two-legged reptilian silhouette with a long, heavy tail,
-## rim-lit like every fighter. It bobs as it walks (slowly while it stands idle), its legs step with
-## its speed, it faces the way its rider faces, and its tail swings through the rider's sweep: drawn
-## back in the wind-up while the rim flares, whipped round in the active part, and settled in the
-## recovery.
+## The beast's body, painted (M9e): the painting carries its own light, so there is no silhouette
+## and no flaring rim. It is posed every physics step by its [EnemyAnimator] from a
+## [BeastAnimSource], and mirrored to the way the beast faces. The warning before a grunt's tail
+## sweep is the pose and the glow along the tail. The beast cannot be hit, so it never flashes.
+##
+## The clips key [code]Shape/Bob[/code] as a share of the bob, from 0 at rest to -1 at its highest;
+## after each pose the whole drawing is raised by that share of [method Beast.bob_amount], so the
+## tuned bob, and F5, keep meaning what they say. A grunt rider follows that height, and riders sit
+## on the [code]%Seat[/code] marker on the torso (see [RiderSeat]).
 ##
 ## Attached to the beast's [code]Body[/code], never to the beast itself (a script there would
-## replace the Rust class's own [code]ready[/code]). Presentation only: every frame it reads the
-## beast's [method Beast.velocity], [method Beast.facing_x], [method Beast.sweep_phase],
-## [method Beast.sweep_progress] and [method Beast.bob_amount]; the walk and bob clocks below only
-## time the drawing. The beast cannot be hit, so its body never flashes.
-
-## Mirrors the Rust sweep phase that [method Beast.sweep_phase] returns, by value.
-enum SweepPhase { NONE = -1, WIND_UP = 0, ACTIVE = 1, RECOVERY = 2 }
-
-## The tail's angle at the end of the wind-up, drawn back and up, in radians. Drawing only.
-const TAIL_DRAWN_BACK := -0.7
-## How far the tail whips round during the active part, in radians past its rest. Drawing only.
-const TAIL_WHIPPED := 3.6
-## The legs' largest swing while walking, in radians. Drawing only.
-const LEG_SWING := 0.35
-## Steps per second per pixel per second of speed. Drawing only.
-const STEPS_PER_PIXEL := 0.012
+## replace the Rust class's own [code]ready[/code]). A world-space rim,
+## [code]look.enemy_world_rim[/code] pixels wide and hidden at its default of 0, is the same
+## fallback as the painted enemies'. Presentation only: every step it reads the beast's
+## [method Beast.facing_x] and [method Beast.bob_amount], and its source reads the rest; nothing is
+## written back.
 
 var _beast: Beast
-var _walk_clock := 0.0
-var _bob_clock := 0.0
 
+@onready var _animator: EnemyAnimator = $EnemyAnimator
 @onready var _shape: Node2D = $Shape
-@onready var _tail_pivot: Node2D = $Shape/TailPivot
-@onready var _leg_front: Node2D = $Shape/LegFront
-@onready var _leg_back: Node2D = $Shape/LegBack
+@onready var _bob: Node2D = $Shape/Bob
 
 
 func _ready() -> void:
 	super._ready()
 	_beast = get_parent() as Beast
+	_animator.source = BeastAnimSource.new(_beast, _animator.config)
 
 
 func _pose(delta: float) -> void:
-	var speed := _beast.velocity().length()
-	if speed > 1.0:
-		_walk_clock += delta * speed * STEPS_PER_PIXEL
-	else:
-		# Standing idle, it breathes at the hero's tuned rate: the slow bob.
-		_bob_clock += delta * Tuning.breath_rate()
-	var step := sin(_walk_clock * TAU)
-	_leg_front.rotation = step * LEG_SWING
-	_leg_back.rotation = -step * LEG_SWING
-	var bob := absf(step) if speed > 1.0 else (sin(_bob_clock * TAU) + 1.0) / 2.0
-	_shape.position.y = -bob * _beast.bob_amount()
-	_tail_pivot.rotation = _tail_angle()
+	_animator.pose(delta)
+	_shape.position.y = _bob.position.y * _beast.bob_amount()
 
 
+func _rim_width() -> float:
+	return Tuning.enemy_world_rim()
+
+
+## The warning is the pose and the tail's glow, not the rim.
 func _rim_flared() -> bool:
-	return _beast.sweep_phase() == SweepPhase.WIND_UP
+	return false
 
 
 func _extra_scale() -> Vector2:
+	# Painted facing right; mirrored to face left.
 	return Vector2(_beast.facing_x(), 1.0)
-
-
-# The tail's angle through the sweep, scrubbed to the rider's progress so the drawing never runs
-# ahead of or behind the rules.
-func _tail_angle() -> float:
-	var progress := _beast.sweep_progress()
-	match _beast.sweep_phase():
-		SweepPhase.WIND_UP:
-			return lerpf(0.0, TAIL_DRAWN_BACK, progress)
-		SweepPhase.ACTIVE:
-			return lerpf(TAIL_DRAWN_BACK, TAIL_WHIPPED, progress)
-		SweepPhase.RECOVERY:
-			return lerpf(TAIL_WHIPPED, TAU, progress)
-		_:
-			return 0.0
