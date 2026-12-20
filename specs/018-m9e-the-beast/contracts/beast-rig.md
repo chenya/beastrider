@@ -45,7 +45,7 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
 
 - It uses the M9b enemy-map format (`animator: "Clips"`, `look_script: painted_look.gd`, `masks: false`,
   `clips: "external"`). Its `stand_on` is `["thigh_near", "shin_near"]`: the placing tool treats the chain's
-  last piece as pointing down, so the flat foot stays out of it. `Hips` is then lowered by the near ankle's
+  last piece as pointing down, so the flat foot stays out of it. `Hips` is then raised by the near ankle's
   height above the sole, so the feet rest on the bottom of the box. Its `remove` list is `Shape/LegBack`,
   `Shape/Torso`, `Shape/Head`, `Shape/Arm`, `Shape/LegFront` and `Shape/TailPivot`, whose `Tail` goes with
   it.
@@ -53,18 +53,20 @@ The source keeps no state, and the animator core (`enemy_animator.gd`, `anim_sou
   measured where a rider's hips rest. The `Seat` marker is placed at
   `(seat − torso pivot) × authored_height ÷ figure_height` under `Torso`, the scale the tool uses for every
   joint.
-- `pivots.txt` lists the fourteen pieces in the M9a format.
+- `pivots.txt` lists the sixteen pieces in the M9a format.
 
 ## Clips (`godot/world/beast_clips.tres`, built by `godot/tools/build_beast_clips.gd`)
 
 - The builder takes the standing hip height from `Shape/Hips` in `beast.tscn` as placed, so every planted
   foot's sole sits on the bottom of the box in every clip.
-- These are the seven clips in the data model. Every clip keys the same tracks: `Shape/Bob:position:y`,
+- These are the seven clips in the data model. Every clip keys the same tracks: `Shape:scale` (the
+  turn, stepped, never narrower than 0.3), `Shape/Bob:position:y`,
   `Hips` position and rotation, and every pivot's rotation.
 - Scrubbed clips carry no timing: one key spacing across the clip, with the rules' progress choosing the
   point.
-- The sweep clips start and end on `stand`'s rest pose. Through `strike` the tail base turns a full circle,
-  with the middle and the tip lagging behind it.
+- The sweep clips start and end on `stand`'s rest pose. The sweep is a spin: in the last quarter of `wind_up`
+  the beast turns right round (`Shape:scale` x from 1 to −1), `strike` opens with the tail arriving where it
+  faced, and `recovery` turns it back.
 - The builder is run headless and saves nothing if a pose is out of range. Running it twice gives the same
   file.
 

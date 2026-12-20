@@ -26,7 +26,8 @@ static func place(body: Node2D, shape: Node2D, hips: Node2D, beast: Beast) -> vo
   hips.position`, where `seat` is `beast.get_node_or_null(^"%Seat")`. The beast is its scene's root, so the
   unique name resolves from it. If the beast has no seat (art missing), it leaves `shape.position` at zero.
 - On foot: `shape.position = Vector2.ZERO`.
-- It reads only positions and writes only `shape.position`.
+- It reads the seat's position and the beast's `Body/Shape` scale, and writes only `shape.position` and
+  `shape.scale`: the rider is turned with the beast in the sweep's spin, and back to 1 on foot.
 
 ## Callers
 

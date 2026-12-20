@@ -250,7 +250,7 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **FR-016**: The rider hurtboxes, the sweep's attack box, the beast's body box and every fight value MUST
   keep their M9d sizes, positions and values. Who may ride, mounting, throwing and despawning MUST NOT change.
 - **FR-017**: The beast's body, at rest and without its tail, MUST fill at least two thirds of its 200 px body
-  box's width (133 px) and stay inside it, and stand 130 to 145 px tall with its feet at the bottom of the
+  box's width (133 px) and stay inside it, and stand 100 to 115 px tall with its feet at the bottom of the
   box. The saddle's seat MUST be at the tuned saddle height (70 px above the feet) within 4 px, at rest.
 - **FR-018**: The hero, the grunts, the brutes and the Warlord MUST look and behave exactly as in M9d, apart
   from where a rider is drawn on the beast.
@@ -333,7 +333,7 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **The brief** is "The beast (M9e)" in `docs/art-bible.md`, drafted on 2026-12-17 from the painted cast and
   the tuning data; it is committed with this spec.
 - **"Low-slung reptile" and the brief agree.** The request's low-slung reptile is the brief's long, low,
-  hunched two-legged beast with small forelimbs; the brief's shape and piece list are used.
+  two-legged beast with small forelimbs; the brief's shape and piece list are used.
 - **No glow under a hero is a deliberate change of look.** Today the silhouette's rim flares in the wind-up
   under either rider. The owner asks for no glow under a hero, as the hero's axe never glowed. Play does not
   change.

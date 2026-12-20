@@ -12,7 +12,7 @@ and leave play as it is. The approach, in order:
 1. **Baseline**: save traces, boxes and pictures before anything changes ([R14](research.md)).
 2. **One Rust getter**: `Hero.ridden_beast()`, read-only ([rider-seat](contracts/rider-seat.md)).
 3. **Painting, pass 1**, then **stop for the owner's approval** ([R1](research.md), [R2](research.md)).
-4. **Pass 2**: export fourteen pieces, record them, place them in the rig with the `Seat` marker
+4. **Pass 2**: export sixteen pieces, record them, place them in the rig with the `Seat` marker
    ([R3](research.md)).
 5. **The beast's source and first moves**: `BeastAnimSource`, the bob, riders seated, and the far leg
    hidden. The walk, the run and the wind-up are built first ([R4](research.md) to [R8](research.md)), then
@@ -50,7 +50,7 @@ change.
 - No images in git.
 - No export before the first approval, and no further clip before the second.
 
-**Scale/Scope**: Fourteen pieces, seven beast clips, two rider clips each for the hero and the grunt, one
+**Scale/Scope**: Sixteen pieces, seven beast clips, two rider clips each for the hero and the grunt, one
 scene, four new and three changed game scripts, two tools, eight check scripts and one Rust getter.
 
 No open questions remain.
@@ -65,7 +65,7 @@ No open questions remain.
 | **II. One Milestone at a Time** | ✅ | ✅ | Only the beast and how its riders sit on it. M9e closes the character track. |
 | **III. Architecture Serves the Game** | ✅ | ✅ | A second source for the M9d adapter, with no change to its core. The seat helper exists because two rider kinds must sit on one saddle; it is the smallest piece that keeps them alike. Rust keeps every rule; the new getter only reads. |
 | **IV. Data-Driven Tuning** | ✅ | ✅ | No tuning changes. `bob_amount` still sets the bob height with F5, and the sweep's times still come from the rider's timer. Clip speeds describe the drawing, so they stay in the config. No time is kept in a clip. |
-| **V. Runs Well on Weak Hardware** | ✅ | ✅ | Compatibility renderer only, with no new shader, material or light. Fourteen pieces and three glows for one beast. Measured on the UHD 630. |
+| **V. Runs Well on Weak Hardware** | ✅ | ✅ | Compatibility renderer only, with no new shader, material or light. Sixteen pieces and five glows for one beast. Measured on the UHD 630. |
 | **VI. Original Art, Cheap Animation** | ✅ | ✅ | An original creature from the art bible's brief, animated as a cutout with `AnimationPlayer`. Every image is logged with source, date and terms. |
 | **VII. Co-op Ready, Local Only** | ✅ | ✅ | Either hero can ride; the seat helper takes whichever body rides, and player 2 is in the seat check. |
 | **VIII. Always Debuggable** | ✅ | ✅ | F1, F2, F5 and F10 unchanged. The checks stay out of the release build. |

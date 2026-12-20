@@ -35,7 +35,7 @@ Transitions: loops blend into each other over `animation.blend_time`, so mountin
 or out of a scrubbed clip cuts (R10). The first and last keys of the three sweep clips match the `stand`
 rest pose at the tail, so the cuts in and out of a whole sweep do not show.
 
-## Pieces (fourteen)
+## Pieces (sixteen)
 
 | Piece | Pivot | Parent | Glows |
 | --- | --- | --- | --- |
@@ -47,8 +47,10 @@ rest pose at the tail, so the cuts in and out of a whole sweep do not show.
 | shin near, far | `.../LegNear/ShinNear`, `.../LegFar/ShinFar` | thigh | |
 | foot near, far | `.../ShinNear/FootNear`, `.../ShinFar/FootFar` | shin | |
 | tail base | `.../Torso/TailBase` | torso | yes |
-| tail middle | `.../TailBase/TailMid` | tail base | yes |
-| tail tip | `.../TailMid/TailTip` | tail middle | yes |
+| tail upper | `.../TailBase/TailUpper` | tail base | yes |
+| tail middle | `.../TailUpper/TailMid` | tail upper | yes |
+| tail lower | `.../TailMid/TailLower` | tail middle | yes |
+| tail tip | `.../TailLower/TailTip` | tail lower | yes |
 
 Markers, not pieces: `Shape/Bob`, `.../Torso/%Seat`, `.../TailTip/TailEnd`.
 
@@ -62,7 +64,7 @@ Markers, not pieces: `Shape/Bob`, `.../Torso/%Seat`, `.../TailTip/TailEnd`.
 | `run_reference_speed` | from the run's gait, aiming near 380 |
 | `walk_min_speed` | 0 (unused: the beast never shuffles) |
 | `rise_from` | unused |
-| `glow_pieces` | `Shape/Hips/Torso/TailBase`, `.../TailMid`, `.../TailTip` |
+| `glow_pieces` | the five tail pieces, from `Shape/Hips/Torso/TailBase` to `.../TailTip` |
 
 ## Rider seating
 
@@ -70,6 +72,7 @@ Markers, not pieces: `Shape/Bob`, `.../Torso/%Seat`, `.../TailTip/TailEnd`.
 | --- | --- | --- |
 | Rider `Body` height | `hero_body.gd`, `enemy_body.gd`, `painted_enemy_body.gd` | Unchanged from M9d |
 | Rider `Shape` offset | `RiderSeat.place()` | Hips on `%Seat` while mounted; zero on foot |
+| Rider `Shape` scale | `RiderSeat.place()` | x is the beast's `Shape` scale x, so the rider turns with the sweep's spin; 1 on foot |
 | Far thigh `visible` | every rider clip | false in `ride`, `ride_sweep`; true elsewhere |
 
 Validation: at rest the seat is 70 ± 4 px above the beast's feet (FR-017). In play, the rider's hips are
@@ -79,7 +82,7 @@ within 4 px of the seat in every pose (SC-004); by construction they are within 
 
 | Measure | Target |
 | --- | --- |
-| Height, feet to top of back or head | 130 to 145 px |
+| Height, feet to top of back or head | 100 to 115 px |
 | Body width without the tail | ≥ 133 px, inside x −100..100 |
 | Seat height at rest | 66 to 74 px |
 | Tail tip at full stretch, from the centre | 135 to 160 px |

@@ -297,7 +297,7 @@ No open questions remain.
   same texture filters as the Warlord. `figure_height` 265.3 (in-game 132.65, the rig map's
   `authored_height`); seat (343.0, 161.3) in figure pixels.
 - Bones: the torso from above the middle of the feet (0, 56) to the neck's root; each shin's end straight
-  below its knee at the ankle's height, so the placing tool's straight leg ends at the ankle (T022 lowers
+  below its knee at the ankle's height, so the placing tool's straight leg ends at the ankle (T022 raises
   the hips by the ankle's height); each foot's end at its longest toe's tip. Every rest direction in
   `godot/tools/rigs/beast.json` equals its painted bone.
 - Turning each joint 40° both ways first opened a notch on the outside of each tail bend. Each tail piece now
@@ -309,3 +309,62 @@ No open questions remain.
 - T021: the fourteen pieces are in the Drive folder `Beastrider art/beast`, and `beast_layers.xcf.xz` (the
   layered file, 5.3 MB, compressed to 2.2 MB like the Warlord's) in `source`. `docs/art-files.md`,
   `docs/art-files.sha256` (15 lines added, none changed) and `docs/assets-log.md` are updated.
+
+### First moves (T022–T027), 2026-12-17
+
+- T022: the placing tool replaced the silhouette (no `Polygon2D` left under `Shape`) and added `Look`.
+  `Shape/Bob`, `%Seat` (under the torso at (−1, −14.5), 70.5 px above the feet), `TailEnd` (−28, 8 under
+  `TailTip`), `Clips` and `EnemyAnimator` were added. The tool's `_stand` puts the ankle, not the sole, on the
+  ground (`stand_on` stops at the shin), so `Shape/Hips` is **raised**, not lowered, by the ankle's height:
+  hips 47 px above the feet as placed, 56 after (ankle 9 above the sole). Task T022 said "lower"; raising is
+  what puts the sole on the bottom of the box. A tool script cannot instance `EnemyAnimator` (its script uses
+  the `HitStop` autoload), so that node was added to the scene's text by hand.
+- T023–T025: `beast_visual.tres`, `beast_anim_source.gd` and the new `beast_body.gd`; the language server
+  reports no diagnostics in them or in the builder.
+- T026: `godot/tools/build_beast_clips.gd` reads every pivot from `world/beast.tscn` through
+  `PackedScene.get_state()` (so it never runs the scene's scripts), and `beast.bob_amount` (4) from the
+  tuning file: a planted ankle is set lower by the bob's share, so its sole stays on the ground while the
+  body raises the drawing. If F5 changes `bob_amount`, planted feet drift by the difference until the clips
+  are rebuilt. Walk: cycle 0.7 s, 60 % planted, 71.4 px back → 170.0 px/s; run: 0.5 s, 40 %, 76 px →
+  380.0 px/s, the speeds already in `beast_visual.tres`. No ankle is out of reach. `beast_idle` and
+  `beast_stand` are still placeholders (the rest pose); `beast_tail_wind_up` draws the tail back and up
+  (base 0.72, middle 0.32, tip 0.22 rad, the base first), the feet planted, the body crouched 5 px.
+  Strike and recovery fall back to idle until after T028.
+- T027: the grunt's seat already holds its near thigh forward and down the flank (−0.75) with the shin
+  hanging (0.85), the foot below the saddle; `build_grunt_clips.gd` is unchanged. The hero's `ride` held its
+  thigh almost level (−1.2, shin 1.3, a chair's seat) and `lean` held a straight leg (−0.66, 0); in front of
+  the painted flank both read badly and the leg jumped between them. `hero_ride_legs.gd` now replaces both
+  clips' near thigh and shin keys with one key each at the grunt's angles. `hero.tscn` differs from before
+  T027 in those four tracks only (the renamed material id was put back).
+
+### The beast repainted (T012–T029 again), 2026-12-19
+
+- **Why**: at T028 the owner said the beast looked awful and its hit weird, then that it "look like a camel"
+  and its tail unnatural. The upright neck (painted up to the 130 px height target), the shoulder hump and the
+  saddle's raised ends made the camel; three straight tail pieces made the stiff tail. The first
+  `beast_tail_sweep` slapped the tail up and down behind the beast, against T029, which asks for a tail that
+  passes both sides.
+- **Painting**: level back, big low head with long toothed jaws, short thick neck, flat saddle, bird-like
+  legs on a raised ankle (18 px), dark bands. The height target is now 100 to 115 px. Measured: height 107.5,
+  x −157.1 to 100.0, seat 70.5. The owner, shown it beside the old one and on the stage with both riders,
+  called it promising, and after playing it "much better".
+- **Tail**: painted whole and cut into five pieces (`TailUpper` and `TailLower` are new), each round at both
+  joints. Bent 20° at every joint, up and down, no gap shows. Sixteen pieces in all.
+- **Scene**: `beast.tscn` has its joints written from `pivots.txt` rather than by running the placing tool
+  again; `tools/rigs/beast.json` holds the same rig.
+- **Sweep**: a spin. The wind-up coils the tail for its first three quarters, then the beast turns right
+  round (`Shape:scale` x, stepped, never narrower than 0.3 so it is never edge-on); the tail is arriving when the
+  blow can first land; recovery turns it back. Turning during the strike instead showed a hero hit while the
+  tail was still behind the beast. The tip reaches 152 to 160 px from the centre in the strike.
+- **Riders**: `RiderSeat` also turns the rider's `Shape` with the beast's.
+- **Gaits**: walk 0.56 s, 60 % planted, 57.1 px back; run 0.5 s, 38 %, 72.2 px; 170.0 and 380.0 px/s as before.
+  `beast_idle` and `beast_stand` are real clips now. Running the builder twice gives the same file.
+- **Checks on the repainted beast**: all 30 were run. `fight_trace`, `hero_trace` and `beast_boxes` equal the
+  baseline, and 28 checks had no failure. Two failed once: `warlord_motion` ("slid 0 px by a blow") and `grunt_states` ("the
+  Warlord's fight: its 0 grunts"). Run ten times each, in turn with a copy without the beast's changes,
+  `warlord_motion` failed 3 of 10 with them and 4 of 10 without, so it is an M9d check that depends on the
+  Warlord's random choices. `grunt_states` failed in neither; over all runs with the changes it failed once
+  and logged one script error of its own (a freed grunt) in 15. Not reproduced, so the cause is not proven;
+  no beast is in that fight.
+- **Drive**: on 2026-12-20 the sixteen pieces and the new `beast_layers.xcf.xz` replaced the first painting
+  in the Drive folders; `docs/art-files.md` links the new file.

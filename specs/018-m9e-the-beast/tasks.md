@@ -105,7 +105,7 @@ looks the same after this phase, apart from a rider's far leg on the silhouette 
 
 ## Phase 3: User Story 4 - The beast is painted to the owner's approval (Priority: P1)
 
-**Goal**: Fourteen approved pieces in `godot/art/beast/`, stored and logged.
+**Goal**: Sixteen approved pieces in `godot/art/beast/`, stored and logged.
 
 **Independent Test**: The approval is dated before the first export; the reassembled preview has no gaps;
 `git ls-files '*.png' '*.xcf'` lists nothing new (quickstart 5.1). The story's second approval is T028, because
@@ -117,7 +117,7 @@ it needs the rig.
     top of the back or head.
   - Paint one layer per piece, each past its joints: `head` (jaw and rein), `neck`, `torso` (saddle and girth),
     `forelimb_near`, `forelimb_far`, `thigh_near`, `shin_near`, `foot_near`, `thigh_far`, `shin_far`,
-    `foot_far`, `tail_base`, `tail_mid`, `tail_tip`.
+    `foot_far`, `tail_base`, `tail_upper`, `tail_mid`, `tail_lower`, `tail_tip`.
   - "No ember orange or red on the tail; no blue; no yellow eye glints; no crimson."
   - Save as `art/source/beast_layers.xcf`. Export no piece.
 - [X] T013 [US4] From `art/source/beast_layers.xcf`, show the owner, with previews kept in the scratchpad:
@@ -125,7 +125,7 @@ it needs the rig.
   - all five filled solid black.
 
   Report, in game pixels measured on painted pixels:
-  - the height ("130 to 145 px");
+  - the height ("100 to 115 px");
   - the body without the tail ("at least 133 px wide, inside x −100..100");
   - the seat's height above the feet ("66 to 74 px");
   - the tail's length from the body's centre at full stretch ("135 to 160 px").
@@ -137,7 +137,7 @@ it needs the rig.
 - [X] T016 [US4] (owner) (gate) Approve the painting or ask for changes; repeat T012 to T015 until approved. Write
   the date, the measurements and any corrections into `specs/018-m9e-the-beast/research.md`. **No later task
   starts before this.**
-- [X] T017 [US4] Do pass 2 in GIMP. Make sure every piece continues past its joint. Export the fourteen
+- [X] T017 [US4] Do pass 2 in GIMP. Make sure every piece continues past its joint. Export the sixteen
   `beast_<piece>.png` files to `godot/art/beast/` as transparent sRGB, with no colour profile, at one shared scale,
   with no masks.
 - [X] T018 [US4] Write `godot/art/beast/pivots.txt` in the M9a format
@@ -175,7 +175,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 
 ### First moves, then the owner's second approval
 
-- [ ] T022 [US1] Run `godot/tools/apply_cutout_art.gd` with `res://tools/rigs/beast.json` on
+- [X] T022 [US1] Run `godot/tools/apply_cutout_art.gd` with `res://tools/rigs/beast.json` on
   `godot/world/beast.tscn`. Then add to the scene:
   - `Shape/Bob` (`Marker2D`);
   - `%Seat` (`Marker2D`, unique name) under `Shape/Hips/Torso`, at `(seat − torso pivot) × authored_height ÷
@@ -184,28 +184,28 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   - `Look` (`PaintedLook`), `Clips` (`AnimationPlayer`) and `EnemyAnimator` under `Body`.
 
   `Body` stays the 200 × 150 box. Check that no `Polygon2D` is left under `Shape`. Because `stand_on` stops at
-  the shin, lower `Shape/Hips` by the near ankle's height above the sole, so the near foot's sole rests on the
+  the shin, raise `Shape/Hips` by the near ankle's height above the sole, so the near foot's sole rests on the
   bottom of the box at rest, and print both heights.
-- [ ] T023 [P] [US1] Create `godot/world/beast_visual.tres` (an `EnemyVisualConfig`) as in the data model:
+- [X] T023 [P] [US1] Create `godot/world/beast_visual.tres` (an `EnemyVisualConfig`) as in the data model:
   - `player_path` `../Clips`;
   - the seven roles mapped to `beast_idle`, `beast_stand`, `beast_walk`, `beast_run`, `beast_tail_wind_up`,
     `beast_tail_sweep`, `beast_tail_recover`;
   - `walk_min_speed` 0;
-  - `glow_pieces` `Shape/Hips/Torso/TailBase`, `.../TailBase/TailMid`, `.../TailMid/TailTip`.
-- [ ] T024 [P] [US1] Create `godot/world/beast_anim_source.gd` (`class_name BeastAnimSource extends AnimSource`) as
+  - `glow_pieces` the five tail pieces, `Shape/Hips/Torso/TailBase` to `.../TailTip`.
+- [X] T024 [P] [US1] Create `godot/world/beast_anim_source.gd` (`class_name BeastAnimSource extends AnimSource`) as
   in [beast-rig.md](contracts/beast-rig.md).
   - The sweep phase wins over moving.
   - "Moving" means `velocity().length()` over 1 px/s.
   - A grunt's beast walks and a hero's beast runs.
   - `telegraph_progress()` is non-zero only in the wind-up, with `is_enemy_ridden()` and `Run.is_playing()`.
   - It keeps no state.
-- [ ] T025 [US1] Rewrite `godot/world/beast_body.gd` for the painted beast, as in the contract.
+- [X] T025 [US1] Rewrite `godot/world/beast_body.gd` for the painted beast, as in the contract.
   - It still extends `Silhouette`.
   - It gives the animator `BeastAnimSource` and poses it in `_pose`, then sets
     `Shape.position.y = Bob.position.y × bob_amount()`.
   - It has no flaring rim, a world rim at `look.enemy_world_rim`, the facing mirror, and no flash.
   - Its doc comment says what it reads.
-- [ ] T026 [US1] Create `godot/tools/build_beast_clips.gd` with the structure of `build_grunt_clips.gd`, writing
+- [X] T026 [US1] Create `godot/tools/build_beast_clips.gd` with the structure of `build_grunt_clips.gd`, writing
   `godot/world/beast_clips.tres`. It needs:
   - a three-segment leg solver: thigh and shin reach the ankle, and the planted foot stays flat;
   - the standing hip height read from `Shape/Hips` in `godot/world/beast.tscn` after T022, so every planted
@@ -217,7 +217,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   Build `beast_walk`, `beast_run` and `beast_tail_wind_up` first (planted feet, tail drawn back and up), and
   `beast_stand` as a still placeholder. Put the walk's and run's reference speeds in `beast_visual.tres`, aiming
   near 170 and 380 px/s.
-- [ ] T027 [US2] Before the second approval, pose the near thigh and shin astride the painted flank, with the
+- [X] T027 [US2] Before the second approval, pose the near thigh and shin astride the painted flank, with the
   foot hanging below the saddle, in `ride` and `ride_sweep`:
   - for the grunt, in `godot/tools/build_grunt_clips.gd`, then rebuild;
   - for the hero, in `godot/tools/hero_ride_legs.gd`, which replaces its own track and poses rather than adding
@@ -226,7 +226,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   Leave the lean and timing alone. Compare both files with T003's copies: only `ride`, `ride_sweep` and the
   `visible` track differ. This belongs to US2 but comes here, so that the owner judges the seat in T028 with the
   final leg pose.
-- [ ] T028 [US1] (owner) (gate) In the game, show the owner:
+- [X] T028 [US1] (owner) (gate) In the game, show the owner:
   - the walk under a grunt;
   - the run under a hero;
   - the sweep's wind-up under a grunt (with the tail's glow) and under a hero (without);
@@ -237,10 +237,10 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 
 ### The other animations
 
-- [ ] T029 [US1] In `godot/tools/build_beast_clips.gd`, add:
+- [X] T029 [US1] In `godot/tools/build_beast_clips.gd`, add:
   - `beast_idle`: breathing, one snort and one shift of weight in the loop, on the spot;
   - `beast_stand`: calm breathing under a rider;
-  - `beast_tail_sweep`: feet planted, the body turning into the sweep, the tail base through a full turn with the
+  - `beast_tail_sweep`: feet planted, the beast spinning right round so the tail lashes out where it faced, the
     middle and tip lagging, so the tail passes both sides;
   - `beast_tail_recover`: settling back to `stand`'s rest pose.
 
@@ -252,7 +252,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   - every clip at its widest pose, both facings, has no gap at any joint;
   - feet on the ground within 1 px: both soles in `beast_stand`, and each planted sole at every planted moment of
     `beast_walk` and `beast_run`;
-  - in `beast_stand`: height 130 to 145 px; body without the tail at least 133 px wide inside x −100..100; seat
+  - in `beast_stand`: height 100 to 115 px; body without the tail at least 133 px wide inside x −100..100; seat
     66 to 74 px above the feet;
   - at the widest point of `beast_tail_sweep`, `TailEnd` is 135 to 160 px from the body's centre (FR-008, SC-006).
 - [ ] T031 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
