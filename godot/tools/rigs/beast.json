@@ -2,7 +2,7 @@
   "scene": "res://world/beast.tscn",
   "art": "res://art/beast",
   "prefix": "beast",
-  "authored_height": 132.65,
+  "authored_height": 108.15,
   "animator": "Clips",
   "look_name": "Look",
   "look_script": "res://world/painted_look.gd",
@@ -12,7 +12,8 @@
   "stand_on": ["thigh_near", "shin_near"],
   "seat": [343.0, 161.3],
   "remove": [
-    "Shape/LegBack", "Shape/Torso", "Shape/Head", "Shape/Arm", "Shape/LegFront", "Shape/TailPivot"
+    "Shape/LegBack", "Shape/Torso", "Shape/Head", "Shape/Arm", "Shape/LegFront",
+    "Shape/TailPivot"
   ],
   "draw_order": {
     "Shape/Hips": ["LegFar", "Torso", "LegNear"],
@@ -22,21 +23,23 @@
     "Shape/Hips/LegNear/ShinNear": ["FootNear", "Art"],
     "Shape/Hips/Torso": ["ForelimbFar", "TailBase", "Art", "Neck", "ForelimbNear"],
     "Shape/Hips/Torso/Neck": ["Art", "Head"],
-    "Shape/Hips/Torso/TailBase": ["TailMid", "Art"],
-    "Shape/Hips/Torso/TailBase/TailMid": ["TailTip", "Art"]
+    "Shape/Hips/Torso/TailBase": ["TailUpper", "Art"],
+    "Shape/Hips/Torso/TailBase/TailUpper": ["TailMid", "Art"],
+    "Shape/Hips/Torso/TailBase/TailUpper/TailMid": ["TailLower", "Art"],
+    "Shape/Hips/Torso/TailBase/TailUpper/TailMid/TailLower": ["TailTip", "Art"]
   },
   "pieces": {
     "torso": {
       "pivot": "Shape/Hips/Torso", "parent": null, "create": true,
-      "rest_direction": [114.0, -88.0]
+      "rest_direction": [82.0, -44.0]
     },
     "neck": {
       "pivot": "Shape/Hips/Torso/Neck", "parent": "torso", "create": true,
-      "rest_direction": [34.0, 14.0]
+      "rest_direction": [34.8, -18.0]
     },
     "head": {
       "pivot": "Shape/Hips/Torso/Neck/Head", "parent": "neck", "create": true,
-      "rest_direction": [50.5, 0.4]
+      "rest_direction": [83.2, -4.8]
     },
     "forelimb_far": {
       "pivot": "Shape/Hips/Torso/ForelimbFar", "parent": "torso", "create": true,
@@ -48,39 +51,47 @@
     },
     "tail_base": {
       "pivot": "Shape/Hips/Torso/TailBase", "parent": "torso", "create": true,
-      "rest_direction": [-62.0, 18.0]
+      "rest_direction": [-52.0, 10.0]
+    },
+    "tail_upper": {
+      "pivot": "Shape/Hips/Torso/TailBase/TailUpper", "parent": "tail_base", "create": true,
+      "rest_direction": [-48.0, 16.0]
     },
     "tail_mid": {
-      "pivot": "Shape/Hips/Torso/TailBase/TailMid", "parent": "tail_base", "create": true,
-      "rest_direction": [-58.0, 20.0]
+      "pivot": "Shape/Hips/Torso/TailBase/TailUpper/TailMid", "parent": "tail_upper", "create": true,
+      "rest_direction": [-44.0, 12.0]
+    },
+    "tail_lower": {
+      "pivot": "Shape/Hips/Torso/TailBase/TailUpper/TailMid/TailLower", "parent": "tail_mid", "create": true,
+      "rest_direction": [-40.0, 2.0]
     },
     "tail_tip": {
-      "pivot": "Shape/Hips/Torso/TailBase/TailMid/TailTip", "parent": "tail_mid", "create": true,
-      "rest_direction": [-56.0, 16.0]
+      "pivot": "Shape/Hips/Torso/TailBase/TailUpper/TailMid/TailLower/TailTip", "parent": "tail_lower", "create": true,
+      "rest_direction": [-38.0, -12.0]
     },
     "thigh_far": {
       "pivot": "Shape/Hips/LegFar", "parent": "torso", "create": true,
-      "rest_direction": [50.0, 36.0]
+      "rest_direction": [56.0, 38.0]
     },
     "shin_far": {
       "pivot": "Shape/Hips/LegFar/ShinFar", "parent": "thigh_far", "create": true,
-      "rest_direction": [0.0, 48.0]
+      "rest_direction": [0.0, 40.0]
     },
     "foot_far": {
       "pivot": "Shape/Hips/LegFar/ShinFar/FootFar", "parent": "shin_far", "create": true,
-      "rest_direction": [52.8, 18.0]
+      "rest_direction": [60.8, 36.0]
     },
     "thigh_near": {
       "pivot": "Shape/Hips/LegNear", "parent": "torso", "create": true,
-      "rest_direction": [50.0, 36.0]
+      "rest_direction": [50.0, 38.0]
     },
     "shin_near": {
       "pivot": "Shape/Hips/LegNear/ShinNear", "parent": "thigh_near", "create": true,
-      "rest_direction": [0.0, 48.0]
+      "rest_direction": [0.0, 40.0]
     },
     "foot_near": {
       "pivot": "Shape/Hips/LegNear/ShinNear/FootNear", "parent": "shin_near", "create": true,
-      "rest_direction": [54.8, 18.0]
+      "rest_direction": [60.8, 36.0]
     }
   }
 }

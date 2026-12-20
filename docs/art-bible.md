@@ -307,25 +307,25 @@ The [brief](#the-ash-warlord-m9d) was followed, and the owner approved the paint
 
 ## The beast (M9e)
 
-The beast is the game's namesake: a hunched, two-legged reptilian mount that a grunt rides in on and a hero can steal. It is the only character that carries another, so its painting is judged with a rider on it as much as alone. It is painted the same way as the others, with the painted hero, grunt, brute and Warlord open as style references. It is the last silhouette.
+The beast is the game's namesake: a low, two-legged reptilian mount that a grunt rides in on and a hero can steal. It is the only character that carries another, so its painting is judged with a rider on it as much as alone. It is painted the same way as the others, with the painted hero, grunt, brute and Warlord open as style references. It is the last silhouette.
 
 | Aspect | Brief |
 | --- | --- |
 | Personality | A beast of burden that is still half wild: heavy, patient under a rider, vicious with its tail. It doesn't fight on its own; it only stands, carries and sweeps. |
-| Silhouette | Long and low, wider than it is tall: a hunched back, a lowered head on a thick neck in front, and a long, heavy tail behind that is the signature shape. Two powerful hind legs bent like a bird's, and two small forelimbs held under the chest. Nothing like the upright humans on its back. |
+| Silhouette | Long and low, wider than it is tall: a level back with no hump, a big head with long toothed jaws carried low and forward on a short thick neck, and a long, heavy tail behind that is the signature shape. Two powerful hind legs bent like a bird's, and two small forelimbs held under the chest. Nothing like the upright humans on its back. |
 | Body | Thick scaled hide over a barrel body, heavy thighs, a deep jaw. A low ridge of bone spines along the neck and tail, stopping before the saddle. |
-| Saddle and gear | A worn leather saddle on the hunched back, its seat where a rider's hips sit, with a girth strap under the belly and a short, frayed rein to the jaw. Crude, as if the grunts made it. |
+| Saddle and gear | A worn leather saddle lying low and flat on the back, with nothing that stands up like a hump, its seat where a rider's hips sit, with a girth strap under the belly and a short, frayed rein to the jaw. Crude, as if the grunts made it. |
 | Colours | Dusky olive-grey hide, darker along the back, a dull bone belly, bone spines, dark leather. Accent: pale bone on the spines and claws, and nothing bright. No ember orange or red on the tail, where the ember glow has to show; no blue, which is player 2's; no yellow eye glints, which are the grunt's; no crimson, which is the Warlord's. |
 | Light | Same as everyone: warm dusk light from the upper right, deep shadow on the left. |
 
-**Pieces.** Fourteen: head with jaw and rein, neck, torso with saddle and girth, near forelimb, far forelimb, near thigh, near shin, near foot, far thigh, far shin, far foot, and the tail in three pieces, base, middle and tip, so it curves as it whips. The feet are their own pieces, unlike the Warlord's armoured ones: a bird-like leg steps on its toes, and the foot has to stay flat on the ground while the shin turns. The tail pieces will glow in the sweep's wind-up, so they stay on their own layers, apart from the body.
+**Pieces.** Sixteen: head with jaw and rein, neck, torso with saddle and girth, near forelimb, far forelimb, near thigh, near shin, near foot, far thigh, far shin, far foot, and the tail in five pieces, base, upper, middle, lower and tip, so it curves as it whips. The feet are their own pieces, unlike the Warlord's armoured ones: a bird-like leg steps on its toes, and the foot has to stay flat on the ground while the shin turns. The tail pieces will glow in the sweep's wind-up, so they stay on their own layers, apart from the body.
 
 **Sizes.** All at in-game scale, from the tuning data, which doesn't change. The beast can't be hit, but its box is how wide it is for mounting and for the edges of the screen:
 
 | Measure | Target | Why |
 | --- | --- | --- |
 | Body box | 200 wide and 150 tall | `beast.body_width` and `beast.body_height` |
-| Height, feet to the top of the back or head | 130 to 145 px | Inside the box, and clearly lower than the Warlord |
+| Height, feet to the top of the back or head | 100 to 115 px | Inside the box, low enough that the neck never stands up: the first painting, at 132 px, looked like a camel |
 | Body width, head and torso without the tail | At least 133 px, inside x from −100 to 100 | Two thirds of the box, as for the others |
 | Saddle seat | 70 px above the beast's feet, at the middle of the body | Riders are drawn `saddle_height` (70) px higher; the seated hero's and grunt's hips must land on the seat, their legs either side of the flank |
 | Tail at full stretch | Reaches 135 to 160 px either side of the centre in the sweep | Each half of the sweep starts at the beast's feet, so it hits out to `tail.reach` (150) from the centre, up to 90 px high. The tail can be as long as that at rest; it reads as long because it is the biggest shape behind the body |
@@ -334,7 +334,7 @@ The beast is the game's namesake: a hunched, two-legged reptilian mount that a g
 
 - **Idle:** stands with its head low and breathes; the bob is slow. An idle beast without a rider waits where it was left.
 - **Walk and run:** 170 px a second under a grunt and 380 under a hero, so the same stride has to work slowly and at a near sprint. Long steps on the toes, the body level enough to sit on, the tail held out behind for balance.
-- **Tail sweep:** the tail is drawn back and up, then whipped round so that it passes both sides of the beast, then settles. Under a grunt the warning takes 0.55 seconds and is the player's cue; under a hero it takes 0.15. The body turns into the sweep, but the saddle stays under the rider.
+- **Tail sweep:** the tail is drawn back and up, then the beast spins and the tail lashes out where it was facing, so that it passes both sides of the beast, then it turns back and settles. Under a grunt the warning takes 0.55 seconds and is the player's cue; under a hero it takes 0.15. The spin is the end of the warning, so the tail arrives as the blow lands. The rider turns with the beast, and the saddle stays under them.
 - **With a rider:** the rider stays on the seat through every step and sweep; their near leg hangs in front of the flank and their far leg is hidden behind it. A hit throws the rider off; the beast itself never flinches, because nothing can hurt it.
 
 **Prompt for the coding agent:**
