@@ -50,7 +50,7 @@ change.
 - No images in git.
 - No export before the first approval, and no further clip before the second.
 
-**Scale/Scope**: Sixteen pieces, seven beast clips, two rider clips each for the hero and the grunt, one
+**Scale/Scope**: Sixteen pieces, eight beast clips, two rider clips each for the hero and the grunt, one
 scene, four new and three changed game scripts, two tools, eight check scripts and one Rust getter.
 
 No open questions remain.
@@ -108,7 +108,7 @@ godot/
     ├── beast.tscn                   # The painted rig, Bob, Seat and TailEnd
     ├── beast_body.gd                # Rewritten for the painted beast
     ├── beast_anim_source.gd         # New
-    ├── beast_clips.tres             # New: seven clips
+    ├── beast_clips.tres             # New: eight clips
     ├── beast_visual.tres            # New: the beast's config
     ├── rider_seat.gd                # New, shared: hips on the seat
     ├── hero_body.gd                 # Calls RiderSeat

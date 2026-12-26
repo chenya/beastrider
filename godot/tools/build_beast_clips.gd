@@ -62,6 +62,9 @@ const LEG_PATHS := {
 ## foot moves back and how high the other's sole is lifted, in px.
 const WALK := {"cycle": 0.56, "stance": 0.6, "travel": 57.12, "lift": 9.0}
 const RUN := {"cycle": 0.5, "stance": 0.38, "travel": 72.2, "lift": 17.0}
+## Stepping in place, moving only up or down the lane: no travel, so a foot comes down where it
+## rose.
+const MARCH := {"cycle": 0.56, "stance": 0.6, "travel": 0.0, "lift": 8.0}
 ## How far out of reach an ankle may be before it is reported, in px.
 const REACH_SLACK := 0.1
 ## The narrowest the beast is drawn while it turns round, so it is never edge-on and gone.
@@ -92,7 +95,7 @@ const DRAWN := {
 ## Turned right round, the tail at full stretch where the beast was facing.
 const LASH := {
 	"y": 4.0, "turn": -1.0, "torso": -0.03, "neck": -0.04, "head": 0.05, "fore": -0.2,
-	"tail": [0.1, 0.12, -0.05, -0.18, -0.28],
+	"tail": [0.1, 0.12, -0.05, -0.2, -0.32],
 }
 ## The tail's weight carrying it on and down after the lash.
 const SPENT := {
@@ -167,6 +170,7 @@ func _build_moving() -> void:
 	_add_clip(&"beast_stand", 2.4, 48, true, _stand)
 	_add_clip(&"beast_walk", WALK["cycle"], 42, true, _walk)
 	_add_clip(&"beast_run", RUN["cycle"], 30, true, _run)
+	_add_clip(&"beast_march", MARCH["cycle"], 42, true, _march)
 
 
 ## The sweep is a spin: the tail coils behind, the beast turns right round so the tail lashes out in
@@ -274,6 +278,25 @@ func _run(share: float) -> Array:
 		"near_tip": _toes(RUN, share),
 		"far_foot": _striding_foot(RUN, share + 0.5, -9.0),
 		"far_tip": _toes(RUN, share + 0.5),
+	})
+
+
+## Moving only up or down the lane: the walk's roll and tail, each foot lifted in turn and put down
+## again where it is painted, so neither slides along the ground.
+func _march(share: float) -> Array:
+	var sway := share * TAU
+	return _solve({
+		"y": 2.0 + 0.8 * cos(sway * 2.0),
+		"torso": 0.012 * sin(sway * 2.0),
+		"neck": 0.03 - 0.02 * cos(sway * 2.0 - 0.5),
+		"head": 0.025 * cos(sway * 2.0 - 1.0),
+		"fore": 0.08 * sin(sway),
+		"tail": _wave(sway, 0.1),
+		"bob": 0.25 + 0.25 * cos((share - 0.3) * TAU * 2.0),
+		"near_foot": _striding_foot(MARCH, share, _painted_ankle("near").x),
+		"near_tip": _toes(MARCH, share),
+		"far_foot": _striding_foot(MARCH, share + 0.5, _painted_ankle("far").x),
+		"far_tip": _toes(MARCH, share + 0.5),
 	})
 
 

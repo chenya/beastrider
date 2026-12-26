@@ -99,12 +99,16 @@ step with the painted footfalls.
 | --- | --- | --- |
 | No rider | `idle` (breathing, a snort, a shift of weight) | loop, breath rate |
 | Ridden, sweep wind-up / active / recovery | `wind_up` / `strike` / `recovery` | scrubbed to `sweep_progress()` |
-| Ridden by a grunt, moving | `walk` | loop, speed ÷ `walk_reference_speed` |
-| Ridden by a hero, moving | `run` | loop, speed ÷ `run_reference_speed` |
+| Ridden by a grunt, moving along the lane | `walk` | loop, speed along the lane ÷ `walk_reference_speed` |
+| Ridden by a hero, moving along the lane | `run` | loop, speed along the lane ÷ `run_reference_speed` |
+| Ridden, moving only up or down the lane | `march` | loop, speed ÷ `walk_reference_speed` |
 | Ridden, still | `stand` | loop, breath rate |
 
-"Moving" means faster than 1 px/s, as today. The speed is `velocity().length()`, so a beast moving only up
-or down the lane still strides. Which rider it is comes from `is_enemy_ridden()`; the sweep's phase and
+"Moving" means faster than 1 px/s, as today. Changed on 2026-12-25 (clarified): the walk and run follow
+the speed along the lane, and below `walk_min_speed` (20 px/s) along it a moving beast steps in place, so
+no planted foot slides. The speed is measured from the beast's position each physics step, capped by
+`velocity()` each way, so a beast held at the edge of the view stands and a jump onto the saddle is no
+burst of speed; through a freeze the last speed is kept. This is the only source that keeps a value. Which rider it is comes from `is_enemy_ridden()`; the sweep's phase and
 progress come from the beast's existing getters, which report the rider's sweep with its own timing. No
 Rust getter is needed for this.
 
@@ -368,3 +372,34 @@ No open questions remain.
   no beast is in that fight.
 - **Drive**: on 2026-12-20 the sixteen pieces and the new `beast_layers.xcf.xz` replaced the first painting
   in the Drive folders; `docs/art-files.md` links the new file.
+
+### Stepping in place (T030–T031), 2026-12-25
+
+- **Why**: `beast_motion` showed a planted foot sliding 58.7 px a step while the beast moved only up or down
+  the lane, against the spec's "without skating". The owner chose stepping in place.
+- **Clip**: `beast_march`, 0.56 s, each foot 60 % planted and lifted 8 px, coming down where it rose
+  (0.01 px apart). Eight clips in all.
+- **Tail**: the LASH pose's last two tail turns are now −0.2 and −0.32, so the tip reaches 159.93 px, inside
+  the 160 px limit (it was 160.02).
+- **Results**: `beast_clips` 10 of 10 pass: height 106.5, width without the tail 154.5, seat 69.7, every
+  planted sole within 0.15 px of the ground, no gap cells. `beast_motion` 10 of 10: under a grunt 0.02 px,
+  under the hero 0.05 px each way, up or down the lane 0.01 px at 1.294 of the walk's rate, on a slant
+  (268.7 and 155.6 px/s) 0.08 px, and at the view's edge it stands. In the full run below the edge ride
+  failed once, a grunt knocking the hero off on the way; the stage's grunts are now kept behind the beast
+  for that ride, and it passed 5 of 5.
+- **After a run ends** the beast showed its sweep clip held where the rider stopped. The grunt on it already
+  sits in its ride pose then, so the beast now leaves an unfinished sweep undrawn once the run is over and
+  stands or walks (FR-007).
+
+### The beast's states and every check (T032–T033), 2026-12-25
+
+- `beast_states` 18 of 18, twice more since: every step fits its state under a grunt (576 steps, 5 sweeps)
+  and under the hero (380 steps: stands, runs, steps in place, sweeps; nothing glows), again after both
+  riders' sweep times and both speeds are changed and reloaded; a thrown rider cuts to idle; the hit and
+  cast freezes hold the beast walking and winding up; with the hero fallen no sweep starts. The animation
+  is drawn one step after the rider moves, so a state the rider's step has just changed is checked from
+  the next step, as `grunt_check` does.
+- Every check from T004, unedited: `fight_trace`, `hero_trace`, `arena_boxes` and `beast_boxes` equal the
+  baseline. All others passed with the baseline's counts, except `warlord_states` 19 of 20 with "struck in
+  the Summon … (0.95 s of 1.00)", the same occasional failure the baseline recorded with no code changed.
+- The language server reports no warnings on the changed scripts.

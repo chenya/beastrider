@@ -29,6 +29,12 @@ beast (M9e)" in `docs/art-bible.md`)
   tail, or should only the tail glow? → A: Both: the grunt's arm and blade glow as today, and the tail glows
   too.
 
+### Session 2026-12-25
+
+- Q: Moving only up or down the lane, a striding beast's planted feet slide about 59 px a step. Should it
+  step in place there, as the grunts and brutes do, or keep striding and accept the slide? → A: Step in
+  place when moving only up or down the lane.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A grunt rides in on the painted beast (Priority: P1)
@@ -178,7 +184,9 @@ in FR-024 on the UHD 630 with the F1 overlay open.
   ridden with a short blend, and the rider is on the seat from the first frame.
 - **Turning.** The beast faces the way its rider faces. It never turns during a sweep's wind-up, because the
   rider cannot; a turn while walking does not leave the rider off the seat for a frame.
-- **Moving in depth only.** Walking up or down the lane still strides, at that speed, without skating.
+- **Moving in depth only.** Moving only up or down the lane, the beast steps in place at that speed, its
+  planted feet still; on a slant it strides at its speed along the lane. Held at the edge of the view, it
+  stands rather than striding in place.
 - **The tail at the screen's edge or over the HUD.** At full stretch the tail may leave the screen or pass a
   fighter; the wind-up must still read from the body, the planted feet and the drawn-back tail base.
 - **Overlap with fighters.** The beast is drawn by depth like everyone else; its tail through the sweep may
@@ -208,12 +216,14 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **FR-001**: The beast MUST be drawn from its painted pieces wherever it appears, with no silhouette piece or
   code-drawn rim left.
 - **FR-002**: The beast MUST have these animations, each readable: idle (riderless), stand (ridden and
-  still), walk (under a grunt), run (under a hero), and the tail sweep's wind-up, sweep and recovery.
+  still), walk (under a grunt), run (under a hero), steps in place (moving only up or down the lane), and the
+  tail sweep's wind-up, sweep and recovery.
 - **FR-003**: No gap or seam MUST show at any joint at the widest pose of any animation, facing either way,
   and the tail MUST visibly bend along its length through the sweep, not swing as one stiff piece.
 - **FR-004**: Under a grunt the beast MUST walk, and under a hero it MUST run, each following the beast's
-  actual speed (170 and 380 px/s at today's tuning, and as changed with F5) so its feet do not visibly
-  skate; the tail MUST sway with the stride.
+  actual speed along the lane (170 and 380 px/s at today's tuning, and as changed with F5) so its feet do
+  not visibly skate; moving only up or down the lane it MUST step in place; the tail MUST sway with the
+  stride.
 - **FR-005**: The idle MUST show breathing, an occasional snort and a shift of weight, and MUST stay on the
   spot.
 - **FR-006**: In the sweep's wind-up the beast MUST plant its feet and draw its tail back; in the sweep it MUST
@@ -304,10 +314,10 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 ### Measurable Outcomes
 
-- **SC-001**: 0 silhouette parts remain on the beast, and all 7 animations in FR-002 are seen in play.
+- **SC-001**: 0 silhouette parts remain on the beast, and all 8 animations in FR-002 are seen in play.
 - **SC-002**: 0 visible gaps in any animation at its widest pose, facing left and right.
 - **SC-003**: A planted foot drifts no more than 2 px against the ground during a steady walk under a grunt and a
-  steady run under a hero.
+  steady run under a hero, either way and on a slant, and while stepping in place up or down the lane.
 - **SC-004**: In every beast pose, facing left and right, with a hero, player 2's hero and a grunt on it, the
   rider's hips are within 4 px of the painted seat.
 - **SC-005**: The owner sees every grunt sweep coming in a ten-sweep check, and no hero sweep shows a glow.

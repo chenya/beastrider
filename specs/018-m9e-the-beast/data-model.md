@@ -10,7 +10,7 @@ never written.
 | `is_idle()` | No rider | `idle` role |
 | `is_enemy_ridden()` | A grunt rides it | walk or run; glow allowed |
 | `rider_player()` | The riding player's index, or −1 | Checks only |
-| `velocity()` | Its movement, px/s | Moving or still; loop rate |
+| `velocity()` | Its movement, px/s | A cap on the movement measured from its position |
 | `facing_x()` | 1 or −1 | The body's mirror |
 | `sweep_phase()` | −1 none, 0 wind-up, 1 active, 2 recovery (the rider's sweep) | Sweep roles; glow |
 | `sweep_progress()` | 0 to 1 through the phase | Scrubbing; glow ramp |
@@ -27,6 +27,7 @@ never written.
 | `stand` | `beast_stand` | loop | breath rate |
 | `walk` | `beast_walk` | loop | speed ÷ `walk_reference_speed` |
 | `run` | `beast_run` | loop | speed ÷ `run_reference_speed` |
+| `march` | `beast_march` | loop | speed ÷ `walk_reference_speed` |
 | `wind_up` | `beast_tail_wind_up` | scrubbed | `sweep_progress()` in phase 0 |
 | `strike` | `beast_tail_sweep` | scrubbed | `sweep_progress()` in phase 1 |
 | `recovery` | `beast_tail_recover` | scrubbed | `sweep_progress()` in phase 2 |
@@ -59,10 +60,10 @@ Markers, not pieces: `Shape/Bob`, `.../Torso/%Seat`, `.../TailTip/TailEnd`.
 | Field | Value |
 | --- | --- |
 | `player_path` | `../Clips` |
-| `clips` | the seven roles above |
+| `clips` | the eight roles above |
 | `walk_reference_speed` | from the walk's gait, aiming near 170 |
 | `run_reference_speed` | from the run's gait, aiming near 380 |
-| `walk_min_speed` | 0 (unused: the beast never shuffles) |
+| `walk_min_speed` | 20: slower than this along the lane, a moving beast steps in place |
 | `rise_from` | unused |
 | `glow_pieces` | the five tail pieces, from `Shape/Hips/Torso/TailBase` to `.../TailTip` |
 

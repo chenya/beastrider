@@ -6,6 +6,7 @@
 script = ExtResource("1_f4njr")
 clips = Dictionary[StringName, StringName]({
 &"idle": &"beast_idle",
+&"march": &"beast_march",
 &"recovery": &"beast_tail_recover",
 &"run": &"beast_run",
 &"stand": &"beast_stand",
@@ -15,5 +16,5 @@ clips = Dictionary[StringName, StringName]({
 })
 walk_reference_speed = 170.0
 run_reference_speed = 380.0
-walk_min_speed = 0.0
+walk_min_speed = 20.0
 glow_pieces = Array[NodePath]([NodePath("Shape/Hips/Torso/TailBase"), NodePath("Shape/Hips/Torso/TailBase/TailUpper"), NodePath("Shape/Hips/Torso/TailBase/TailUpper/TailMid"), NodePath("Shape/Hips/Torso/TailBase/TailUpper/TailMid/TailLower"), NodePath("Shape/Hips/Torso/TailBase/TailUpper/TailMid/TailLower/TailTip")])
