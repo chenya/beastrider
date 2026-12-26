@@ -189,8 +189,8 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 - [X] T023 [P] [US1] Create `godot/world/beast_visual.tres` (an `EnemyVisualConfig`) as in the data model:
   - `player_path` `../Clips`;
   - the seven roles mapped to `beast_idle`, `beast_stand`, `beast_walk`, `beast_run`, `beast_tail_wind_up`,
-    `beast_tail_sweep`, `beast_tail_recover`;
-  - `walk_min_speed` 0;
+    `beast_tail_sweep`, `beast_tail_recover` (and, since 2026-12-25, `march` to `beast_march`);
+  - `walk_min_speed` 0 (20 since 2026-12-25);
   - `glow_pieces` the five tail pieces, `Shape/Hips/Torso/TailBase` to `.../TailTip`.
 - [X] T024 [P] [US1] Create `godot/world/beast_anim_source.gd` (`class_name BeastAnimSource extends AnimSource`) as
   in [beast-rig.md](contracts/beast-rig.md).
@@ -246,7 +246,7 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 
   The three sweep clips start and end on `stand`'s rest pose at the tail. Rebuild `godot/world/beast_clips.tres` and
   check that running the builder twice gives the same file.
-- [ ] T030 [US1] Write `godot/tools/checks/beast_check.gd`, the shared base for the beast checks: a fresh stage, a
+- [X] T030 [US1] Write `godot/tools/checks/beast_check.gd`, the shared base for the beast checks: a fresh stage, a
   lone beast rider in the first encounter (tuning changed and put back), helpers to mount a hero, cross sides and
   read the clip and its position. Then write `godot/tools/checks/beast_clips.gd`:
   - every clip at its widest pose, both facings, has no gap at any joint;
@@ -255,17 +255,17 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   - in `beast_stand`: height 100 to 115 px; body without the tail at least 133 px wide inside x −100..100; seat
     66 to 74 px above the feet;
   - at the widest point of `beast_tail_sweep`, `TailEnd` is 135 to 160 px from the body's centre (FR-008, SC-006).
-- [ ] T031 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
-  ground in a steady walk under a grunt and a steady run under a hero, including moving only up or down the lane
-  (SC-003).
-- [ ] T032 [P] [US1] Write `godot/tools/checks/beast_states.gd`, checking the clip on every step:
+- [X] T031 [P] [US1] Write `godot/tools/checks/beast_motion.gd`: a planted foot drifts no more than 2 px against the
+  ground in a steady walk under a grunt and a steady run under a hero, either way and on a slant, and stepping
+  in place moving only up or down the lane; held at the view's edge it stands (SC-003).
+- [X] T032 [P] [US1] Write `godot/tools/checks/beast_states.gd`, checking the clip on every step:
   - riderless → `idle`; ridden and still → `stand`; walk or run by rider;
   - the sweep clips match `sweep_phase()` and `sweep_progress()` under both riders;
   - a thrown rider cuts to `idle`;
   - everything holds still in the impact and cast freezes;
   - once every hero has fallen, a grunt-ridden beast starts no sweep and stands or walks;
   - the same after the grunt's and the hero's sweep times and both speeds are changed with F5 (FR-007, SC-007).
-- [ ] T033 [US1] Run T030 to T032 and every check from T004 unedited; fix the clips until all pass. Record the
+- [X] T033 [US1] Run T030 to T032 and every check from T004 unedited; fix the clips until all pass. Record the
   results in `specs/018-m9e-the-beast/research.md`.
 - [ ] T034 [US1] (owner) Play the third encounter from the beast's entry until the grunt is knocked off, and compare
   with M9d: the gait matches the speed, the tail sways, the sweep reads, and no silhouette piece is left.
