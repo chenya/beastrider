@@ -316,7 +316,7 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
     `gst-launch-1.0`.
 
   Keep them in `specs/018-m9e-the-beast/screenshots/`.
-- [ ] T040 [US3] (owner) Ten grunt sweeps: each is seen coming; then hero sweeps: none glows (SC-005). Record in
+- [X] T040 [US3] (owner) Ten grunt sweeps: each is seen coming; then hero sweeps: none glows (SC-005). Record in
   `specs/018-m9e-the-beast/research.md`.
 - [ ] T041 [US3] (owner) Play the stage solo and in co-op, stealing the beast each time. Stealing and riding must
   still feel like a reward, every grunt sweep must be seen coming, and the tail must never seem to hit beyond its
@@ -333,16 +333,16 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
 
 **Independent Test**: The list of changed files, the existing checks and the frame rate (quickstart 2 and 3).
 
-- [ ] T042 [US5] Confirm that `git diff --stat origin/main -- rust godot` lists only files in the plan's "Source
+- [X] T042 [US5] Confirm that `git diff --stat origin/main -- rust godot` lists only files in the plan's "Source
   Code" tree, and that no shared part changed beyond those in Complexity Tracking in
   `specs/018-m9e-the-beast/plan.md`. Anything else goes there with its reason, or is undone.
-- [ ] T043 [US5] Run every check from M9d in `godot/tools/checks/` unedited; all pass, as in T004.
+- [X] T043 [US5] Run every check from M9d in `godot/tools/checks/` unedited; all pass, as in T004.
   - Compare `fight_trace.gd`, `hero_trace.gd`, `arena_boxes.gd`, `beast_boxes.gd`, `grunt_clips.gd` and
     `hero_clips.gd` with T001.
   - Run `other_looks.gd` and compare it with T001: the hero, the grunts, the brutes and the Warlord on foot match,
     apart from torch flicker, camera shake and drop colours. Only the beast and the riders on it differ, as intended
     (FR-018, SC-011).
-- [ ] T044 [P] [US5] Write `godot/tools/checks/beast_fps.gd` for the FR-024 scene, with the F1 overlay open, for one
+- [X] T044 [P] [US5] Write `godot/tools/checks/beast_fps.gd` for the FR-024 scene, with the F1 overlay open, for one
   minute: the largest encounter, a grunt-ridden beast stolen by a hero, two heroes, and a cast every five seconds.
 - [ ] T045 [US5] (owner) Run T044 on the UHD 630 with V-Sync on, in a visible window, with no other heavy program
   running: 60 fps (SC-010). Record it in `specs/018-m9e-the-beast/research.md`.

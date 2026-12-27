@@ -472,3 +472,47 @@ No open questions remain.
   the hero's do not. A riderless beast only ever stands idle in play; its other clips alone, larger, come
   from `beast_clips -- out=`.
 - The language server reports no warnings on the four changed scripts.
+
+### Seeing the sweeps coming (T040), 2026-12-27
+
+- **T040 (owner)**: played the beast's encounter: "looks right". Every grunt sweep was seen coming by its
+  ember glow along the tail and the grunt's arm, the hero's own sweeps did not glow, and the tail never
+  seemed to hit beyond its painted reach (SC-005).
+
+### Files changed and the frame rate (T042, T044), 2026-12-27
+
+- **T042**: `git diff --stat origin/main -- rust godot` lists 52 files. Every one is in the plan's
+  "Source Code" tree (with the `.import` and `.uid` files Godot adds beside them), apart from
+  `rust/src/potion.rs` and the new case in `godot/tools/checks/beast_thrown_off.gd`. Both belong to the
+  owner's potion rule, which has its own row in Complexity Tracking (FR-016a, FR-025). No file in the plan's
+  "Not edited" list changed. The beast's later physics priority (T038) is in `beast_body.gd`, which is the
+  beast's own file, so it needs no row.
+- **T044**: `beast_fps.gd` covers the FR-024 scene for one minute with the F1 overlay open:
+  - a grunt rides the beast in, a cast throws it off, and the hero climbs on and sweeps every 40 frames,
+    climbing back on whenever it is knocked off;
+  - player 2 joins and casts every five seconds, and ten more grunts fill the stage.
+- **First runs**: the window was covered by other windows, and the compositor slowed it to 1 or 2 frames a
+  second. `grunt_fps.gd`, unchanged since M9b, gave the same 1 or 2, so it was not the game.
+- **Run with `--always-on-top`** on this machine's UHD 630 with V-Sync on: 139 to 146 frames in every
+  second, the slowest frame 20.8 ms. The monitor refreshes at 144 Hz, so V-Sync caps the game at 144, not
+  60. The hero rode the whole minute (216 sweeps, never knocked off), with 12 casts and never fewer than ten
+  grunts. The language server reports no warnings. T045 is the owner's run.
+- **T043**, every M9d check unedited, after all of M9e's changes: all 35 pass, with no script errors.
+  - `warlord_states` passed 20 of 20; the M9d baseline had its known chance failure, at 19.
+  - `fight_trace`, `hero_trace`, `beast_boxes`, `grunt_clips`, `grunt_rider`, `beast_stolen` and every
+    flash, glow and clip log equal the baseline.
+  - `hero_clips` differs only in the `ride` shot's drawn size (8108 to 8415 px), as intended: the far leg
+    is hidden and the near leg is astride (FR-012).
+  - The other differences come from chance in the fight, seen before M9e too:
+    - `arena_boxes`: the brute's swing faces the other way, from the random spawn edge;
+    - `boss_fight` and `grunt_states`: the Warlord's random pauses change how many attacks and steps
+      there are;
+    - `brute_crowd`, `brute_motion`, `grunt_motion` and `warlord_motion`: crowd timing and the count of
+      planted steps;
+    - `beast_rides_in`: the beast's lane depth.
+- **`other_looks`, against T001**:
+  - the beast's five pictures differ, as intended;
+  - the Warlord's cutouts change size with its random pauses;
+  - the brute's pictures show the same poses, apart from torch flicker, the camera shake on the
+    knock-down and a waiting brute's random place in its idle loop;
+  - the dummy's are equal within 106 px of flicker.
