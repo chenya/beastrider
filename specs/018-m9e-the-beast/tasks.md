@@ -291,7 +291,7 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
   SC-004).
 - [X] T036 [US2] Run T002's script again and compare with the baseline. The riders' hurtboxes and the tail's attack
   box match within 1 px, facing each way (FR-015, FR-016, SC-008). Run `grunt_rider.gd` unedited; it passes.
-- [ ] T037 [US2] (owner) Look at the seated pictures from T035 and ride the beast: no floating, sinking or far leg
+- [X] T037 [US2] (owner) Look at the seated pictures from T035 and ride the beast: no floating, sinking or far leg
   across the flank, and the lean follows the beast's turn into the sweep.
 
 **Checkpoint**: Both kinds of rider sit on the painted saddle, and no hurtbox moved.
@@ -304,13 +304,13 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
 
 **Independent Test**: The ten-sweep check and the solo and co-op playtest (quickstart 5.3 and 5.4).
 
-- [ ] T038 [P] [US3] Write `godot/tools/checks/beast_glow.gd`, checking that:
+- [X] T038 [P] [US3] Write `godot/tools/checks/beast_glow.gd`, checking that:
   - the tail's three glows show only in a grunt rider's wind-up, swelling over `look.telegraph_glow_ramp`;
   - they end on the step the sweep begins, the rider is thrown or the run ends;
   - the grunt's own arm and blade glow start and end with them;
   - under a hero there is no glow at any step;
   - once every hero has fallen, the tail does not glow (FR-009, FR-010).
-- [ ] T039 [P] [US3] Write `godot/tools/checks/beast_record.gd` (`-- out=<folder>`). It saves:
+- [X] T039 [P] [US3] Write `godot/tools/checks/beast_record.gd` (`-- out=<folder>`). It saves:
   - a picture of every beast clip at its widest pose, with and without riders, both facings;
   - a recording of a grunt-ridden sweep with its glow and of a hero-ridden sweep without, as mp4 through
     `gst-launch-1.0`.

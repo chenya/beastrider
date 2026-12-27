@@ -260,8 +260,12 @@ func _due(beast: Beast, moved: Vector2) -> Array:
 ## state called for is kept through them.
 func _watch_beast(beast: Beast) -> void:
 	var at := beast.global_position
+	if not _beast_was.has(beast):
+		# No earlier place to measure its speed from, so nothing to judge it by yet.
+		_beast_was[beast] = at
+		return
 	var said := beast.velocity()
-	var real: Vector2 = (at - _beast_was.get(beast, at)) * Engine.physics_ticks_per_second
+	var real: Vector2 = (at - _beast_was[beast]) * Engine.physics_ticks_per_second
 	_beast_was[beast] = at
 	var moved := Vector2(signf(real.x) * minf(absf(real.x), absf(said.x)),
 			signf(real.y) * minf(absf(real.y), absf(said.y)))

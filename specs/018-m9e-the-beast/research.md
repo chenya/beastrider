@@ -442,3 +442,33 @@ No open questions remain.
   way; `grunt_rider` passes 7 of 7, unedited. Both were run after the potion change, and no game code has
   changed since.
 
+
+### The tail's glow and the recording (T037–T039), 2026-12-27
+
+- **T037 (owner)**: the seat pictures and a ride looked right: the riders sit on the saddle and the hero
+  leans into each sweep.
+- **Found by `beast_glow`**: the beast's body was posed before the rider's own step, and the rider is what
+  starts and ends the sweep. So the tail lit one step after the grunt's arm and blade, and stayed lit on the
+  first step the sweep could hit (FR-009). The beast's body now poses after every fighter's step
+  (`process_physics_priority` 1 in `beast_body.gd`); presentation only, nothing is written back.
+- **`beast_glow`** 7 of 7, run twice:
+  - under a grunt, four sweeps: the tail's five glows show only in the wind-up and are full on the first
+    step at or past the tuned 0.22 of it (0.24 at 60 steps a second), then held; none is wrong on any step;
+  - each glow is gone on the step the sweep begins, and the grunt's arm and blade glow match the tail's on
+    every step;
+  - a grunt thrown by a cast in its wind-up takes the glow with it on that step;
+  - under the hero, 18 sweeps and no lit step; once the hero has fallen, nothing glows.
+- **`beast_states`**: drawn a step sooner, the beast now runs on the first step `_hero_rides` watches, before
+  the check has an earlier place to measure its speed from; the check now judges a step only once it has
+  one. 18 of 18 after that.
+- **Rerun after the change**: `beast_clips` 10, `beast_motion` 10, `beast_seat` 16, `beast_thrown_off` 24,
+  `beast_rides_in` 13, `beast_stolen` 21, `grunt_rider` 7 and `beast_boxes` 20 pass; `fight_trace`,
+  `hero_trace` and `beast_boxes` equal the baseline. `arena_boxes` shows the brute's swing facing the other
+  way in some runs, with and without the change (2 of 3 with it): the brute comes in from a random edge,
+  and the box is the same, mirrored.
+- **`beast_record`** (`-- out=`), run at 30 fps under `--write-movie`: 23 pictures, one per rider, clip and
+  facing at the widest it was drawn, and a 25 s recording converted to mp4 with `gst-launch-1.0`
+  (`screenshots/record/beast_sweeps.mp4`, not in git). The grunt's wind-ups light the tail ember both ways;
+  the hero's do not. A riderless beast only ever stands idle in play; its other clips alone, larger, come
+  from `beast_clips -- out=`.
+- The language server reports no warnings on the four changed scripts.
