@@ -16,6 +16,10 @@ extends Silhouette
 ## [method Beast.facing_x] and [method Beast.bob_amount], and its source reads the rest; nothing is
 ## written back.
 
+## The physics priority of the beast's body: after every fighter's own step (priority 0), so the
+## sweep a rider has just started or ended this step is posed and lit on that same step.
+const AFTER_RIDERS := 1
+
 var _beast: Beast
 
 @onready var _animator: EnemyAnimator = $EnemyAnimator
@@ -25,6 +29,7 @@ var _beast: Beast
 
 func _ready() -> void:
 	super._ready()
+	process_physics_priority = AFTER_RIDERS
 	_beast = get_parent() as Beast
 	_animator.source = BeastAnimSource.new(_beast, _animator.config)
 
