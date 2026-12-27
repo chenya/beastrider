@@ -423,3 +423,22 @@ No open questions remain.
   `grunt_rider` 7, `boss_fight` 26, `beast_states` 18 and `beast_motion` 10 all pass, with the baseline's
   counts where it has them. The language server reports no warnings on `beast_thrown_off.gd`.
 
+### Riders on the saddle (T035–T036), 2026-12-27
+
+- `beast_seat` 16 of 16, three runs. The riders' hips are measured against `%Seat` after each frame is drawn,
+  when the bodies have been placed:
+  - a grunt for 30 s, the hero crossing over every 8 s: `beast_walk`, `beast_stand` and the three sweep
+    parts under `ride` and `ride_sweep`, both ways;
+  - player 1's and player 2's hero standing, running both ways, stepping in place, on a slant and sweeping
+    both ways: `beast_stand`, `beast_run`, `beast_march` and the three sweep parts under `ride` and `lean`.
+  - The worst gap is 0.00 px for all three riders (limit 4 px): `RiderSeat` puts the hips on the seat after
+    the beast and the rider are posed for the frame, so nothing is left to drift.
+  - Player 2's hero carries its tint on every painted piece while it rides. A thrown grunt and a thrown hero
+    of each player are drawn with `Shape` at zero on the frame after the throw.
+- With `-- out=<folder>` it saves 34 pictures, one per rider, beast clip and facing (the sweep's parts
+  halfway through), for T037. Looked at: every rider sits on the saddle with the near leg over the flank,
+  none floats or sinks, only the grunt's wind-up glows, and player 2's blue shows.
+- T036: the T002 rider boxes match the baseline exactly (two lines printed in another order), facing each
+  way; `grunt_rider` passes 7 of 7, unedited. Both were run after the potion change, and no game code has
+  changed since.
+

@@ -267,10 +267,11 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   - the same after the grunt's and the hero's sweep times and both speeds are changed with F5 (FR-007, SC-007).
 - [X] T033 [US1] Run T030 to T032 and every check from T004 unedited; fix the clips until all pass. Record the
   results in `specs/018-m9e-the-beast/research.md`.
-- [ ] T034 [US1] (owner) Play the third encounter from the beast's entry until the grunt is knocked off, and compare
+- [X] T034 [US1] (owner) Play the third encounter from the beast's entry until the grunt is knocked off, and compare
   with M9d: the gait matches the speed, the tail sways, the sweep reads, and no silhouette piece is left.
   - 2026-12-27: the owner found that a rider could not collect a potion by the screen's edge; fixed by
     letting a rider collect with the beast's body (FR-016a, research "Potions by the screen's edge").
+  - 2026-12-27: with that fixed, the owner played it again and went on ("continue").
 
 **Checkpoint**: The painted beast carries a grunt through every state, and play is unchanged.
 
@@ -284,11 +285,11 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
 **Independent Test**: Ride solo and in co-op with each hero, walking, turning and sweeping; watch a grunt ride; then
 compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
 
-- [ ] T035 [US2] Write `godot/tools/checks/beast_seat.gd`. In every beast clip and every rider clip, facing both
+- [X] T035 [US2] Write `godot/tools/checks/beast_seat.gd`. In every beast clip and every rider clip, facing both
   ways, for the hero, player 2's hero and a grunt, the rider's `Hips` stay within 4 px of `%Seat`. Off the beast,
   `Shape.position` is zero on the frame after the throw. Player 2's rider keeps its blue tint (FR-012 to FR-014,
   SC-004).
-- [ ] T036 [US2] Run T002's script again and compare with the baseline. The riders' hurtboxes and the tail's attack
+- [X] T036 [US2] Run T002's script again and compare with the baseline. The riders' hurtboxes and the tail's attack
   box match within 1 px, facing each way (FR-015, FR-016, SC-008). Run `grunt_rider.gd` unedited; it passes.
 - [ ] T037 [US2] (owner) Look at the seated pictures from T035 and ride the beast: no floating, sinking or far leg
   across the flank, and the lean follows the beast's turn into the sweep.
