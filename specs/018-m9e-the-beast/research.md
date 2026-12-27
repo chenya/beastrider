@@ -403,3 +403,23 @@ No open questions remain.
   baseline. All others passed with the baseline's counts, except `warlord_states` 19 of 20 with "struck in
   the Summon … (0.95 s of 1.00)", the same occasional failure the baseline recorded with no code changed.
 - The language server reports no warnings on the changed scripts.
+
+### Potions by the screen's edge (T034 playtest), 2026-12-27
+
+- **Found in play**: the owner could not collect a potion lying by the screen's edge while riding. The ride
+  limits (research R8, since M8) keep the rider's feet half the beast's 200 px body from the edge, and a
+  potion counted only when it touched the rider's own 48 px hurtbox, so a potion within about 60 px of the
+  edge was out of reach until the hero got off. Not new in M9e.
+- **Decision (owner)**: riding over a potion collects it. `potion::reach_box` joins the rider's hurtbox and
+  the beast's body box, and `Hero::collect_potions` uses it while mounted; the depth rule is unchanged.
+  FR-016a records the change.
+- **Results**: a new Rust test (308 pass, clippy clean). A case added to `beast_thrown_off.gd` drops a
+  health potion 24 px from the left edge, 76 px from the rider held there: without the change it fails 4 of
+  4 (the hero stays at 1 health); with it, it passes 10 of 10. In one of those 10 runs the check's boss
+  case counted 1 throw of 3; it passed the other 9 and 4 of 4 without the change. The case refills the
+  hero's health every step, so potions play no part in it; the boss's timing does.
+- **Nothing else changed**: `fight_trace`, `hero_trace`, `arena_boxes` and `beast_boxes` equal the baseline,
+  and the rider boxes are the same (two lines in another order). `beast_rides_in` 13, `beast_stolen` 21,
+  `grunt_rider` 7, `boss_fight` 26, `beast_states` 18 and `beast_motion` 10 all pass, with the baseline's
+  counts where it has them. The language server reports no warnings on `beast_thrown_off.gd`.
+

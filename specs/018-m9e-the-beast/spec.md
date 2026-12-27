@@ -35,6 +35,13 @@ beast (M9e)" in `docs/art-bible.md`)
   step in place there, as the grunts and brutes do, or keep striding and accept the slide? → A: Step in
   place when moving only up or down the lane.
 
+### Session 2026-12-27
+
+- Q: At the screen's edge the beast keeps its rider 100 px in, so a potion an enemy left by the edge cannot
+  be reached while riding. Should riding over a potion collect it, should potions drop clear of the edge,
+  or should the beast go partly off screen? → A: Riding over a potion collects it: a rider reaches potions
+  with the beast's body as well as its own.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A grunt rides in on the painted beast (Priority: P1)
@@ -259,6 +266,10 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 
 - **FR-016**: The rider hurtboxes, the sweep's attack box, the beast's body box and every fight value MUST
   keep their M9d sizes, positions and values. Who may ride, mounting, throwing and despawning MUST NOT change.
+- **FR-016a**: The one rule the owner changed (2026-12-27): a hero riding the beast MUST collect a potion that
+  the beast's body box (200 by 150 px over its feet) covers, at about the rider's depth, as well as one its
+  own hurtbox covers, so a potion by the screen's edge can be ridden over and collected. Nothing else about
+  potions changes, and the body box still hits and is hit by nothing.
 - **FR-017**: The beast's body, at rest and without its tail, MUST fill at least two thirds of its 200 px body
   box's width (133 px) and stay inside it, and stand 100 to 115 px tall with its feet at the bottom of the
   box. The saddle's seat MUST be at the tuned saddle height (70 px above the feet) within 4 px, at rest.
@@ -293,7 +304,8 @@ in FR-024 on the UHD 630 with the F1 overlay open.
 - **FR-024**: The game MUST hold 60 fps at 1280x720 with V-Sync on, on the UHD 630, with the ridden beast, two
   heroes, the largest encounter and a spell cast.
 - **FR-025**: The in-game checks in `godot/tools/checks/` MUST pass unedited; new checks for the beast MAY be
-  added beside them.
+  added beside them. The one exception is a case added to `beast_thrown_off.gd` for FR-016a; its earlier
+  cases are unchanged.
 - **FR-026**: The Quality Gate MUST pass: formatting, build and lint with no warnings, every test, and no
   script errors or warnings.
 

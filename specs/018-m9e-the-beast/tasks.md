@@ -269,6 +269,8 @@ sweep several times, and compare with M9d (quickstart 3 and 5.3).
   results in `specs/018-m9e-the-beast/research.md`.
 - [ ] T034 [US1] (owner) Play the third encounter from the beast's entry until the grunt is knocked off, and compare
   with M9d: the gait matches the speed, the tail sways, the sweep reads, and no silhouette piece is left.
+  - 2026-12-27: the owner found that a rider could not collect a potion by the screen's edge; fixed by
+    letting a rider collect with the beast's body (FR-016a, research "Potions by the screen's edge").
 
 **Checkpoint**: The painted beast carries a grunt through every state, and play is unchanged.
 
