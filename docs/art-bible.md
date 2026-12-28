@@ -356,3 +356,16 @@ Pass 2 (after I approve):
 
 Do not touch any other file in the repository.
 ```
+
+## How the beast was made (M9e)
+
+The [brief](#the-beast-m9e) above describes the beast as it is now. The first painting was approved as a still and then rejected in play: the owner said it looked "like a camel" and its tail unnatural, so it was repainted, and called "much better" once played. What to carry into later characters:
+
+- **Judge a mount with its rider, moving, before the clips.** The first beast passed as a still on the stage with both riders seated. Its upright neck (painted to a 130 px height target), a shoulder hump and the saddle's raised ends only read as a camel once it walked. The height target was lowered to 100 to 115 px, and the back made level.
+- **A tail that whips needs five pieces with round ends.** Three straight pieces read stiff. The tail was painted whole, then cut into base, upper, middle, lower and tip, each round at both joints, so it bends 20° at every joint with no gap.
+- **A sweep that passes both sides is a spin.** Slapping the tail up and down behind the beast missed the hero standing in front. The wind-up coils the tail, then the beast turns right round (its picture flipped in steps, never narrower than 0.3 so it is never edge-on), so the tail is arriving as the blow can first land. Turning during the strike instead showed a hit while the tail was still behind.
+- **Bird-like legs need their own feet.** The foot stays flat while the shin turns. The placing tool puts the ankle, not the sole, on the ground, so the hips are raised by the ankle's height after placing.
+- **A rider drawn over the beast hides its far leg.** The hero's `ride` and `lean` clips held their near leg differently and the leg jumped between them; both now use one pose, the grunt's, with the near thigh down the flank and the far leg hidden.
+- **Step in place when moving only up or down the lane.** A stride there slid the planted feet about 59 px a step. `beast_march` lifts each foot and puts it down where it rose, and the walk and run are timed to the speed along the lane only, so slants do not slide either.
+- **Draw the mount after its rider.** The beast was posed before its rider's step, so the tail glowed one frame after the grunt's arm. Giving the beast a later physics priority lines them up to the frame.
+- **The shared parts were enough again.** The beast added its art, rig map, clips, `godot/world/beast_visual.tres` and its own animation source; the animator, glow, rig and clip approach were unchanged. The one rule that changed was the owner's: a rider now picks up potions with the beast's body too, because the ride limits kept potions by the screen's edge out of reach.

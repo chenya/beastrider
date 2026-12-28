@@ -479,6 +479,11 @@ No open questions remain.
   ember glow along the tail and the grunt's arm, the hero's own sweeps did not glow, and the tail never
   seemed to hit beyond its painted reach (SC-005).
 
+### Stealing the beast (T041), 2026-12-28
+
+- **T041 (owner)**: played the stage, stealing and riding the beast: "looks right". Nothing was retuned, so
+  T033, T036 and T043 did not need to run again (SC-012).
+
 ### Files changed and the frame rate (T042, T044), 2026-12-27
 
 - **T042**: `git diff --stat origin/main -- rust godot` lists 52 files. Every one is in the plan's
@@ -516,3 +521,40 @@ No open questions remain.
   - the brute's pictures show the same poses, apart from torch flicker, the camera shake on the
     knock-down and a waiting brute's random place in its idle loop;
   - the dummy's are equal within 106 px of flicker.
+
+### Polish (T046, T047), 2026-12-28
+
+- **T046**: "How the beast was made (M9e)" is in `docs/art-bible.md`. No copy of the art bible was found in
+  Google Drive; the live art bible is kept in step only with the owner's yes.
+- **T047, the Quality Gate**: `cargo fmt --check`, `cargo build` and `cargo clippy --all-targets -- -D warnings`
+  without a warning, and 308 Rust tests pass. The language server reports no error or warning in any of the
+  95 GDScript files.
+- **Lines over 100 characters**: 39, in 19 files, and every one is already on `main`. M9e adds none. Most are
+  in M9b to M9d checks, which must stay unedited here (FR-025), so they are left for a later clean-up.
+
+## The final review (T049, 2026-12-28)
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| SC-001 | Pass | No silhouette part under `Shape`; the only polygon is the invisible body box. `beast_states` sees all 8 clips in play |
+| SC-002 | Pass | `beast_clips`: no gap cells at any clip's widest pose, both facings; tail joints bent 20° both ways |
+| SC-003 | Pass | `beast_motion`: 0.02 px under a grunt, 0.05 px under the hero, 0.08 px on a slant, 0.01 px stepping in place |
+| SC-004 | Pass | `beast_seat`: hips 0.00 px from the seat in every pose, both facings, hero, player 2 and grunt; owner passed T037 |
+| SC-005 | Pass, by the owner's verdict | T040 "looks right"; `beast_glow`: 18 hero sweeps, no glow |
+| SC-006 | Pass | Tail tip 159.93 px in the strike (135–160) |
+| SC-007 | Pass | `beast_states` 18 of 18, under both riders, before and after an F5 change |
+| SC-008 | Pass | `beast_boxes`, `fight_trace` and `hero_trace` equal the baseline |
+| SC-009 | Pass | Height 106.5, width without the tail 154.5, seat 69.7 |
+| SC-010 | Pending the owner (T045) | The agent's run: 139 to 146 fps every second with V-Sync on (144 Hz screen), slowest frame 20.8 ms |
+| SC-011 | Pass | `other_looks` against T001: only the beast and its riders differ, apart from flicker, shake and random idles |
+| SC-012 | Pass, by the owner's verdict | T041 "looks right" after stealing and riding the beast |
+| SC-013 | Pass | Painting approved before export (T016, again on 2026-12-19), first moves before other clips; no beast image in git; 16 pieces in Drive with checksums and an assets-log entry |
+| SC-014 | Pass | Only the owner's potion rule in Complexity Tracking; one animator, with a beast source; every M9d check passes unedited |
+| SC-015 | Pass | `fmt`, `clippy`, 308 tests and the language server clean; M9e adds no line over 100 characters |
+
+**Principles I to VIII**: the fight plays as before, with the one potion rule the owner chose (I); one
+milestone, on its own branch (II); rules in Rust and drawing in GDScript, the beast's source added
+without copying the animator (III); the gaits read their speeds and the bob from the tuning file (IV);
+the frame rate holds on the UHD 630, the owner's own run still to come (V); original art, painted by the
+agent and stored in Drive (VI); either hero rides, and player 2's blue shows on the beast (VII); F1, F2
+and F5 work with the painted beast, and the release export is the owner's T048 (VIII).
