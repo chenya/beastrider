@@ -357,11 +357,11 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
   the live art bible in step if the owner agrees.
 - [X] T047 Run the Quality Gate: `cargo fmt --check`, `cargo build`, `cargo clippy` with no warnings, `cargo test`,
   no GDScript errors or warnings from `godot/tools/checks/lsp_check.py`, and no GDScript line over 100 characters.
-- [ ] T048 (owner) Export the release build and play the beast's encounter, riding the beast. The art, the glow, the
+- [X] T048 (owner) Export the release build and play the beast's encounter, riding the beast. The art, the glow, the
   seated riders and the clips must work, and the export must contain no `godot/tools/` files.
 - [X] T049 Go through [quickstart.md](quickstart.md) and SC-001 to SC-015 in [spec.md](spec.md), and review against
   Principles I to VIII. Record the results in `specs/018-m9e-the-beast/research.md`.
-- [ ] T050 Once the owner has accepted M9e, mark it done in `docs/project-brief.md`, along with the character design
+- [X] T050 Once the owner has accepted M9e, mark it done in `docs/project-brief.md`, along with the character design
   track.
 
 ---

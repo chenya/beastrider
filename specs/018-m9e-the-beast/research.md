@@ -569,3 +569,12 @@ the 144 of T044.
   took 45.9 ms.
 - The hero rode the whole minute (90 sweeps, never knocked off), with 12 casts and never fewer than ten
   grunts. All checks pass.
+
+### The release build and the end of M9e (T048, T050), 2026-12-28
+
+- **Release build**: `cargo build --release`, then exported with the "Linux" preset. The package holds no
+  file from `tools/`, and all sixteen beast pieces, its clips, config, glow and both beast scripts. It
+  starts, plays and closes without an error; the only line at exit is the leaked debug-overlay timer noted
+  in M9c. **The owner played it and passed it**: "looks right".
+- **T050**: M9e and the character design track are marked done in `docs/project-brief.md`. The live copies
+  of the brief and the art bible were not found in Google Drive and are left to the owner.
