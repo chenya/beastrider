@@ -344,7 +344,7 @@ compare stills of every beast pose with each rider (quickstart 3, `beast_seat`).
     (FR-018, SC-011).
 - [X] T044 [P] [US5] Write `godot/tools/checks/beast_fps.gd` for the FR-024 scene, with the F1 overlay open, for one
   minute: the largest encounter, a grunt-ridden beast stolen by a hero, two heroes, and a cast every five seconds.
-- [ ] T045 [US5] (owner) Run T044 on the UHD 630 with V-Sync on, in a visible window, with no other heavy program
+- [X] T045 [US5] (owner) Run T044 on the UHD 630 with V-Sync on, in a visible window, with no other heavy program
   running: 60 fps (SC-010). Record it in `specs/018-m9e-the-beast/research.md`.
 
 **Checkpoint**: The painted cast is complete, and the game is as fast as before.

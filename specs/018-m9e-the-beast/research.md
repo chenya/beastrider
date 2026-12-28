@@ -545,7 +545,7 @@ No open questions remain.
 | SC-007 | Pass | `beast_states` 18 of 18, under both riders, before and after an F5 change |
 | SC-008 | Pass | `beast_boxes`, `fight_trace` and `hero_trace` equal the baseline |
 | SC-009 | Pass | Height 106.5, width without the tail 154.5, seat 69.7 |
-| SC-010 | Pending the owner (T045) | The agent's run: 139 to 146 fps every second with V-Sync on (144 Hz screen), slowest frame 20.8 ms |
+| SC-010 | Pass | T045, run at the owner's request on a 60 Hz screen: 59 to 62 fps every second, V-Sync on |
 | SC-011 | Pass | `other_looks` against T001: only the beast and its riders differ, apart from flicker, shake and random idles |
 | SC-012 | Pass, by the owner's verdict | T041 "looks right" after stealing and riding the beast |
 | SC-013 | Pass | Painting approved before export (T016, again on 2026-12-19), first moves before other clips; no beast image in git; 16 pieces in Drive with checksums and an assets-log entry |
@@ -555,6 +555,17 @@ No open questions remain.
 **Principles I to VIII**: the fight plays as before, with the one potion rule the owner chose (I); one
 milestone, on its own branch (II); rules in Rust and drawing in GDScript, the beast's source added
 without copying the animator (III); the gaits read their speeds and the bob from the tuning file (IV);
-the frame rate holds on the UHD 630, the owner's own run still to come (V); original art, painted by the
+the frame rate holds 60 fps on the UHD 630 (V); original art, painted by the
 agent and stored in Drive (VI); either hero rides, and player 2's blue shows on the beast (VII); F1, F2
 and F5 work with the painted beast, and the release export is the owner's T048 (VIII).
+
+### The frame rate (T045), 2026-12-28
+
+Run by the agent at the owner's request, on the UHD 630 at 1280x720 with V-Sync on, in a window kept on top
+(`beast_fps.gd`, `--always-on-top`, no fixed frame rate). The game ran at the screen's 60 Hz this time, not
+the 144 of T044.
+
+- Every second 59 to 62 frames; the slowest second 59, which the check allows. The slowest single frame
+  took 45.9 ms.
+- The hero rode the whole minute (90 sweeps, never knocked off), with 12 casts and never fewer than ten
+  grunts. All checks pass.
