@@ -3,7 +3,7 @@ extends SceneTree
 ## - the whole beast stays on screen at both edges while ridden; a left-behind idle beast is freed;
 ## - F10 carries a ridden beast; R leaves no beast and no rider behind;
 ## - hits from a grunt and a brute throw the rider beside a beast that can be mounted at once;
-## - a mounted hero collects a potion;
+## - a mounted hero collects a potion, and one by the screen's edge with the beast's body;
 ## - co-op: one rider at a time, either can ride, player 1 wins a same-frame press;
 ## - a hit to 0 throws and fells the hero, who gets back up on foot when the encounter is cleared;
 ## - the boss's attacks throw the rider; the thrown grunt never remounts over an encounter.
@@ -283,6 +283,19 @@ func _potion() -> void:
 	await _frames(5)
 	_check(hero.health() > 1.0 and hero.is_mounted(),
 			"a mounted hero collects a potion (%.0f)" % hero.health())
+	# At the screen's edge the beast keeps its rider 100 px in, out of reach of a potion an enemy
+	# left by the edge; riding over it with the beast's body collects it.
+	await _hold("p1_left", 90)
+	await _hurt_both()
+	var edge := (load("res://world/potion.tscn") as PackedScene).instantiate() as Node2D
+	edge.set("kind", "Health")
+	edge.position = Vector2(_stage().camera_x() + 24.0, hero.position.y)
+	_world().add_child(edge)
+	var gap := hero.position.x - edge.position.x
+	await _frames(5)
+	_check(hero.health() > 1.0 and hero.is_mounted() and gap > 50.0,
+			"riding over a potion by the screen's edge collects it (%.0f px from the rider, %.0f)"
+			% [gap, hero.health()])
 
 
 func _coop() -> void:

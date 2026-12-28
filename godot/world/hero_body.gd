@@ -29,10 +29,14 @@ var _fallen := false
 var _weapon_copy: Array[bool] = []
 
 @onready var _animator: HeroAnimator = $HeroAnimator
+@onready var _shape: Node2D = $Shape
+@onready var _hips: Node2D = $Shape/Hips
 
 
 func _ready() -> void:
 	super._ready()
+	# After the beast's body each frame, so its turn and bob are in place when the hero sits (M9e).
+	process_priority = RiderSeat.AFTER_BEAST
 	_hero = get_parent() as Hero
 	_hero.died.connect(_on_died)
 	_hero.revived.connect(_on_revived)
@@ -44,8 +48,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	# Lifted to the saddle while riding a beast (M8).
+	# Lifted to the saddle while riding a beast (M8), and the hips put on its painted seat (M9e).
 	position.y = -_hero.mount_lift()
+	RiderSeat.place(self, _shape, _hips, _hero.ridden_beast())
 	_tint_rim()
 	if _fallen:
 		visible = true

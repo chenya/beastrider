@@ -5,7 +5,8 @@ extends "res://world/enemy_body.gd"
 ##
 ## Attached to the enemy's [code]Body[/code], never to the enemy itself (a script there would replace
 ## the Rust class's own [code]ready[/code]). The fade on death and the lift to the saddle are the
-## silhouette enemies' own; in the saddle it also follows the beast's bob, so it stays seated. A
+## silhouette enemies' own; in the saddle it also follows the beast's bob, so it stays seated, and
+## [RiderSeat] puts its hips on the beast's painted seat by moving [code]Shape[/code] only (M9e). A
 ## world-space rim, [code]look.enemy_world_rim[/code] pixels wide and
 ## hidden at its default of 0, is the same fallback as the hero's. Presentation only.
 
@@ -15,16 +16,22 @@ const BEAST_SHAPE := ^"Body/Shape"
 
 @onready var _look: PaintedLook = $Look
 @onready var _animator: EnemyAnimator = $EnemyAnimator
+@onready var _shape: Node2D = $Shape
+@onready var _hips: Node2D = $Shape/Hips
 
 
 func _ready() -> void:
 	super._ready()
+	# After the beast's body each frame, so its turn and bob are in place when the rider sits (M9e).
+	process_priority = RiderSeat.AFTER_BEAST
 	_animator.source = EnemyAnimSource.new(_enemy, _animator.config)
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	position.y += _saddle_bob()
+	# The hips on the beast's painted seat; only the picture moves (M9e).
+	RiderSeat.place(self, _shape, _hips, _enemy.ridden_beast())
 
 
 func _pose(delta: float) -> void:

@@ -75,6 +75,20 @@ pub fn can_collect(
     )
 }
 
+/// The box a hero reaches potions with: its own hurtbox, and while it rides, the beast's body too,
+/// so riding over a potion collects it even where the beast keeps the rider from the screen's edge.
+pub fn reach_box(hero_box: &Rect, beast_body: Option<&Rect>) -> Rect {
+    match beast_body {
+        Some(body) => Rect {
+            left: hero_box.left.min(body.left),
+            right: hero_box.right.max(body.right),
+            top: hero_box.top.min(body.top),
+            bottom: hero_box.bottom.max(body.bottom),
+        },
+        None => *hero_box,
+    }
+}
+
 /// Whether a potion would do something: a health potion only when the hero is hurt, a magic one
 /// only when the meter has room. A potion that would do nothing stays on the ground.
 pub fn potion_useful(kind: PotionKind, health_full: bool, meter_full: bool) -> bool {
@@ -318,6 +332,43 @@ mod tests {
         assert!(
             !can_collect(&hero, 500.0, &potion_box(200.0), 500.0, TOLERANCE),
             "the boxes do not overlap"
+        );
+    }
+
+    #[test]
+    fn a_rider_reaches_potions_with_the_beasts_body_too() {
+        let hero = hero_box();
+        // A body much wider than the hero, reaching 60 px further left and right.
+        let body = Rect {
+            left: 40.0,
+            right: 200.0,
+            top: 380.0,
+            bottom: 498.0,
+        };
+        assert_eq!(
+            reach_box(&hero, None),
+            hero,
+            "on foot, only the hero's own box"
+        );
+        let riding = reach_box(&hero, Some(&body));
+        assert_eq!(
+            riding,
+            Rect {
+                left: 40.0,
+                right: 200.0,
+                top: 380.0,
+                bottom: 500.0,
+            }
+        );
+        let beside = potion_box(45.0);
+        assert!(!can_collect(&hero, 500.0, &beside, 500.0, TOLERANCE));
+        assert!(
+            can_collect(&riding, 500.0, &beside, 500.0, TOLERANCE),
+            "under the beast's body"
+        );
+        assert!(
+            !can_collect(&riding, 500.0, &beside, 500.0 + 2.0 * TOLERANCE, TOLERANCE),
+            "still only at about the rider's depth"
         );
     }
 

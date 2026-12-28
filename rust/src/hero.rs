@@ -27,7 +27,7 @@ use crate::hit_stop::HitStopTimer;
 use crate::magic::{MagicMeter, SpellTarget, on_screen, spell_damage};
 use crate::movement::{self, Limits, Speeds};
 use crate::player::PlayerId;
-use crate::potion::{POTIONS_GROUP, Potion, PotionKind, can_collect, potion_useful};
+use crate::potion::{POTIONS_GROUP, Potion, PotionKind, can_collect, potion_useful, reach_box};
 use crate::run::RunTracker;
 use crate::training_dummy::{TrainingDummy, rect_size, to_rect2};
 use crate::tuning::{AttackTuning, BeastTuning, TuningValues};
@@ -532,12 +532,23 @@ impl Hero {
 
     /// Collects every potion the hero stands on at about its depth that would do something
     /// (research R9): a health potion heals, a magic one adds a charge. A potion that would do
-    /// nothing stays on the ground.
+    /// nothing stays on the ground. A rider also collects with the beast's body, since the beast
+    /// keeps it further from the screen's edge than a hero on foot.
     fn collect_potions(&mut self, values: &TuningValues) {
         let Some(hero_box) = self.hurtbox_rect() else {
             return;
         };
-        let feet_y = self.base().get_position().y;
+        let position = self.base().get_position();
+        let feet_y = position.y;
+        let beast_body = self.mount.is_some().then(|| {
+            let beast_values = values.beast();
+            combat::hurtbox(
+                beast::beast_feet((position.x, position.y), beast_values.depth_offset()),
+                beast_values.body_width(),
+                beast_values.body_height(),
+            )
+        });
+        let hero_box = reach_box(&hero_box, beast_body.as_ref());
         let potions = self.base().get_tree().get_nodes_in_group(POTIONS_GROUP);
         for node in potions.iter_shared() {
             let Ok(mut potion) = node.try_cast::<Potion>() else {
@@ -787,6 +798,12 @@ impl Hero {
     #[func]
     pub fn is_mounted(&self) -> bool {
         self.mount.is_some()
+    }
+
+    /// The beast it rides, so its drawing can sit on the saddle (M9e); null on foot.
+    #[func]
+    pub fn ridden_beast(&self) -> Option<Gd<beast::Beast>> {
+        self.mount.and_then(beast_by_id)
     }
 
     /// How far the hero's drawing is lifted: `beast.saddle_height` while riding, else 0.

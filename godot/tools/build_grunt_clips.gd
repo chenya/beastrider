@@ -45,6 +45,10 @@ const TRACKS: Array[String] = [
 	"Shape/Hips/LegFar:rotation",
 	"Shape/Hips/LegFar/ShinFar:rotation",
 ]
+## Whether the far leg is drawn; keyed once in every clip (M9e).
+const FAR_LEG_SHOWN := "Shape/Hips/LegFar:visible"
+## The clips in the saddle, where the far leg is hidden behind the beast.
+const RIDING: Array[StringName] = [&"ride", &"ride_sweep"]
 ## Where the legs' turns start in those values.
 const NEAR_LEG := 8
 const FAR_LEG := 10
@@ -528,7 +532,17 @@ func _add_clip(
 			clip.track_insert_key(track, share * length, snapped(values[track], precision))
 	for track: int in TRACKS.size():
 		_drop_repeats(clip, track)
+	_add_far_leg(clip, clip_name)
 	_library.add_animation(clip_name, clip)
+
+
+## Hides the far leg while riding, where it would show across the beast's flank, and shows it in
+## every other clip, because a clip that does not key it would leave it as the last one did (M9e).
+func _add_far_leg(clip: Animation, clip_name: StringName) -> void:
+	var track := clip.add_track(Animation.TYPE_VALUE)
+	clip.track_set_path(track, NodePath(FAR_LEG_SHOWN))
+	clip.value_track_set_update_mode(track, Animation.UPDATE_DISCRETE)
+	clip.track_insert_key(track, 0.0, clip_name not in RIDING)
 
 
 ## Keeps one key on a track that never changes.

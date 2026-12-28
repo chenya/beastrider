@@ -304,3 +304,68 @@ The [brief](#the-ash-warlord-m9d) was followed, and the owner approved the paint
 - **A cloak needs its own lean.** It hangs behind the legs from the shoulders, so when the body leans forward it drifts in front of them unless it is turned back, and it goes through the ground when the figure kneels. The sway from walking is a separate script on the cloak's picture, on top of the clips.
 - **A second glow stays apart by place as well as colour.** The crimson is only on the crown, chest and kilt, the ember only on the arms and the polearm, and the crimson never moves while the ember comes and goes.
 - **Check the attack poses filled black, side by side.** Drawn back, level, raised and low are four shapes; the phase shift first passed through a level polearm, which looked like a Charge, and was changed.
+
+## The beast (M9e)
+
+The beast is the game's namesake: a low, two-legged reptilian mount that a grunt rides in on and a hero can steal. It is the only character that carries another, so its painting is judged with a rider on it as much as alone. It is painted the same way as the others, with the painted hero, grunt, brute and Warlord open as style references. It is the last silhouette.
+
+| Aspect | Brief |
+| --- | --- |
+| Personality | A beast of burden that is still half wild: heavy, patient under a rider, vicious with its tail. It doesn't fight on its own; it only stands, carries and sweeps. |
+| Silhouette | Long and low, wider than it is tall: a level back with no hump, a big head with long toothed jaws carried low and forward on a short thick neck, and a long, heavy tail behind that is the signature shape. Two powerful hind legs bent like a bird's, and two small forelimbs held under the chest. Nothing like the upright humans on its back. |
+| Body | Thick scaled hide over a barrel body, heavy thighs, a deep jaw. A low ridge of bone spines along the neck and tail, stopping before the saddle. |
+| Saddle and gear | A worn leather saddle lying low and flat on the back, with nothing that stands up like a hump, its seat where a rider's hips sit, with a girth strap under the belly and a short, frayed rein to the jaw. Crude, as if the grunts made it. |
+| Colours | Dusky olive-grey hide, darker along the back, a dull bone belly, bone spines, dark leather. Accent: pale bone on the spines and claws, and nothing bright. No ember orange or red on the tail, where the ember glow has to show; no blue, which is player 2's; no yellow eye glints, which are the grunt's; no crimson, which is the Warlord's. |
+| Light | Same as everyone: warm dusk light from the upper right, deep shadow on the left. |
+
+**Pieces.** Sixteen: head with jaw and rein, neck, torso with saddle and girth, near forelimb, far forelimb, near thigh, near shin, near foot, far thigh, far shin, far foot, and the tail in five pieces, base, upper, middle, lower and tip, so it curves as it whips. The feet are their own pieces, unlike the Warlord's armoured ones: a bird-like leg steps on its toes, and the foot has to stay flat on the ground while the shin turns. The tail pieces will glow in the sweep's wind-up, so they stay on their own layers, apart from the body.
+
+**Sizes.** All at in-game scale, from the tuning data, which doesn't change. The beast can't be hit, but its box is how wide it is for mounting and for the edges of the screen:
+
+| Measure | Target | Why |
+| --- | --- | --- |
+| Body box | 200 wide and 150 tall | `beast.body_width` and `beast.body_height` |
+| Height, feet to the top of the back or head | 100 to 115 px | Inside the box, low enough that the neck never stands up: the first painting, at 132 px, looked like a camel |
+| Body width, head and torso without the tail | At least 133 px, inside x from −100 to 100 | Two thirds of the box, as for the others |
+| Saddle seat | 70 px above the beast's feet, at the middle of the body | Riders are drawn `saddle_height` (70) px higher; the seated hero's and grunt's hips must land on the seat, their legs either side of the flank |
+| Tail at full stretch | Reaches 135 to 160 px either side of the centre in the sweep | Each half of the sweep starts at the beast's feet, so it hits out to `tail.reach` (150) from the centre, up to 90 px high. The tail can be as long as that at rest; it reads as long because it is the biggest shape behind the body |
+
+**How it should move.** These are for the clips, but the painting has to allow them:
+
+- **Idle:** stands with its head low and breathes; the bob is slow. An idle beast without a rider waits where it was left.
+- **Walk and run:** 170 px a second under a grunt and 380 under a hero, so the same stride has to work slowly and at a near sprint. Long steps on the toes, the body level enough to sit on, the tail held out behind for balance.
+- **Tail sweep:** the tail is drawn back and up, then the beast spins and the tail lashes out where it was facing, so that it passes both sides of the beast, then it turns back and settles. Under a grunt the warning takes 0.55 seconds and is the player's cue; under a hero it takes 0.15. The spin is the end of the warning, so the tail arrives as the blow lands. The rider turns with the beast, and the saddle stays under them.
+- **With a rider:** the rider stays on the seat through every step and sweep; their near leg hangs in front of the flank and their far leg is hidden behind it. A hit throws the rider off; the beast itself never flinches, because nothing can hurt it.
+
+**Prompt for the coding agent:**
+
+```text
+Using the GIMP MCP tools, paint the Beastrider beast for M9e, following the beast brief and the style guide in docs/art-bible.md, with the painted hero, grunt, brute and Warlord pieces (godot/art/hero/, grunt/, brute/, warlord/) open as style references.
+
+Pass 1 (stop after it):
+1. Paint the whole beast in a strict side view facing right, unridden, standing, one layer per piece from the brief's piece list, at the same scale convention as the others.
+2. Show me a preview beside the hero, a grunt, a brute and the Warlord, and a second preview with all five filled solid black.
+3. Show the painted hero and the painted grunt seated on it at the tuned saddle height, so I can judge the seat before anything is exported.
+4. Place the assembled beast, unrigged, into a temporary scene at its final in-game scale on the stage, beside the hero, and show me a screenshot. Do not commit that scene.
+5. Report the height, the body width against the 200 px box, the saddle seat's height and the tail's length, in pixels at in-game scale.
+6. Wait for my approval or corrections.
+
+Pass 2 (after I approve):
+7. Extend each piece past its joint, export transparent sRGB PNGs to godot/art/beast/, and write pivots.txt and a rig map for the placement tool.
+8. Show a reassembled preview with every joint turned both ways, to check for gaps.
+
+Do not touch any other file in the repository.
+```
+
+## How the beast was made (M9e)
+
+The [brief](#the-beast-m9e) above describes the beast as it is now. The first painting was approved as a still and then rejected in play: the owner said it looked "like a camel" and its tail unnatural, so it was repainted, and called "much better" once played. What to carry into later characters:
+
+- **Judge a mount with its rider, moving, before the clips.** The first beast passed as a still on the stage with both riders seated. Its upright neck (painted to a 130 px height target), a shoulder hump and the saddle's raised ends only read as a camel once it walked. The height target was lowered to 100 to 115 px, and the back made level.
+- **A tail that whips needs five pieces with round ends.** Three straight pieces read stiff. The tail was painted whole, then cut into base, upper, middle, lower and tip, each round at both joints, so it bends 20° at every joint with no gap.
+- **A sweep that passes both sides is a spin.** Slapping the tail up and down behind the beast missed the hero standing in front. The wind-up coils the tail, then the beast turns right round (its picture flipped in steps, never narrower than 0.3 so it is never edge-on), so the tail is arriving as the blow can first land. Turning during the strike instead showed a hit while the tail was still behind.
+- **Bird-like legs need their own feet.** The foot stays flat while the shin turns. The placing tool puts the ankle, not the sole, on the ground, so the hips are raised by the ankle's height after placing.
+- **A rider drawn over the beast hides its far leg.** The hero's `ride` and `lean` clips held their near leg differently and the leg jumped between them; both now use one pose, the grunt's, with the near thigh down the flank and the far leg hidden.
+- **Step in place when moving only up or down the lane.** A stride there slid the planted feet about 59 px a step. `beast_march` lifts each foot and puts it down where it rose, and the walk and run are timed to the speed along the lane only, so slants do not slide either.
+- **Draw the mount after its rider.** The beast was posed before its rider's step, so the tail glowed one frame after the grunt's arm. Giving the beast a later physics priority lines them up to the frame.
+- **The shared parts were enough again.** The beast added its art, rig map, clips, `godot/world/beast_visual.tres` and its own animation source; the animator, glow, rig and clip approach were unchanged. The one rule that changed was the owner's: a rider now picks up potions with the beast's body too, because the ride limits kept potions by the screen's edge out of reach.
