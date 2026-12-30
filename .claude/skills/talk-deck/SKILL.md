@@ -32,7 +32,7 @@ Find each file even if its path differs slightly from the one given here; if one
 ## Facts from me
 
 - I can't draw or animate.
-- Discovery produced three concepts: a small one, Ashen Stand; a medium one,  The Warlord’s March and one line; and the stretch, Beastrider.
+- Discovery produced three concepts: a small one, Ashen Stand; a medium one,  The Warlord’s March; and the stretch, Beastrider.
 - Claude acted as game architect: it drafted the specify and plan prompts. The coding agent built the game and ran the checks. I chose, approved, played and decided.
 
 If a fact here is still a bracketed placeholder, keep it as a placeholder on the slide and list it in your reply.
